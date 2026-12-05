@@ -1,0 +1,41 @@
+cmake_minimum_required(VERSION 3.21)
+project(westfarthing LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus Test)
+
+# Everything but main.cpp, shared by the app and the tests, so each source
+# compiles once and a new file in src/ needs no line here.
+file(GLOB westfarthing_sources CONFIGURE_DEPENDS src/*.cpp src/*.h)
+list(REMOVE_ITEM westfarthing_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
+add_library(westfarthing_core STATIC ${westfarthing_sources})
+target_include_directories(westfarthing_core PUBLIC src)
+target_link_libraries(westfarthing_core PUBLIC
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+target_compile_options(westfarthing_core PUBLIC -Wall -Wextra)
+
+add_executable(westfarthing src/main.cpp src/resources.qrc)
+target_link_libraries(westfarthing PRIVATE westfarthing_core)
+
+# The tests load the real Main.qml, so they carry the resources too.
+enable_testing()
+add_executable(westfarthing_tests tests/westfarthing_tests.cpp src/resources.qrc)
+target_link_libraries(westfarthing_tests PRIVATE westfarthing_core Qt6::Test)
+find_program(DBUS_RUN_SESSION dbus-run-session REQUIRED)
+add_test(NAME westfarthing_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:westfarthing_tests>)
+set_tests_properties(westfarthing_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+
+# `cmake --install build --prefix ~/.local` puts the app in the launcher
+# before it is packaged; a package installs the same files under /usr.
+include(GNUInstallDirs)
+install(TARGETS westfarthing RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES share/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES share/westfarthing.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/westfarthing)
