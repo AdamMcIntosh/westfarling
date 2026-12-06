@@ -205,6 +205,12 @@ welcome. Start with the [roadmap](docs/powertoys-roadmap.md). For a substantial 
 tool, discuss its scope in an issue first so the provider choice and expected
 behavior are clear.
 
+Every contribution goes through a pull request with a passing **Build and test**
+check. `@AdamMcIntosh` owns all paths and reviews contributions. Administrators
+may bypass review requirements when merging a PR (for example, their own work),
+but cannot bypass the separate PR, CI, deletion, or force-push protections.
+Keep administrator access limited to trusted repository owners.
+
 ### Development workflow
 
 1. Fork the repository on its hosting service and clone your fork, or work in a
