@@ -21,7 +21,9 @@ PortalFilePicker::~PortalFilePicker() { closePendingRequest(); }
 void PortalFilePicker::openFiles() { request(tr("Select files to rename"), false); }
 void PortalFilePicker::openImages() { request(tr("Select images to resize"), false); }
 void PortalFilePicker::openFolder() { request(tr("Select output folder"), true); }
-void PortalFilePicker::request(const QString &title, bool directory) {
+void PortalFilePicker::openDirectory() { request(tr("Select a folder"), true); }
+void PortalFilePicker::openFile() { request(tr("Select a file"), false, false); }
+void PortalFilePicker::request(const QString &title, bool directory, bool multiple) {
     closePendingRequest();
     clearPending();
     auto bus = QDBusConnection::sessionBus();
@@ -36,7 +38,7 @@ void PortalFilePicker::request(const QString &title, bool directory) {
     }
     const int generation = ++m_pendingGeneration;
     auto call = QDBusMessage::createMethodCall(m_service, "/org/freedesktop/portal/desktop", "org.freedesktop.portal.FileChooser", "OpenFile");
-    call << QString() << title << QVariantMap{{"multiple", !directory}, {"directory", directory}, {"modal", true}, {"handle_token", token}};
+    call << QString() << title << QVariantMap{{"multiple", !directory && multiple}, {"directory", directory}, {"modal", true}, {"handle_token", token}};
     auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call, 10000), this);
     m_pendingWatcher = watcher;
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher, generation] {

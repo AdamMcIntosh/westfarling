@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Pengolodh — Shortcut Guide
-Name[da]=Pengolodh — Genvejsoversigt
-Name[ar]=Pengolodh — دليل الاختصارات
+Name=Meerkat — Shortcut Guide
+Name[da]=Meerkat — Genvejsoversigt
+Name[ar]=Meerkat — دليل الاختصارات
 GenericName=Westfarthing Shortcut Guide
 Comment=Shortcut Guide from the Westfarthing toolbox
 Exec=omarchy menu keybindings

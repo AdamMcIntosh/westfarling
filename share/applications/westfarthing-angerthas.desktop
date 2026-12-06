@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Angerthas — Text Extractor
-Name[da]=Angerthas — Tekstudtræk
-Name[ar]=Angerthas — استخراج النص
+Name=Raven — Text Extractor
+Name[da]=Raven — Tekstudtræk
+Name[ar]=Raven — استخراج النص
 GenericName=Westfarthing Text Extractor
 Comment=Text Extractor from the Westfarthing toolbox
 Exec=omarchy capture text

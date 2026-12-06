@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Dúnhere — Keep Awake
-Name[da]=Dúnhere — Hold vågen
-Name[ar]=Dúnhere — إبقاء الجهاز مستيقظًا
+Name=Owl — Keep Awake
+Name[da]=Owl — Hold vågen
+Name[ar]=Owl — إبقاء الجهاز مستيقظًا
 GenericName=Westfarthing Keep Awake
 Comment=Keep Awake from the Westfarthing toolbox
 Exec=westfarthing --window

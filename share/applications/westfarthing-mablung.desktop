@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Falcon — File Inspector
+Name[da]=Falcon — Filinspektør
+Name[ar]=Falcon — فاحص الملفات
+GenericName=Westfarthing File Inspector
+Comment=Find processes using a file or folder
+Exec=westfarthing --inspect %f
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;files;locksmith;locks;processes;inspect;
+StartupWMClass=westfarthing-mablung

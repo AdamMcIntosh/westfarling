@@ -50,10 +50,11 @@ ApplicationWindow {
                 Label { text: "Westfarthing"; font.pixelSize: 22; font.bold: true }
                 Label { text: qsTr("Small tools. More control."); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.65 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
-                Label { text: qsTr("Dúnhere"); color: theme.accent; font.pixelSize: 18; padding: 12 }
-                Button { id: renameButton; text: qsTr("Dírhaval — Bulk Rename"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: renameAction.trigger(); contentItem: Label { text: renameButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
-                Button { id: templatesButton; text: qsTr("Enerdhil — File Templates"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: templatesAction.trigger(); contentItem: Label { text: templatesButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
-                Button { id: resizeButton; text: qsTr("Hírilorn — Image Resizer"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: resizeAction.trigger(); contentItem: Label { text: resizeButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Label { text: qsTr("Owl"); color: theme.accent; font.pixelSize: 18; padding: 12 }
+                Button { id: renameButton; text: qsTr("Otter — Bulk Rename"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: renameAction.trigger(); contentItem: Label { text: renameButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Button { id: inspectorButton; text: qsTr("Falcon — File Inspector"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: inspectorAction.trigger(); contentItem: Label { text: inspectorButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Button { id: templatesButton; text: qsTr("Beaver — File Templates"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: templatesAction.trigger(); contentItem: Label { text: templatesButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Button { id: resizeButton; text: qsTr("Pufferfish — Image Resizer"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: resizeAction.trigger(); contentItem: Label { text: resizeButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Item { Layout.fillHeight: true }
                 Label { text: qsTr("Keyboard shortcuts: ?"); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.65 }
             }
@@ -62,7 +63,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 18
-                Label { text: qsTr("Dúnhere"); font.pixelSize: 36; font.bold: true }
+                Label { text: qsTr("Owl"); font.pixelSize: 36; font.bold: true }
                 Label {
                     text: qsTr("Keep watch while you work.")
                     font.pixelSize: 18; opacity: 0.7
@@ -75,7 +76,7 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 16
                         Label {
                             objectName: "status"
-                            text: backend.busy ? qsTr("Starting…") : backend.active ? qsTr("Keeping watch") : qsTr("Dúnhere is off")
+                            text: backend.busy ? qsTr("Starting…") : backend.active ? qsTr("Keeping watch") : qsTr("Owl is off")
                             font.pixelSize: 22; color: backend.active ? theme.accent : theme.foreground
                         }
                         Label {
@@ -108,7 +109,7 @@ ApplicationWindow {
                 Button {
                     id: awakeButton
                     objectName: "awakeButton"
-                    text: backend.active || backend.busy ? qsTr("Stop Dúnhere") : qsTr("Start Dúnhere")
+                    text: backend.active || backend.busy ? qsTr("Stop Owl") : qsTr("Start Owl")
                     highlighted: true
                     background: Rectangle { color: awakeButton.down ? Qt.darker(theme.accent, 1.15) : theme.accent; radius: theme.radius }
                     Material.roundedScale: theme.radius
@@ -149,7 +150,7 @@ ApplicationWindow {
 
             Repeater {
                 model: [
-                    { keys: "Space", action: qsTr("Start or stop Dúnhere") },
+                    { keys: "Space", action: qsTr("Start or stop Owl") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }
                 ]

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Elemmakil — App Launcher
-Name[da]=Elemmakil — Appstarter
-Name[ar]=Elemmakil — مشغّل التطبيقات
+Name=Firefly — App Launcher
+Name[da]=Firefly — Appstarter
+Name[ar]=Firefly — مشغّل التطبيقات
 GenericName=Westfarthing App Launcher
 Comment=App Launcher from the Westfarthing toolbox
 Exec=omarchy-shell omarchy.dock apps

@@ -6,12 +6,12 @@
 #include <unistd.h>
 
 Utilities::Utilities(QObject *parent) : Utilities({
-    {"color-picker", "Niphredil — Color Picker", "hyprpicker", {"-a"}, {"wl-copy"}, {0, 2}},
-    {"text-extractor", "Angerthas — Text Extractor", "omarchy", {"capture", "text"},
+    {"color-picker", "Chameleon — Color Picker", "hyprpicker", {"-a"}, {"wl-copy"}, {0, 2}},
+    {"text-extractor", "Raven — Text Extractor", "omarchy", {"capture", "text"},
         {"omarchy-capture-text", "hyprpicker", "slurp", "grim", "tesseract", "wl-copy"}},
-    {"shortcut-guide", "Pengolodh — Shortcut Guide", "omarchy", {"menu", "keybindings"},
+    {"shortcut-guide", "Meerkat — Shortcut Guide", "omarchy", {"menu", "keybindings"},
         {"omarchy-menu-keybindings", "omarchy-shell", "hyprctl", "jq"}},
-    {"app-launcher", "Elemmakil — App Launcher", "omarchy-shell", {"omarchy.dock", "apps"}, {"qs"}}
+    {"app-launcher", "Firefly — App Launcher", "omarchy-shell", {"omarchy.dock", "apps"}, {"qs"}}
 }, [](const QString &program) { return QStandardPaths::findExecutable(program); }, parent) {}
 
 Utilities::Utilities(QList<Utility> entries, Resolver resolver, QObject *parent)
@@ -34,10 +34,10 @@ Utilities::~Utilities() {
 }
 
 QString Utilities::name(const Utility &entry) const {
-    if (entry.id == "color-picker") return tr("Niphredil — Color Picker");
-    if (entry.id == "text-extractor") return tr("Angerthas — Text Extractor");
-    if (entry.id == "shortcut-guide") return tr("Pengolodh — Shortcut Guide");
-    if (entry.id == "app-launcher") return tr("Elemmakil — App Launcher");
+    if (entry.id == "color-picker") return tr("Chameleon — Color Picker");
+    if (entry.id == "text-extractor") return tr("Raven — Text Extractor");
+    if (entry.id == "shortcut-guide") return tr("Meerkat — Shortcut Guide");
+    if (entry.id == "app-launcher") return tr("Firefly — App Launcher");
     return entry.name;
 }
 
