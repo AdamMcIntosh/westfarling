@@ -2,55 +2,51 @@
 
 # Westfarthing
 
-A toolbar toolbox for Omarchy: **Awake**, **Color Picker**, **Text Extractor**, **Shortcut Guide**, and **App Launcher**.
-Built in C++ and Qt Quick, with live Omarchy colors, window rounding, and language support. English, Danish, and Arabic are included.
+A toolbar toolbox for Omarchy, built in C++ and Qt. One tray icon provides a
+keep-awake timer and quick access to useful desktop tools. No dashboard opens
+at startup. English, Danish, and Arabic are included, with live Omarchy theme
+and language support.
 
-The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) maps all 31 current
-utility groups to an Omarchy integration or a native implementation. Awake is
-implemented today alongside four desktop integrations. Remaining capabilities
-and gaps are documented separately.
+## Tools
 
-Awake opens in the toolbar's system tray without an application window. Open its tray menu and choose **Start Awake** for 30 minutes, 1 hour, 2 hours, or indefinitely. The menu shows the session status and end time; **Stop Awake** releases the inhibitor and **Quit** stops the session and removes the tray icon. Timed sessions end automatically; an idle-service restart ends the session and reports an error in the menu and a notification. Reopening the launcher reuses the running tray instance.
+| Name | What it does | Provider |
+| --- | --- | --- |
+| **Dúnhere** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
+| **Niphredil** | Picks a screen color and copies it | hyprpicker |
+| **Angerthas** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
+| **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
+| **Ost-in-Edhil** | Opens the application drawer | Omarchy shell |
 
-Awake pauses Omarchy's automatic lock and screensaver through `org.freedesktop.ScreenSaver`. Manual lock and suspend remain available. It does not change power settings, the desktop's stay-awake toggle, or other applications' inhibitors. There is no autostart or separate display-off mode. It requires an Omarchy shell with the ScreenSaver D-Bus idle service. Quitting or a crash releases only this application's inhibitor.
+Tool names come from Tolkien's works. Functional descriptions appear alongside
+names in the menu and are translated; names keep their original spelling.
+See the [naming policy and references](docs/naming.md).
 
-If no system tray is available, Awake opens its window instead. You can also run `westfarthing --window` explicitly. In window mode, keep the window open for the session; closing it releases the inhibitor. These shortcuts apply to window mode:
+The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
+integrations and native tools. The five tools above are implemented; roadmap
+entries are not promises of completed PowerToys feature parity.
 
-| Key | Action |
-| --- | --- |
-| Space | Start or stop Awake |
-| ? | Show shortcuts |
-| Escape | Close shortcuts |
-| Q | Quit and release Awake |
+## Requirements
 
-## Toolbox integrations
+Build dependencies: a C++17 compiler, CMake, Make, Qt 6 base (including Widgets,
+D-Bus, and Test), declarative/Quick Controls 2, SVG and Wayland support, D-Bus
+utilities, and a font such as DejaVu. The supported desktop is Omarchy on
+Hyprland/Wayland; automated tests also run offscreen.
 
-The tray's **Tools** section opens the existing desktop providers. Closing a tool
-leaves Awake running. Color Picker copies a selected color; Text Extractor copies
-OCR text from a selected region. Shortcut Guide opens the configured desktop
-bindings; App Launcher toggles Omarchy's app drawer.
+The Arch packages used by CI are:
 
-Missing executables are shown beside disabled actions. Dependencies are checked
-again when the menu opens and at launch. Running providers cannot be launched
-twice; failures appear as a notification and remain in the menu until dismissed.
-Escape cancellation is handled by the provider; Color Picker's cancellation
-code is recognized, and other unsuccessful exits are reported as failures. OCR languages follow `OMARCHY_OCR_LANGS` (default `eng`), and the matching
-Tesseract language data must be installed. This release checks executables, not
-OCR data or the health of the desktop session.
+```sh
+sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg qt6-wayland ttf-dejavu
+```
 
-`westfarthing list --json` lists the four external integrations and missing
-executables without needing a display. Availability means dependencies are on
-PATH; it does not guarantee a running Omarchy shell. The `running` field describes
-that invocation, not the already-running tray instance. Awake remains controlled
-through its tray menu.
+Desktop integrations additionally need the existing Omarchy commands and their
+providers. `westfarthing list --json` reports missing executables. OCR language
+data must be installed separately: Angerthas follows `OMARCHY_OCR_LANGS`, defaulting
+to `eng`. Executable availability does not prove the desktop session or OCR
+language data is ready.
 
-Explicit **Quit** ends Awake and closes provider processes started by this
-instance. The four integrations are currently exposed in tray mode; `--window`
-and the no-tray fallback retain the Awake window.
+## Build and install
 
-## Build and test
-
-Dependencies: C++17 compiler, CMake, Qt 6 base (including Widgets)/declarative/SVG/Wayland, D-Bus, and a font such as DejaVu. Qt Test is used for verification. On Omarchy these development tools may already be installed.
+From a checkout of this repository:
 
 ```sh
 bin/build
@@ -58,8 +54,152 @@ bin/test
 cmake --install build --prefix ~/.local
 ```
 
-Open **Westfarthing** from the app launcher, or run `westfarthing`.
+Open **Westfarthing** from the app launcher, or run `westfarthing`. After installing
+an update, choose **Quit** in the old tray instance before relaunching it. Quitting
+ends any active Dúnhere session.
 
-Tests use a private D-Bus session and a fake idle service, covering release, expiration, cancellation, duplicate starts, missing services, service restarts, keyboard interaction, theme updates, and translation catalogs. They do not change desktop idle behavior.
+The project is not yet packaged. CI installs its bootstrap dependencies directly;
+there is currently no package recipe in this repository.
 
-The project is not yet published or packaged. CI installs bootstrap dependencies directly until an omarchy-pkgs recipe exists.
+## Using the toolbox
+
+Open the tray menu and select a tool. Dúnhere's **Start** actions select a duration;
+**Stop Dúnhere** releases its inhibitor. Opening or closing another tool leaves
+Dúnhere running. **Quit** releases the inhibitor and closes provider processes
+started by this instance.
+
+Dúnhere pauses automatic locking and the screensaver through
+`org.freedesktop.ScreenSaver`. Manual lock and suspend still work. It leaves
+power settings, Omarchy's stay-awake toggle, and other applications' inhibitors
+alone. Timed sessions expire automatically. A service restart ends the session
+and reports an error; quitting or a crash releases this application's inhibitor.
+There is no autostart or separate display-off mode.
+
+Missing dependencies appear beside disabled actions. Provider failures produce a
+notification and stay in the tray menu until dismissed. Escape cancels the screen
+pickers; Niphredil's cancellation exit code is handled explicitly. Providers cannot
+be launched twice while their command is running.
+
+Without a system tray, Westfarthing opens the Dúnhere window. You can also request
+it explicitly with `westfarthing --window`. Keep that window open for its session;
+closing it releases its inhibitor. The other four tools are available in tray mode.
+
+| Window shortcut | Action |
+| --- | --- |
+| Space | Start or stop Dúnhere |
+| ? | Show shortcuts |
+| Escape | Close shortcuts |
+| Q | Quit and release Dúnhere |
+
+To inspect the four external integrations without a display:
+
+```sh
+westfarthing list
+westfarthing list --json
+```
+
+The JSON contains stable IDs, display names, provider commands, arguments, missing
+executables, availability, and running state. Running state describes that
+invocation, not an already-running tray instance. Dúnhere is controlled through
+its tray menu. Existing CLI IDs and `org.westfarthing.Awake` remain stable for
+compatibility.
+
+## Contributing
+
+Bug reports, documentation improvements, translations, tests, and new tools are
+welcome. Start with the [roadmap](docs/powertoys-roadmap.md). For a substantial new
+tool, discuss its scope in an issue first so the provider choice and expected
+behavior are clear.
+
+### Development workflow
+
+1. Fork the repository on its hosting service and clone your fork, or work in a
+   local checkout if contributing patches directly. No repository URL is hardcoded
+   here because this checkout has no configured remote.
+2. Create a focused branch:
+
+   ```sh
+   git switch -c feature/describe-your-change
+   ```
+
+3. Install the build dependencies above and run `bin/test` before changing code.
+4. Implement one focused change, update documentation and translations, and add
+   meaningful tests for new behavior or regressions.
+5. Run the checks below. If you changed the UI, inspect the affected menu/window
+   in dark and light themes, Danish, and Arabic.
+6. Commit your changes and open a pull request against the upstream default
+   branch. Describe the problem, resulting behavior, how you tested it, and any
+   limitations. Include screenshots for visible changes. If there is no hosted
+   upstream yet, provide the commit or a patch to the maintainer.
+
+### Where to work
+
+| Location | Responsibility |
+| --- | --- |
+| `src/utilities.{h,cpp}` | Utility registry, dependencies, asynchronous provider launches |
+| `src/tray.{h,cpp}` | Tray actions, session status, and errors |
+| `src/backend.{h,cpp}` | Dúnhere's idle inhibitor and timer |
+| `src/Main.qml` | Dúnhere's fallback window |
+| `src/theme.*`, `src/translator.*` | Live theme and language handling |
+| `src/i18n/*.json` | Translation catalogs |
+| `tests/westfarthing_tests.cpp` | Backend, provider, catalog, CLI, and UI tests |
+| `docs/powertoys-roadmap.md` | Feature scope and implementation status |
+| `.github/workflows/test.yml` | Arch-based build and test CI |
+
+Prefer existing Omarchy capabilities where they cover the intended behavior.
+Keep provider execution separate from UI and from the idle inhibitor. Use
+argument arrays, asynchronous processes, and explicit errors. Preserve stable
+action IDs and existing user configuration. Do not modify packaged Omarchy files.
+Name new tools according to the [naming policy](docs/naming.md), with a plain
+functional description in the UI.
+
+Every translatable UI string belongs in `tr()` or `qsTr()` and in `src/i18n/en.json`.
+Update Danish and Arabic where possible; missing translations fall back to English.
+Keep proper names unchanged, preserve `%1` placeholders, and support RTL layout.
+
+### Validation
+
+```sh
+bin/test
+bin/test -V
+git diff --check
+```
+
+`bin/test` builds before running CTest. Tests use temporary files, fake providers,
+and a private D-Bus service; they must not manipulate the user's files, clipboard,
+processes, or desktop idle settings. New tests must be registered with CTest so
+both `bin/test` and CI run them.
+
+For QML changes:
+
+```sh
+/usr/lib/qt6/bin/qmllint --unqualified disable src/*.qml
+omarchy agent look app -- ./build/westfarthing
+omarchy agent look app --theme catppuccin-latte --language da -- ./build/westfarthing
+omarchy agent look app --language ar -- ./build/westfarthing
+```
+
+The current Qt lint tool can report `layoutDirection` on `QQmlApplication` despite
+it working at runtime; the window test checks actual loading and QML warnings.
+
+To preview the actual tray menu without opening it on the desktop:
+
+```sh
+omarchy agent look app --out /tmp/westfarthing-tray.png -- ./build/westfarthing --tray-preview /tmp/westfarthing-tray.png
+```
+
+Use the same theme/language options for tray previews. Check the generated images
+for clipping, overlap, readable colors, and translated descriptions. A native
+tray host may render menus differently, so also verify on the live desktop when
+changing tray interactions.
+
+### Reporting bugs
+
+Include the steps to reproduce, expected and actual behavior, Omarchy and Qt
+versions, and relevant terminal output or screenshots. For a missing integration,
+include `westfarthing list --json`. Remove private text and file paths from logs
+and screenshots before sharing them. Do not include credentials.
+
+## License
+
+See [LICENSE](LICENSE). Third-party tools retain their own licenses.

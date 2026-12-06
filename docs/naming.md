@@ -1,0 +1,42 @@
+# Westfarthing tool naming
+
+Use actual names from Tolkien's works for tools, accompanied by plain functional
+descriptions. Do not invent Tolkien-like words. Keep names unchanged in translations
+and translate the surrounding descriptions and actions. Westfarthing remains the
+suite name.
+
+| Name | Tool | Tolkien reference |
+| --- | --- | --- |
+| Dúnhere | Keep awake | A captain of Rohan and lord of Harrowdale |
+| Niphredil | Color picker | A flower associated with Lórien |
+| Angerthas | Text extractor | A runic writing system |
+| Pengolodh | Shortcut guide | An Elven loremaster |
+| Ost-in-Edhil | App launcher | The Elven city in Eregion |
+
+References: [Dúnhere](https://tolkiengateway.net/wiki/D%C3%BAnhere),
+[Niphredil](https://tolkiengateway.net/wiki/Niphredil),
+[Angerthas](https://tolkiengateway.net/wiki/Angerthas),
+[Pengolodh](https://www.silmarillionwritersguild.org/reference/references/pf/pengolodh.php),
+[Ost-in-Edhil](https://tolkiengateway.net/wiki/Ost-in-Edhil).
+The association between a name and a software function is our naming choice.
+
+## Avoid commercial conflicts
+
+The user excludes existing company names, specifically Palantir, Anduril, and
+Ebernor. Before proposing another name, check exact spellings, unaccented variants,
+and obvious company/software matches. Record results without claiming that a web
+search proves worldwide uniqueness. Get agreement on the shortlist before a new
+tool ships; functional names in the PowerToys roadmap remain reference labels.
+
+Public-web checks on 2026-12-06 found clear conflicts for the initial candidates:
+[Hama](https://company.hama.com/) is an electronics company,
+[Bucklebury](https://www.linkedin.com/company/bucklebury) is a supplements company,
+and [TENGWAR](https://tengwar.net/en) is an enterprise AI product. The user directed
+us to replace those three. Dúnhere, Pengolodh, and Ost-in-Edhil are the replacements;
+searches did not reveal obvious company matches. Niphredil also appears as a
+[band name](https://www.metal-archives.com/bands/Niphredil/3540424608); that is recorded
+rather than treated as a company match. This is a limited public-web review.
+
+Internal action IDs such as `color-picker` and the D-Bus service
+`org.westfarthing.Awake` remain stable compatibility interfaces. A display-name
+change does not require changing those identifiers.

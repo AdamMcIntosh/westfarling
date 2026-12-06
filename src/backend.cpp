@@ -31,12 +31,12 @@ void Backend::start(int seconds) {
             [this, name](const QString &, const QString &oldOwner, const QString &) {
         if (m_connection != name || oldOwner.isEmpty()) return;
         stop();
-        m_error = tr("The idle service restarted. Start Awake again.");
+        m_error = tr("The idle service restarted. Start Dúnhere again.");
         emit changed();
     }, Qt::QueuedConnection);
     auto request = QDBusMessage::createMethodCall(m_service, "/org/freedesktop/ScreenSaver",
                                                 "org.freedesktop.ScreenSaver", "Inhibit");
-    request << QStringLiteral("Westfarthing") << QStringLiteral("Awake session");
+    request << QStringLiteral("Westfarthing") << QStringLiteral("Dúnhere session");
     auto *pending = new QDBusPendingCallWatcher(bus.asyncCall(request, 5000), this);
     connect(pending, &QDBusPendingCallWatcher::finished, this, [this, name, seconds](QDBusPendingCallWatcher *call) {
         QDBusPendingReply<uint> reply = *call;
@@ -45,7 +45,7 @@ void Backend::start(int seconds) {
         if (reply.isError()) {
             const QString detail = reply.error().message();
             stop();
-            m_error = tr("Cannot start Awake: %1").arg(detail);
+            m_error = tr("Cannot start Dúnhere: %1").arg(detail);
         } else {
             m_busy = false;
             m_active = true;

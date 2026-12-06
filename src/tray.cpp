@@ -54,7 +54,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
-    m_awakeHeading->setText(tr("Awake"));
+    m_awakeHeading->setText(tr("Dúnhere"));
     m_clearError->setText(tr("Dismiss error"));
     const auto &entries = m_utilities.entries();
     for (int i = 0; i < entries.size(); ++i) {
@@ -69,7 +69,7 @@ void Tray::refresh() {
     }
     const bool running = m_backend.active() || m_backend.busy();
     const QString status = m_backend.busy() ? tr("Starting…")
-        : m_backend.active() ? tr("Keeping watch") : tr("Awake is off");
+        : m_backend.active() ? tr("Keeping watch") : tr("Dúnhere is off");
     m_status->setText(status);
     const QString end = m_backend.endsAt().isValid()
         ? tr("Ends at %1").arg(QLocale().toString(m_backend.endsAt().time(), QLocale::ShortFormat))
@@ -80,16 +80,16 @@ void Tray::refresh() {
     m_error->setVisible(!m_backend.error().isEmpty());
     const QStringList labels{tr("30 minutes"), tr("1 hour"), tr("2 hours"), tr("Indefinitely")};
     for (int i = 0; i < m_durations.size(); ++i) {
-        m_durations[i]->setText(tr("Start Awake") + QStringLiteral(" — ") + labels[i]);
+        m_durations[i]->setText(tr("Start Dúnhere") + QStringLiteral(" — ") + labels[i]);
         m_durations[i]->setEnabled(!running);
     }
-    m_stop->setText(tr("Stop Awake"));
+    m_stop->setText(tr("Stop Dúnhere"));
     m_stop->setEnabled(running);
     m_quit->setText(tr("Quit"));
     m_icon.setToolTip(QStringLiteral("Westfarthing — ") + status
                       + (m_backend.active() ? QStringLiteral("\n") + end : QString())
                       + (m_backend.error().isEmpty() ? QString() : QStringLiteral("\n") + m_backend.error()));
     if (!m_backend.error().isEmpty() && m_backend.error() != m_lastError)
-        m_icon.showMessage(tr("Awake"), m_backend.error(), QSystemTrayIcon::Warning);
+        m_icon.showMessage(tr("Dúnhere"), m_backend.error(), QSystemTrayIcon::Warning);
     m_lastError = m_backend.error();
 }

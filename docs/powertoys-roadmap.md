@@ -7,6 +7,15 @@ Westfarthing accessible from one toolbar tray entry; open a window only when a
 tool needs an editor, preview, or settings. Launching the suite must not open a
 dashboard automatically.
 
+## Naming
+
+Westfarthing uses canonical Tolkien names, following the [naming policy](naming.md).
+Current mappings: Awake → **Dúnhere**, Color Picker → **Niphredil**,
+Text Extractor → **Angerthas**, Shortcut Guide → **Pengolodh**, and
+App Launcher → **Ost-in-Edhil**. Names in the comparison matrix below identify
+Microsoft's reference utilities, not names for future Westfarthing products.
+Every future tool receives its own checked name before it is exposed in the UI.
+
 ## Baseline and status
 
 Microsoft's [utility index](https://learn.microsoft.com/en-us/windows/powertoys/)
