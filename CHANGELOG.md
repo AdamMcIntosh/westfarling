@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.2.0 — 2026-12-06
+
+- Add **Otter — Bulk Rename**: literal/regex preview, collision checks, staged
+  changes, cancellation, and persistent recovery/undo for one batch.
+- Add **Pufferfish — Image Resizer**: fit/crop previews, PNG/JPEG export to new
+  files, orientation handling, progress, and cancellation.
+- Add **Beaver — File Templates**: starter and custom JSON templates, name/date
+  placeholders, preview/confirmation, and atomic no-overwrite creation.
+- Add **Falcon — File Inspector**: read-only process/owner/reference snapshots
+  for files and folders, refresh/cancellation, and headless JSON output.
+- Adopt animal names for all nine tools; keep Westfarthing as the suite name.
+- Expose individual tools in app search; keep the suite and Firefly app-drawer
+  entry hidden. Firefly remains available through the tray.
+- Ship an opt-in login startup template and an explicit `--tray` mode that waits
+  for the tray host without opening a fallback window.
+- Include English, Danish, and Arabic UI and updated documentation/screenshots.
+- Isolate portal tests and use software rendering for offscreen captures.
+
+### Upgrade notes
+
+Existing commands, desktop identities, autostart, D-Bus names, and rename state
+paths remain compatible. After installation, restart Westfarthing to see the
+updated tray; quitting ends any active Owl keep-awake session. Login startup is
+opt-in; see the README for setup.
+
+These are initial feature slices rather than full PowerToys parity. See the
+README, template/inspector guides, and roadmap for format limits and unsupported
+operations. File inspection is read-only and may be incomplete due to permissions.
+
+## 0.1.0 — 2026-12-06
+
+Initial tray toolbox with timed keep-awake sessions and integrations for color
+picking, OCR, keyboard shortcuts, and the Omarchy application drawer.
