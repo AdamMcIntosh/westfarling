@@ -22,6 +22,8 @@
 #include "filetemplates.h"
 #include "fileinspector.h"
 #include "clipboardtools.h"
+#include "quickpreview.h"
+#include <QDir>
 #include "colortools.h"
 #include <QFile>
 #include <QStringDecoder>
@@ -146,7 +148,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--colors") ? "westfarthing-niphredil"
+    app.setDesktopFileName(app.arguments().contains("--preview") ? "westfarthing-lynx"
+        : app.arguments().contains("--colors") ? "westfarthing-niphredil"
         : app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
         : app.arguments().contains("--inspect") ? "westfarthing-mablung"
         : app.arguments().contains("--templates") ? "westfarthing-enerdhil"
@@ -189,6 +192,8 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    QuickPreview quickPreview;
+    QObject::connect(&translator, &Translator::changed, &quickPreview, &QuickPreview::retranslate);
     ColorTools colorTools;
     QObject::connect(&translator, &Translator::changed, &colorTools, &ColorTools::retranslate);
     ClipboardTools clipboardTools;
@@ -223,6 +228,15 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("clipboardTools", &clipboardTools);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("inspectorPicker", &inspectorPicker);
+    engine.rootContext()->setContextProperty("quickPreview", &quickPreview);
+    QList<QUrl> previewFiles;
+    const int previewArgument = app.arguments().indexOf("--preview");
+    if (previewArgument >= 0) {
+        auto paths = app.arguments().mid(previewArgument + 1);
+        if (!paths.isEmpty() && paths.first() == "--") paths.removeFirst();
+        for (const auto &path : paths) previewFiles.append(QUrl::fromLocalFile(QDir::current().absoluteFilePath(path)));
+    }
+    engine.rootContext()->setContextProperty("initialPreviewFiles", QVariant::fromValue(previewFiles));
     const int inspectArgument = app.arguments().indexOf("--inspect");
     const QUrl inspectTarget = inspectArgument >= 0 && app.arguments().size() > inspectArgument + 1
         ? QUrl::fromLocalFile(QFileInfo(app.arguments()[inspectArgument + 1]).absoluteFilePath()) : QUrl();
@@ -315,8 +329,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&colorsAction, &QAction::triggered, &app, showColors);
     engine.rootContext()->setContextProperty("colorsAction", &colorsAction);
+    QPointer<QQuickWindow> previewWindow;
+    QAction previewAction;
+    auto showPreview = [&] {
+        if (!previewWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Preview.qml"));
+            if (engine.rootObjects().size() > before)
+                previewWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (previewWindow) { previewWindow->show(); previewWindow->raise(); previewWindow->requestActivate(); }
+    };
+    QObject::connect(&previewAction, &QAction::triggered, &app, showPreview);
+    engine.rootContext()->setContextProperty("previewAction", &previewAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -330,10 +357,12 @@ int main(int argc, char *argv[]) {
         QObject::connect(&tray, &Tray::inspectRequested, &app, showInspector);
         QObject::connect(&tray, &Tray::clipboardRequested, &app, showClipboard);
         QObject::connect(&tray, &Tray::colorsRequested, &app, showColors);
+        QObject::connect(&tray, &Tray::previewRequested, &app, showPreview);
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--colors")) showColors();
+    if (previewArgument >= 0) showPreview();
+    else if (app.arguments().contains("--colors")) showColors();
     else if (app.arguments().contains("--clipboard")) showClipboard();
     else if (inspectArgument >= 0) showInspector();
     else if (app.arguments().contains("--templates")) showTemplates();

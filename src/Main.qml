@@ -6,9 +6,9 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: win
     width: 920
-    height: 680
+    height: 740
     minimumWidth: 760
-    minimumHeight: 620
+    minimumHeight: 720
     visible: true
     title: "Westfarthing"
     onClosing: backend.stop()
@@ -57,6 +57,7 @@ ApplicationWindow {
                 Button { id: colorsButton; text: qsTr("Chameleon — Color Picker"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: colorsAction.trigger(); contentItem: Label { text: colorsButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Button { id: templatesButton; text: qsTr("Beaver — File Templates"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: templatesAction.trigger(); contentItem: Label { text: templatesButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Button { id: resizeButton; text: qsTr("Pufferfish — Image Resizer"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: resizeAction.trigger(); contentItem: Label { text: resizeButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Button { id: previewButton; text: qsTr("Lynx — Quick Preview"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: previewAction.trigger(); contentItem: Label { text: previewButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Item { Layout.fillHeight: true }
                 Label { text: qsTr("Keyboard shortcuts: ?"); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.65 }
             }

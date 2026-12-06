@@ -20,8 +20,9 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Beaver | File Templates |
 | Falcon | File Inspector |
 | Raccoon | Clipboard Tools |
+| Lynx | Quick Preview |
 
-Raccoon was subsequently approved for the Advanced Paste utility.
+Raccoon was subsequently approved for the Advanced Paste utility; Lynx was approved for quick file previews.
 
 Get agreement on a shortlist before shipping a new tool name. The earlier rule
 requiring Tolkien names is retired. The user also approved relaxing the earlier

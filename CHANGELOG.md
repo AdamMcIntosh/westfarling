@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add Lynx — Quick Preview with Sushi, selection navigation, Strata browsing,
+  and an optional Strata selection action. Desktop defaults remain unchanged.
+  See [the guide](docs/quick-preview.md) for provider requirements and limits.
+
 - Expand Chameleon with screen picking, recent color history, HEX/RGB/HSL copying,
   and named palettes. The existing launcher entry now opens the color workspace;
   copying is explicit rather than automatic after picking.

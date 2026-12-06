@@ -12,6 +12,7 @@ and language support.
 | Name | What it does | Provider |
 | --- | --- | --- |
 | **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
+| **Lynx** | Quick file previews, selection navigation, and Strata browsing | Sushi + Strata; [preview guide](docs/quick-preview.md) |
 | **Chameleon** | Picks colors, copies HEX/RGB/HSL, and saves history and named palettes | Native workspace + hyprpicker; [color guide](docs/color-picker.md) |
 | **Raven** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
 | **Meerkat** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
@@ -73,7 +74,7 @@ The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
 
 [Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.2.0)
-is released. Raccoon and the expanded Chameleon workspace are available in source builds
+is released. Lynx, Raccoon, and the expanded Chameleon workspace are available in source builds
 and are not part of v0.2.0.
 The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending

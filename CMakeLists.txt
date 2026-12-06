@@ -44,3 +44,5 @@ install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/westfarthing
 install(DIRECTORY share/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications FILES_MATCHING PATTERN "*.desktop")
 # Ship an opt-in login template without changing a user's configuration at install time.
 install(FILES share/autostart/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/autostart)
+# Import this optional action in Strata; installation never changes desktop defaults.
+install(DIRECTORY share/strata/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/strata)

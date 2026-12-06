@@ -25,6 +25,7 @@
 #include "fileinspector.h"
 #include "clipboardtools.h"
 #include "colortools.h"
+#include "quickpreview.h"
 #include <sys/mman.h>
 #include <sys/sysmacros.h>
 #include <QBuffer>
@@ -234,6 +235,38 @@ public slots:
     }
 };
 
+class FakePreview : public QObject, protected QDBusContext {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.gnome.NautilusPreviewer2")
+public:
+    const QString service = "org.westfarthing.TestPreview";
+    QStringList uris;
+    bool reject = false;
+    int closes = 0;
+    FakePreview() {
+        QDBusConnection::sessionBus().registerService(service);
+        QDBusConnection::sessionBus().registerObject("/org/gnome/NautilusPreviewer", this,
+            QDBusConnection::ExportAllSlots | QDBusConnection::ExportAllSignals);
+    }
+    ~FakePreview() {
+        QDBusConnection::sessionBus().unregisterObject("/org/gnome/NautilusPreviewer");
+        QDBusConnection::sessionBus().unregisterService(service);
+    }
+    void properties(const QVariantMap &values) {
+        auto message = QDBusMessage::createSignal("/org/gnome/NautilusPreviewer", "org.freedesktop.DBus.Properties", "PropertiesChanged");
+        message << QString("org.gnome.NautilusPreviewer2") << values << QStringList{};
+        QDBusConnection::sessionBus().send(message);
+    }
+public slots:
+    void ShowFile(const QString &uri, const QString &parent, bool close, const QString &) {
+        if (reject || !parent.isEmpty() || close) { sendErrorReply("org.westfarthing.TestRejected", "Rejected"); return; }
+        uris << uri;
+    }
+    void Close() { ++closes; }
+signals:
+    void SelectionEvent(uint direction);
+};
+
 class WestfarthingTests : public QObject {
     Q_OBJECT
 
@@ -248,6 +281,76 @@ private slots:
     void init() {
         QVERIFY(QDBusConnection::sessionBus().registerService(service));
         QVERIFY(QDBusConnection::sessionBus().registerObject("/org/freedesktop/ScreenSaver", &idle, QDBusConnection::ExportAllSlots));
+    }
+    void previewQueueNavigationAndOwnership() {
+        QTemporaryDir dir; FakePreview provider;
+        const auto first = dir.filePath("a # $(touch nope)\n.txt"), second = dir.filePath("two.txt");
+        QVERIFY(write(first,"first")); QVERIFY(write(second,"second"));
+        QuickPreview preview(nullptr, provider.service);
+        preview.setFiles({QUrl::fromLocalFile(first),QUrl::fromLocalFile(second),QUrl::fromLocalFile(first)});
+        QTRY_VERIFY(preview.active()); QCOMPARE(preview.files().size(),2);
+        QCOMPARE(provider.uris.first(),QUrl::fromLocalFile(first).toString(QUrl::FullyEncoded));
+        emit provider.SelectionEvent(5); QTRY_COMPARE(preview.index(),1); QTRY_VERIFY(!preview.busy());
+        emit provider.SelectionEvent(5); QTest::qWait(30); QCOMPARE(provider.uris.size(),2);
+        emit provider.SelectionEvent(4); QTRY_COMPARE(preview.index(),0); QTRY_VERIFY(!preview.busy());
+        QuickPreview other(nullptr,provider.service); other.setPath(second);
+        QTRY_VERIFY(!other.busy()); QVERIFY(!other.active()); QVERIFY(other.message().contains("Another Lynx"));
+        provider.properties({{"Visible",false}}); QTRY_VERIFY(!preview.active());
+        other.show(0); QTRY_VERIFY(other.active()); other.release();
+        QCOMPARE(provider.closes,0);
+        QFile input(first); QVERIFY(input.open(QIODevice::ReadOnly)); QCOMPARE(input.readAll(),QByteArray("first"));
+    }
+    void previewValidationAndProviderRecovery() {
+        QTemporaryDir dir; FakePreview provider; const auto path=dir.filePath("file.txt"); QVERIFY(write(path,"text"));
+        QuickPreview preview(nullptr,provider.service);
+        preview.setFiles({QUrl::fromLocalFile(path),QUrl("https://example.com/file")});
+        QTRY_VERIFY(!preview.busy()); QVERIFY(preview.files().isEmpty()); QVERIFY(provider.uris.isEmpty());
+        preview.setPath(dir.path()); QTRY_VERIFY(!preview.busy()); QVERIFY(preview.files().isEmpty());
+        QList<QUrl> tooMany; for(int i=0;i<201;++i) tooMany << QUrl::fromLocalFile(path);
+        preview.setFiles(tooMany); QVERIFY(preview.message().contains("200"));
+        provider.reject=true; preview.setPath(path); QTRY_VERIFY(!preview.busy()); QVERIFY(!preview.active()); QVERIFY(preview.message().contains("failed"));
+        provider.reject=false; preview.show(0); QTRY_VERIFY(preview.active());
+        provider.properties({{"ParentHandle","wayland:another-window"}}); QTRY_VERIFY(!preview.active()); QVERIFY(preview.message().contains("Another application"));
+        preview.show(0); QTRY_VERIFY(preview.active());
+        QDBusConnection::sessionBus().unregisterService(provider.service); QTRY_VERIFY(!preview.active()); QVERIFY(preview.message().contains("stopped"));
+        QuickPreview missing(nullptr,"org.westfarthing.MissingPreview"); missing.setPath(path);
+        QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("unavailable"));
+        preview.setPath(""); QVERIFY(preview.message().contains("Drop files"));
+    }
+    void previewCancellationAndStrataArguments() {
+        QTemporaryDir dir; FakePreview provider; const auto path=dir.filePath("# strange file.txt"); QVERIFY(write(path,"text"));
+        const auto manager=dir.filePath("fake-strata"), output=dir.filePath("argv");
+        QVERIFY(write(manager,("#!/bin/sh\nprintf '%s' \"$1\" > '"+output+"'\n").toUtf8()));
+        QVERIFY(QFile::setPermissions(manager,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
+        QuickPreview preview(nullptr,provider.service,manager);
+        preview.setPath(path); preview.release(); QTRY_VERIFY(!preview.busy()); QVERIFY(!preview.active()); QVERIFY(provider.uris.isEmpty());
+        preview.setPath(path); QTRY_VERIFY(preview.active()); preview.browse(); QTRY_VERIFY(!preview.busy()); QTRY_VERIFY(QFile::exists(output));
+        QFile args(output); QVERIFY(args.open(QIODevice::ReadOnly)); QCOMPARE(args.readAll(),path.toUtf8());
+        preview.release();
+        QuickPreview missing(nullptr,provider.service,"/missing-strata"); missing.browse(); QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("Could not launch Strata"));
+    }
+    void previewWindowReturnsAfterCloseAndFailure() {
+        QTemporaryDir dir; Theme theme(dir.path(),nullptr,fakeHyprctl(dir.path()),dir.path()+"/events");
+        Translator translator(dir.path()+"/language"); QCoreApplication::installTranslator(&translator);
+        FakePreview provider; QuickPreview preview(nullptr,provider.service);
+        const auto path=dir.filePath("example.txt"); QVERIFY(write(path,"sample"));
+        QQmlApplicationEngine engine; QStringList warnings;
+        connect(&engine,&QQmlEngine::warnings,this,[&](const QList<QQmlError> &errors){for(const auto &error:errors) warnings<<error.toString();});
+        engine.rootContext()->setContextProperty("theme",&theme);
+        engine.rootContext()->setContextProperty("quickPreview",&preview);
+        engine.rootContext()->setContextProperty("initialPreviewFiles",QVariant::fromValue(QList<QUrl>{}));
+        engine.load(QUrl("qrc:/Preview.qml")); QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window)); window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *field=item(window->contentItem(),"previewPath"); QVERIFY(field); field->setProperty("text",path); field->forceActiveFocus();
+        QTest::keyClick(window,Qt::Key_Return); QTRY_VERIFY(preview.active()); QTRY_VERIFY(!window->isVisible());
+        provider.properties({{"Visible",false}}); QTRY_VERIFY(window->isVisible());
+        provider.reject=true; preview.show(0); QTRY_VERIFY(!preview.busy()); QVERIFY(window->isVisible());
+        provider.reject=false; preview.show(0); QTRY_VERIFY(preview.active());
+        QDBusConnection::sessionBus().unregisterService(provider.service); QTRY_VERIFY(window->isVisible());
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window)); QTest::keyClick(window,Qt::Key_F1);
+        QTRY_VERIFY(window->findChild<QObject *>("previewHelp")->property("opened").toBool());
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n'))); window->close(); QCOMPARE(provider.closes,0);
     }
     void utilityAvailabilityAndFailures() {
         Utilities missing({{"missing", "Missing tool", "absent", {}, {}}},

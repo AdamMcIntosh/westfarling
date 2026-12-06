@@ -22,6 +22,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     m_templates->setObjectName("file-templates");
     m_inspector = m_menu.addAction(QString(), this, &Tray::inspectRequested);
     m_inspector->setObjectName("file-inspector");
+    m_preview = m_menu.addAction(QString(), this, &Tray::previewRequested);
+    m_preview->setObjectName("quick-preview");
     m_clipboard = m_menu.addAction(QString(), this, &Tray::clipboardRequested);
     m_clipboard->setObjectName("clipboard-tools");
     m_toolError = m_menu.addAction(QString());
@@ -68,6 +70,7 @@ void Tray::refresh() {
     m_resize->setText(tr("Pufferfish — Image Resizer"));
     m_templates->setText(tr("Beaver — File Templates"));
     m_inspector->setText(tr("Falcon — File Inspector"));
+    m_preview->setText(tr("Lynx — Quick Preview"));
     m_clipboard->setText(tr("Raccoon — Clipboard Tools"));
     m_awakeHeading->setText(tr("Owl"));
     m_clearError->setText(tr("Dismiss error"));

@@ -13,7 +13,7 @@ Westfarthing tools use approved animal names, following the [naming policy](nami
 Current mappings: Awake → **Owl**, Color Picker → **Chameleon**,
 Text Extractor → **Raven**, Shortcut Guide → **Meerkat**,
 App Launcher → **Firefly**, Bulk Rename → **Otter**, Image Resizer → **Pufferfish**,
-File Templates → **Beaver**, File Inspector → **Falcon**, and Advanced Paste → **Raccoon**.
+File Templates → **Beaver**, File Inspector → **Falcon**, Advanced Paste → **Raccoon**, and Peek → **Lynx**.
 Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
@@ -48,7 +48,7 @@ only part of the desired behavior. None of those words means shipped.
 | 7 | Crop And Lock | Build frozen crops and live cropped previews first. Interactive forwarding needs a separate Wayland feasibility prototype; a video thumbnail is not an interactive application window. | 5 |
 | 8 | Environment Variables | Build profile editing, validation, and a launch-with-profile action. Explain which future processes receive changes; avoid promising to change the environment of running applications. | 3 |
 | 9 | FancyZones | Hybrid: use Hyprland for placement; build named zone layouts, visual editing, monitor/scaling-aware placement, and restore behavior. Tiling alone does not meet this target. | 4 |
-| 10 | File Explorer add-ons | Hybrid: audit Folio/Omaview and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
+| 10 | File Explorer add-ons | Hybrid: audit Strata and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
 | 11 | File Locksmith | Falcon inspects open handles, working directories, executables, and memory mappings through procfs. It reports process owners, incomplete information, scan time, limits, and cancellation. Read-only; advisory lock analysis and termination are outside this slice. | 2 |
 | 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
 | 13 | Hosts File Editor | Build a validated `/etc/hosts` editor with a reviewable diff, backup, external-change detection, and a narrowly scoped privileged save. | 3 |
@@ -58,7 +58,7 @@ only part of the desired behavior. None of those words means shipped.
 | 17 | Mouse utilities | Hybrid: audit compositor features and build the missing overlays/input behaviors. Track all seven subfeatures below. | 4, 5 |
 | 18 | Mouse Without Borders | Integrate a maintained input-sharing provider after verifying its Wayland and mixed-OS support. Build setup/status UI around pairing, disconnect, and reconnect; select the provider after testing. | 5 |
 | 19 | New+ | Beaver implements built-in and custom JSON templates, file/folder creation, name/date placeholders, content preview, confirmation, cancellation, and atomic no-overwrite publication. Binary templates, arbitrary variables, editing UI, and file-manager context menus remain outside this slice. | 2 |
-| 20 | Peek | Hybrid: investigate a Folio selection hook and Omaview capabilities; add a transient preview with keyboard navigation and no changes to default file associations. Launching a full viewer alone is only partial coverage. | 2 |
+| 20 | Peek | Lynx integrates Sushi previews, bounded local-file selections, arrow navigation, provider recovery, and Strata browsing/custom actions. No global selection hook or changes to file associations; format support remains provider-dependent. | 2 |
 | 21 | Power Display | Hybrid: reuse existing DDC brightness support; add supported monitor controls, profiles, and hotplug handling. Capabilities must be discovered per monitor, not assumed. | 3 |
 | 22 | PowerRename | Otter implements literal/regex matching, preview, collision detection, staged swaps/chains, cancellation, and one recoverable undo batch. Local regular files only; directories, symlinks, hard links, redo, and file-manager context menus remain outside this first slice. | 2 |
 | 23 | PowerToys Run | Integrate the desktop app launcher and share the command registry with Command Palette. Track additional search/calculation providers separately; do not create two competing launchers. | 1, 4 |
@@ -223,6 +223,6 @@ confirmation. Beaver now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
 and atomic no-overwrite creation. Falcon implements the first read-only
 file-to-process inspection slice, including visible procfs references, incomplete
-results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Chameleon now includes color history, alternate representations, and named palettes. Next: audit quick file previews (Peek) and file-manager preview providers.
+results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Chameleon now includes color history, alternate representations, and named palettes. Lynx now integrates Sushi previews and Strata browsing/selection actions. Next: audit file-manager preview/thumbnail coverage by format before choosing the remaining add-ons.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.
