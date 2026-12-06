@@ -23,6 +23,7 @@
 #include "imageresizer.h"
 #include "filetemplates.h"
 #include "fileinspector.h"
+#include "clipboardtools.h"
 #include <sys/mman.h>
 #include <sys/sysmacros.h>
 #include <QBuffer>
@@ -483,6 +484,99 @@ private slots:
         QTRY_VERIFY(!confirm->property("visible").toBool());
         QTest::keyClick(window, Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("templateHelp")->property("opened").toBool());
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+    }
+    void clipboardConversionsPreserveTextAndJsonTokens() {
+        const QString source = QString::fromUtf8("🌳 café\u00a0line\nعربي");
+        QCOMPARE(ClipboardTools::transform(source, "plain-text")["result"].toString(), source);
+        const auto escaped = ClipboardTools::transform(source, "json-string")["result"].toString();
+        QCOMPARE(QJsonDocument::fromJson(("[" + escaped + "]").toUtf8()).array()[0].toString(), source);
+        const QString json = "{\"z\":900719925474099312345,\"a\":1e+100,\"z\":\"é\",\"nested\":[true,null]}";
+        const auto pretty = ClipboardTools::transform(json, "json-format");
+        QVERIFY(pretty["valid"].toBool());
+        QCOMPARE(ClipboardTools::transform(pretty["result"].toString(), "json-compact")["result"].toString(), json);
+        for (const QString &scalar : {QString("42"), QString("null"), QString("true"), QString("\"hi\"")})
+            QCOMPARE(ClipboardTools::transform(scalar, "json-format")["result"].toString(), scalar);
+        for (const QString &bad : {QString(), QString("{oops}"), QString("1,2"), QString("[1,]"), QString("/* x */null")})
+            QVERIFY(!ClipboardTools::transform(bad, "json-format")["valid"].toBool());
+    }
+    void clipboardMarkupAndLimits() {
+        const auto html = ClipboardTools::transform("<p><b>Hello</b> &amp; world</p><script>alert(1)</script>", "html-text");
+        QVERIFY(html["valid"].toBool()); QCOMPARE(html["result"].toString(), QString("Hello & world"));
+        QVERIFY(ClipboardTools::transform("<b>Hello</b>", "html-markdown")["result"].toString().contains("**Hello**"));
+        QVERIFY(ClipboardTools::transform("**Hello**", "markdown-html")["result"].toString().contains("Hello"));
+        QCOMPARE(ClipboardTools::transform("**Hello**", "markdown-text")["result"].toString(), QString("Hello"));
+        QVERIFY(!ClipboardTools::transform("x", "unknown")["valid"].toBool());
+        QVERIFY(!ClipboardTools::transform(QString(ClipboardTools::InputLimit+1,'x'), "plain-text")["valid"].toBool());
+        QVERIFY(ClipboardTools::transform(QString(ClipboardTools::InputLimit,'x'), "plain-text")["valid"].toBool());
+        QVERIFY(!ClipboardTools::transform(QString(ClipboardTools::InputLimit,'\0'), "json-string")["valid"].toBool());
+    }
+    void clipboardPreviewInvalidationAndCancellation() {
+        ClipboardTools tools(nullptr, "/missing-paste", "/missing-copy");
+        tools.setSource("{\"x\":1}"); tools.setMode("json-format"); tools.preview();
+        QTRY_VERIFY(!tools.busy()); QVERIFY(tools.ready()); QVERIFY(!tools.result().isEmpty());
+        tools.setSource("invalid"); QVERIFY(!tools.ready()); QVERIFY(tools.result().isEmpty());
+        tools.preview(); QTRY_VERIFY(!tools.busy()); QVERIFY(!tools.ready()); QVERIFY(!tools.message().isEmpty());
+        tools.setMode("plain-text"); tools.preview(); tools.cancel(); QTRY_VERIFY(!tools.busy()); QVERIFY(!tools.ready());
+        tools.preview(); QTRY_VERIFY(tools.ready());
+        tools.copyResult(); QTRY_VERIFY(!tools.busy()); QVERIFY(!tools.copied()); QVERIFY(tools.ready());
+        tools.readClipboard(); QTRY_VERIFY(!tools.busy()); QCOMPARE(tools.source(),QString("invalid"));
+        tools.clear(); QVERIFY(tools.source().isEmpty()); QVERIFY(tools.result().isEmpty());
+    }
+    void clipboardProvidersAreExplicitAndBounded() {
+        QTemporaryDir dir; const auto paste=dir.path()+"/paste", copy=dir.path()+"/copy";
+        QVERIFY(write(paste, "#!/bin/sh\nprintf '<b>Clipboard</b>'\n"));
+        QVERIFY(write(copy, "#!/bin/sh\ncat > '"+dir.path().toUtf8()+"/copied'\n"));
+        for (const auto &path : {paste,copy}) QVERIFY(QFile::setPermissions(path,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
+        ClipboardTools tools(nullptr,paste,copy); QVERIFY(tools.source().isEmpty()); QVERIFY(!QFile::exists(dir.path()+"/copied"));
+        tools.setMode("html-text"); tools.readClipboard(); QTRY_VERIFY(!tools.busy()); QCOMPARE(tools.source(),QString("<b>Clipboard</b>"));
+        tools.preview(); QTRY_VERIFY(tools.ready()); QCOMPARE(tools.result(),QString("Clipboard"));
+        QVERIFY(!QFile::exists(dir.path()+"/copied")); tools.copyResult(); QTRY_VERIFY(!tools.busy()); QVERIFY(tools.copied());
+        QFile copied(dir.path()+"/copied"); QVERIFY(copied.open(QIODevice::ReadOnly)); QCOMPARE(copied.readAll(),QByteArray("Clipboard"));
+        QVERIFY(write(paste,"#!/bin/sh\nhead -c 300000 /dev/zero\n"));
+        tools.readClipboard(); QTRY_VERIFY(!tools.busy()); QCOMPARE(tools.source(),QString("<b>Clipboard</b>")); QVERIFY(tools.message().contains("256"));
+        QVERIFY(write(paste,"#!/bin/sh\nprintf '\\377'\n"));
+        tools.readClipboard(); QTRY_VERIFY(!tools.busy()); QVERIFY(tools.message().contains("UTF-8"));
+        QVERIFY(write(paste,"#!/bin/sh\nexec sleep 30\n"));
+        tools.readClipboard(); tools.cancel(); QTRY_VERIFY(!tools.busy()); QCOMPARE(tools.source(),QString("<b>Clipboard</b>"));
+    }
+    void clipboardWindowPreviewsAndGuardsDraft() {
+        QTemporaryDir dir; Theme theme(dir.path(),nullptr,fakeHyprctl(dir.path()),dir.path()+"/events");
+        Translator translator(dir.path()+"/language"); QCoreApplication::installTranslator(&translator);
+        ClipboardTools tools(nullptr,"/missing-paste","/missing-copy");
+        QQmlApplicationEngine engine; QStringList warnings;
+        connect(&engine,&QQmlEngine::warnings,this,[&](const QList<QQmlError> &errors){for(const auto &error:errors) warnings<<error.toString();});
+        engine.rootContext()->setContextProperty("theme",&theme);
+        engine.rootContext()->setContextProperty("clipboardTools",&tools);
+        engine.load(QUrl("qrc:/Clipboard.qml")); QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window); QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *source=item(window->contentItem(),"clipboardSource"); QVERIFY(source); source->forceActiveFocus();
+        source->setProperty("text", "{\"name\":\"Raccoon\",\"local\":true}");
+        QTest::keyClick(window,Qt::Key_End); QTest::keyClick(window,Qt::Key_Space);
+        tools.setMode("json-format"); QTest::keyClick(window,Qt::Key_Return,Qt::ControlModifier);
+        QTRY_VERIFY(tools.ready()); QVERIFY(tools.result().contains("\n"));
+        if(const auto shot=qEnvironmentVariable("WESTFARTHING_CLIPBOARD_SCREENSHOT"); !shot.isEmpty()){QTest::qWait(150); QVERIFY(window->grabWindow().save(shot));}
+        tools.setSource(QString::fromUtf8("a\u00a0b\n🌳\u2029z")); QTRY_COMPARE(tools.source(),QString::fromUtf8("a\u00a0b\n🌳\u2029z"));
+        QVERIFY(!tools.ready());
+        QTest::keyClick(window,Qt::Key_W,Qt::ControlModifier);
+        QTRY_VERIFY(window->findChild<QObject *>("clipboardDiscard")->property("opened").toBool());
+        if(const auto shot=qEnvironmentVariable("WESTFARTHING_CLIPBOARD_DISCARD_SCREENSHOT"); !shot.isEmpty()){QTest::qWait(150); QVERIFY(window->grabWindow().save(shot));}
+        QTest::keyClick(window,Qt::Key_Escape); QTRY_VERIFY(!window->findChild<QObject *>("clipboardDiscard")->property("visible").toBool());
+        QVERIFY(window->isVisible()); QVERIFY(!tools.source().isEmpty());
+        QTest::keyClick(window,Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("clipboardHelp")->property("opened").toBool());
+        QTest::keyClick(window,Qt::Key_Escape);
+        QTRY_VERIFY(!window->findChild<QObject *>("clipboardHelp")->property("visible").toBool());
+        QTest::keyClick(window,Qt::Key_W,Qt::ControlModifier);
+        auto *dialog=window->findChild<QObject *>("clipboardDiscard"); QTRY_VERIFY(dialog->property("opened").toBool());
+        QVERIFY(QMetaObject::invokeMethod(dialog,"discarded")); QTRY_VERIFY(!window->isVisible()); QVERIFY(tools.source().isEmpty());
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n')));
+    }
+    void clipboardCliUsesStdinWithoutDisplay() {
+        QProcess process; auto env=QProcessEnvironment::systemEnvironment(); env.remove("DISPLAY"); env.remove("WAYLAND_DISPLAY"); env.remove("QT_QPA_PLATFORM");
+        process.setProcessEnvironment(env); process.start(QCoreApplication::applicationDirPath()+"/westfarthing",{"transform","--mode","json-format","--json"});
+        QVERIFY(process.waitForStarted()); process.write("{\"x\":1}"); process.closeWriteChannel();
+        QVERIFY(process.waitForFinished(10000)); QCOMPARE(process.exitCode(),0);
+        const auto result=QJsonDocument::fromJson(process.readAllStandardOutput()).object(); QVERIFY(result["valid"].toBool()); QVERIFY(result["result"].toString().contains("\n"));
     }
     void inspectorMatchesIdentityAndMaps() {
         QTemporaryDir dir; QVERIFY(dir.isValid());

@@ -21,6 +21,9 @@
 #include "imageresizer.h"
 #include "filetemplates.h"
 #include "fileinspector.h"
+#include "clipboardtools.h"
+#include <QFile>
+#include <QStringDecoder>
 #include "portalfilepicker.h"
 
 #include "backend.h"
@@ -29,6 +32,25 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "transform") {
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+        QGuiApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOptions({{"mode", "Conversion identifier", "mode", "plain-text"}, {"json", "Print a JSON result envelope"}});
+        parser.addPositionalArgument("command", "transform"); parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 1;
+        QFile input; if (!input.open(stdin, QIODevice::ReadOnly)) return 1;
+        const auto bytes = input.read(ClipboardTools::InputLimit + 1);
+        QStringDecoder decoder(QStringDecoder::Utf8, QStringConverter::Flag::Stateless);
+        const auto text = decoder.decode(bytes);
+        auto result = ClipboardTools::transform(text, parser.value("mode"));
+        if (bytes.size() > ClipboardTools::InputLimit || decoder.hasError())
+            result = {{"valid", false}, {"error", "Input must be UTF-8 text, up to 256 KiB."}, {"result", ""}};
+        if (parser.isSet("json")) QTextStream(stdout) << QJsonDocument(result).toJson();
+        else if (result["valid"].toBool()) QTextStream(stdout) << result["result"].toString();
+        if (!result["valid"].toBool()) QTextStream(stderr) << result["error"].toString() << '\n';
+        return result["valid"].toBool() ? 0 : 1;
+    }
     // Listing capabilities must work over SSH without constructing a GUI app.
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "list") {
         QCoreApplication app(argc, argv);
@@ -108,7 +130,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--inspect") ? "westfarthing-mablung"
+    app.setDesktopFileName(app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
+        : app.arguments().contains("--inspect") ? "westfarthing-mablung"
         : app.arguments().contains("--templates") ? "westfarthing-enerdhil"
         : app.arguments().contains("--resize") ? "westfarthing-hirilorn"
         : app.arguments().contains("--rename") ? "westfarthing-dirhaval"
@@ -149,6 +172,8 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    ClipboardTools clipboardTools;
+    QObject::connect(&translator, &Translator::changed, &clipboardTools, &ClipboardTools::retranslate);
     FileInspector inspector;
     PortalFilePicker inspectorPicker;
     QObject::connect(&inspectorPicker, &FilePicker::failed, &inspector, &FileInspector::reportError);
@@ -175,6 +200,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
     engine.rootContext()->setContextProperty("templates", &templates);
     engine.rootContext()->setContextProperty("templatePicker", &templatePicker);
+    engine.rootContext()->setContextProperty("clipboardTools", &clipboardTools);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("inspectorPicker", &inspectorPicker);
     const int inspectArgument = app.arguments().indexOf("--inspect");
@@ -243,8 +269,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&inspectorAction, &QAction::triggered, &app, showInspector);
     engine.rootContext()->setContextProperty("inspectorAction", &inspectorAction);
+    QPointer<QQuickWindow> clipboardWindow;
+    QAction clipboardAction;
+    auto showClipboard = [&] {
+        if (!clipboardWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Clipboard.qml"));
+            if (engine.rootObjects().size() > before)
+                clipboardWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (clipboardWindow) { clipboardWindow->show(); clipboardWindow->raise(); clipboardWindow->requestActivate(); }
+    };
+    QObject::connect(&clipboardAction, &QAction::triggered, &app, showClipboard);
+    engine.rootContext()->setContextProperty("clipboardAction", &clipboardAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -256,10 +295,12 @@ int main(int argc, char *argv[]) {
         QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
         QObject::connect(&tray, &Tray::templatesRequested, &app, showTemplates);
         QObject::connect(&tray, &Tray::inspectRequested, &app, showInspector);
+        QObject::connect(&tray, &Tray::clipboardRequested, &app, showClipboard);
         tray.show();
         return app.exec();
     }
-    if (inspectArgument >= 0) showInspector();
+    if (app.arguments().contains("--clipboard")) showClipboard();
+    else if (inspectArgument >= 0) showInspector();
     else if (app.arguments().contains("--templates")) showTemplates();
     else if (resizeArgument >= 0) showResize();
     else if (renameArgument >= 0) showRename();
