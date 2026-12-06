@@ -55,7 +55,7 @@ only part of the desired behavior. None of those words means shipped.
 | 16 | Light Switch | Hybrid: apply existing Omarchy themes; build scheduling, selected light/dark theme pairs, manual override, and suspend/resume handling. A manual theme picker is not scheduling. | 3 |
 | 17 | Mouse utilities | Hybrid: audit compositor features and build the missing overlays/input behaviors. Track all seven subfeatures below. | 4, 5 |
 | 18 | Mouse Without Borders | Integrate a maintained input-sharing provider after verifying its Wayland and mixed-OS support. Build setup/status UI around pairing, disconnect, and reconnect; select the provider after testing. | 5 |
-| 19 | New+ | Build a template catalog that creates files/folders with collision checks and variable substitution. Templates are data by default, not executable scripts. | 2 |
+| 19 | New+ | Enerdhil implements built-in and custom JSON templates, file/folder creation, name/date placeholders, content preview, confirmation, cancellation, and atomic no-overwrite publication. Binary templates, arbitrary variables, editing UI, and file-manager context menus remain outside this slice. | 2 |
 | 20 | Peek | Hybrid: investigate a Folio selection hook and Omaview capabilities; add a transient preview with keyboard navigation and no changes to default file associations. Launching a full viewer alone is only partial coverage. | 2 |
 | 21 | Power Display | Hybrid: reuse existing DDC brightness support; add supported monitor controls, profiles, and hotplug handling. Capabilities must be discovered per monitor, not assumed. | 3 |
 | 22 | PowerRename | Dírhaval implements literal/regex matching, preview, collision detection, staged swaps/chains, cancellation, and one recoverable undo batch. Local regular files only; directories, symlinks, hard links, redo, and file-manager context menus remain outside this first slice. | 2 |
@@ -217,7 +217,9 @@ Hírilorn now implements the first Image Resizer slice: image/folder portal
 selection, fit and crop previews, PNG/JPEG export to new files, orientation,
 progress, and cancellation. It has headless JSON preview and isolated tests for
 geometry, orientation, collisions, source changes, partial export, and UI
-confirmation. Next: the file-template catalog (New+) and file-to-process inspector
-(File Locksmith), then clipboard transformations and color history.
+confirmation. Enerdhil now implements the first file-template slice (New+):
+built-in and custom JSON templates, name/date substitution, preview, confirmation,
+and atomic no-overwrite creation. Next: the file-to-process inspector (File
+Locksmith), then clipboard transformations and color history.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.

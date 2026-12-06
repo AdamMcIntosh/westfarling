@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Enerdhil — File Templates
+Name[da]=Enerdhil — Filskabeloner
+Name[ar]=Enerdhil — قوالب الملفات
+GenericName=Westfarthing File Templates
+Comment=Create files and folders from reusable templates
+Exec=westfarthing --templates
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;files;folders;templates;new;
+StartupWMClass=westfarthing-enerdhil

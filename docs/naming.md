@@ -13,6 +13,7 @@ suite name.
 | Pengolodh | Shortcut guide | An Elven loremaster |
 | Elemmakil | App launcher | The captain who guided Tuor through Gondolin’s gates |
 | Dírhaval | Bulk rename | The poet of the Havens, author of the Narn i Chîn Húrin |
+| Enerdhil | File templates | A jewel-smith of Gondolin in Unfinished Tales |
 | Hírilorn | Image resizer | The great beech tree in Doriath |
 
 References: [Dúnhere](https://tolkiengateway.net/wiki/D%C3%BAnhere),
@@ -67,3 +68,9 @@ records his role guarding and guiding visitors through Gondolin’s gates.
 Exact-name searches with company/software terms found no obvious commercial
 conflict; this remains a limited public-web check. The old desktop filename is
 retained as a hidden compatibility entry so updates also hide existing installs.
+
+Enerdhil was approved for File Templates on 2026-12-06.
+[Tolkien Gateway](https://tolkiengateway.net/wiki/Enerdhil) records him as a
+jewel-smith of Gondolin in one account of the Elessar in *Unfinished Tales*.
+Exact-name searches with company/software terms found no obvious commercial
+conflict. This is a limited public-web check, not a guarantee of uniqueness.
