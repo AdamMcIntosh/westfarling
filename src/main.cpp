@@ -20,6 +20,7 @@
 #include "rename.h"
 #include "imageresizer.h"
 #include "filetemplates.h"
+#include "fileinspector.h"
 #include "portalfilepicker.h"
 
 #include "backend.h"
@@ -42,6 +43,20 @@ int main(int argc, char *argv[]) {
             QTextStream(stdout) << entry.id << "\t" << (absent.isEmpty() ? "available" : "missing: " + absent.join(", ")) << '\n';
         }
         return 0;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "inspect") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOption({"json", "Print a JSON snapshot (the default)"});
+        parser.addPositionalArgument("command", "inspect");
+        parser.addPositionalArgument("path", "One local file or folder"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) {
+            QTextStream(stderr) << "Usage: westfarthing inspect [--json] -- path\n"; return 1;
+        }
+        std::atomic_bool cancel{false};
+        const auto result = FileInspector::scan(QUrl::fromLocalFile(QFileInfo(parser.positionalArguments()[1]).absoluteFilePath()), cancel);
+        QTextStream(stdout) << QJsonDocument(result).toJson();
+        return result["error"].toString().isEmpty() ? 0 : 1;
     }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "rename-preview") {
         QCoreApplication app(argc, argv);
@@ -93,7 +108,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--templates") ? "westfarthing-enerdhil"
+    app.setDesktopFileName(app.arguments().contains("--inspect") ? "westfarthing-mablung"
+        : app.arguments().contains("--templates") ? "westfarthing-enerdhil"
         : app.arguments().contains("--resize") ? "westfarthing-hirilorn"
         : app.arguments().contains("--rename") ? "westfarthing-dirhaval"
         : app.arguments().contains("--window") ? "westfarthing-dunhere" : "westfarthing");
@@ -133,6 +149,9 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    FileInspector inspector;
+    PortalFilePicker inspectorPicker;
+    QObject::connect(&inspectorPicker, &FilePicker::failed, &inspector, &FileInspector::reportError);
     FileTemplates templates;
     QObject::connect(&translator, &Translator::changed, &templates, &FileTemplates::retranslateCatalog);
     PortalFilePicker templatePicker;
@@ -156,6 +175,12 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
     engine.rootContext()->setContextProperty("templates", &templates);
     engine.rootContext()->setContextProperty("templatePicker", &templatePicker);
+    engine.rootContext()->setContextProperty("inspector", &inspector);
+    engine.rootContext()->setContextProperty("inspectorPicker", &inspectorPicker);
+    const int inspectArgument = app.arguments().indexOf("--inspect");
+    const QUrl inspectTarget = inspectArgument >= 0 && app.arguments().size() > inspectArgument + 1
+        ? QUrl::fromLocalFile(QFileInfo(app.arguments()[inspectArgument + 1]).absoluteFilePath()) : QUrl();
+    engine.rootContext()->setContextProperty("initialInspectTarget", inspectTarget);
     QList<QUrl> resizeFiles;
     const int resizeArgument = app.arguments().indexOf("--resize");
     if (resizeArgument >= 0)
@@ -205,8 +230,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&templatesAction, &QAction::triggered, &app, showTemplates);
     engine.rootContext()->setContextProperty("templatesAction", &templatesAction);
+    QPointer<QQuickWindow> inspectorWindow;
+    QAction inspectorAction;
+    auto showInspector = [&] {
+        if (!inspectorWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Inspector.qml"));
+            if (engine.rootObjects().size() > before)
+                inspectorWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (inspectorWindow) { inspectorWindow->show(); inspectorWindow->raise(); inspectorWindow->requestActivate(); }
+    };
+    QObject::connect(&inspectorAction, &QAction::triggered, &app, showInspector);
+    engine.rootContext()->setContextProperty("inspectorAction", &inspectorAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -217,10 +255,12 @@ int main(int argc, char *argv[]) {
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
         QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
         QObject::connect(&tray, &Tray::templatesRequested, &app, showTemplates);
+        QObject::connect(&tray, &Tray::inspectRequested, &app, showInspector);
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--templates")) showTemplates();
+    if (inspectArgument >= 0) showInspector();
+    else if (app.arguments().contains("--templates")) showTemplates();
     else if (resizeArgument >= 0) showResize();
     else if (renameArgument >= 0) showRename();
     else engine.load(QUrl("qrc:/Main.qml"));

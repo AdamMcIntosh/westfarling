@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Mablung — File Inspector
+Name[da]=Mablung — Filinspektør
+Name[ar]=Mablung — فاحص الملفات
+GenericName=Westfarthing File Inspector
+Comment=Find processes using a file or folder
+Exec=westfarthing --inspect %f
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;files;locksmith;locks;processes;inspect;
+StartupWMClass=westfarthing-mablung

@@ -17,6 +17,7 @@ and language support.
 | **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
 | **Elemmakil** | Opens the application drawer | Omarchy shell |
 | **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
+| **Mablung** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |
 | **Enerdhil** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
 | **Hírilorn** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
@@ -25,7 +26,7 @@ names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The eight tools above are implemented; roadmap
+integrations and native tools. The nine tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements

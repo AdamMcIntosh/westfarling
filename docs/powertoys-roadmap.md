@@ -47,7 +47,7 @@ only part of the desired behavior. None of those words means shipped.
 | 8 | Environment Variables | Build profile editing, validation, and a launch-with-profile action. Explain which future processes receive changes; avoid promising to change the environment of running applications. | 3 |
 | 9 | FancyZones | Hybrid: use Hyprland for placement; build named zone layouts, visual editing, monitor/scaling-aware placement, and restore behavior. Tiling alone does not meet this target. | 4 |
 | 10 | File Explorer add-ons | Hybrid: audit Folio/Omaview and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
-| 11 | File Locksmith | Build a file-to-process inspector using Linux process information. Show inaccessible processes and stale results; never terminate a process just to inspect a file. | 2 |
+| 11 | File Locksmith | Mablung inspects open handles, working directories, executables, and memory mappings through procfs. It reports process owners, incomplete information, scan time, limits, and cancellation. Read-only; advisory lock analysis and termination are outside this slice. | 2 |
 | 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
 | 13 | Hosts File Editor | Build a validated `/etc/hosts` editor with a reviewable diff, backup, external-change detection, and a narrowly scoped privileged save. | 3 |
 | 14 | Image Resizer | Hírilorn implements batch fit/center-crop resizing, PNG/JPEG output, EXIF orientation, thumbnails, progress, cancellation, and atomic new-file publication. Inputs: static PNG/JPEG/BMP. Other codecs, animation, metadata guarantees, and file-manager integration remain outside this slice. | 2 |
@@ -219,7 +219,9 @@ progress, and cancellation. It has headless JSON preview and isolated tests for
 geometry, orientation, collisions, source changes, partial export, and UI
 confirmation. Enerdhil now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
-and atomic no-overwrite creation. Next: the file-to-process inspector (File
-Locksmith), then clipboard transformations and color history.
+and atomic no-overwrite creation. Mablung implements the first read-only
+file-to-process inspection slice, including visible procfs references, incomplete
+results, refresh, and headless JSON snapshots. Next: clipboard transformations
+and color history.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.

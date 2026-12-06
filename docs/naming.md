@@ -13,6 +13,7 @@ suite name.
 | Pengolodh | Shortcut guide | An Elven loremaster |
 | Elemmakil | App launcher | The captain who guided Tuor through Gondolin’s gates |
 | Dírhaval | Bulk rename | The poet of the Havens, author of the Narn i Chîn Húrin |
+| Mablung | File inspector | Chief captain of Thingol in Doriath |
 | Enerdhil | File templates | A jewel-smith of Gondolin in Unfinished Tales |
 | Hírilorn | Image resizer | The great beech tree in Doriath |
 
@@ -74,3 +75,9 @@ Enerdhil was approved for File Templates on 2026-12-06.
 jewel-smith of Gondolin in one account of the Elessar in *Unfinished Tales*.
 Exact-name searches with company/software terms found no obvious commercial
 conflict. This is a limited public-web check, not a guarantee of uniqueness.
+
+Mablung was approved for File Inspector on 2026-12-06. The
+[Silmarillion Writers’ Guild biography](https://www.silmarillionwritersguild.org/reference/characterofthemonth/mablung.php)
+describes the Elven captain of Doriath. Exact-name company/software searches
+found no obvious commercial conflict (but did find Tolkien adaptations and user
+handles). This is a limited public-web check, not a guarantee of uniqueness.

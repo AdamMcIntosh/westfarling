@@ -52,6 +52,7 @@ ApplicationWindow {
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
                 Label { text: qsTr("Dúnhere"); color: theme.accent; font.pixelSize: 18; padding: 12 }
                 Button { id: renameButton; text: qsTr("Dírhaval — Bulk Rename"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: renameAction.trigger(); contentItem: Label { text: renameButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
+                Button { id: inspectorButton; text: qsTr("Mablung — File Inspector"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: inspectorAction.trigger(); contentItem: Label { text: inspectorButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Button { id: templatesButton; text: qsTr("Enerdhil — File Templates"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: templatesAction.trigger(); contentItem: Label { text: templatesButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Button { id: resizeButton; text: qsTr("Hírilorn — Image Resizer"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: resizeAction.trigger(); contentItem: Label { text: resizeButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Item { Layout.fillHeight: true }

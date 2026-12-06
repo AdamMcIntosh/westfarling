@@ -22,6 +22,9 @@
 #include "rename.h"
 #include "imageresizer.h"
 #include "filetemplates.h"
+#include "fileinspector.h"
+#include <sys/mman.h>
+#include <sys/sysmacros.h>
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QPainter>
@@ -70,6 +73,21 @@ QString fakeHyprctl(const QString &directory) {
 QJsonObject readCatalog(const QString &path) {
     QFile file(path);
     return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+}
+
+// A process fixture with stable identity and a readable, empty reference set.
+bool fakeProcess(const QString &root, int pid, const QString &name = "editor") {
+    const auto path = root + "/" + QString::number(pid);
+    if (!QDir().mkpath(path + "/fd") || !QDir().mkpath(path + "/ns")) return false;
+    if (!QFileInfo::exists(root + "/self/ns")) {
+        if (!QDir().mkpath(root + "/self/ns")) return false;
+        if (!QFile::link("mnt:[42]", root + "/self/ns/mnt")) return false;
+    }
+    if (!QFile::link("mnt:[42]", path + "/ns/mnt")) return false;
+    QByteArray stat = QByteArray::number(pid) + " (" + name.toUtf8() + ") S";
+    for (int field = 4; field <= 21; ++field) stat += " 0";
+    stat += " 12345 0\n";
+    return write(path + "/stat", stat) && write(path + "/status", "Uid:\t65534\t65534\t65534\t65534\n") && write(path + "/maps", "");
 }
 
 // The placeholders in a text, sorted: %1 to %99, and the count (%n, %Ln).
@@ -466,6 +484,132 @@ private slots:
         QTest::keyClick(window, Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("templateHelp")->property("opened").toBool());
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
     }
+    void inspectorMatchesIdentityAndMaps() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const auto target = dir.path() + "/held file.txt";
+        QVERIFY(write(target, "content"));
+        const auto alias = dir.path() + "/alias";
+        QVERIFY(::link(QFile::encodeName(target).constData(), QFile::encodeName(alias).constData()) == 0);
+        const auto proc = dir.path() + "/proc";
+        QVERIFY(fakeProcess(proc, 123, "editor (test)"));
+        QVERIFY(QFile::link(alias, proc + "/123/fd/9"));
+        QVERIFY(QFile::link(target, proc + "/123/exe"));
+        struct stat st{}; QVERIFY(::stat(QFile::encodeName(target).constData(), &st) == 0);
+        const QByteArray map = "1000-2000 r--p 00000000 " + QByteArray::number(major(st.st_dev),16) + ":" + QByteArray::number(minor(st.st_dev),16)
+            + " " + QByteArray::number(st.st_ino) + " " + QFile::encodeName(target) + " (deleted)\n";
+        QVERIFY(write(proc + "/123/maps", map + map));
+        std::atomic_bool cancel{false};
+        const auto result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc);
+        QVERIFY(result["error"].toString().isEmpty());
+        QCOMPARE(result["unavailable"].toInt(), 0);
+        const auto rows = result["processes"].toArray(); QCOMPARE(rows.size(), 1);
+        const auto row = rows[0].toObject(); QCOMPARE(row["name"].toString(), QString("editor (test)"));
+        QCOMPARE(row["pid"].toInt(), 123); QCOMPARE(row["uid"].toInt(), 65534);
+        QCOMPARE(row["startTime"].toString(), QString("12345"));
+        QCOMPARE(row["uses"].toArray().size(), 3);
+    }
+    void inspectorFolderBoundariesAndNamespaces() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        const auto folder = dir.path() + "/work"; QVERIFY(QDir().mkdir(folder));
+        QVERIFY(QDir().mkdir(dir.path() + "/work-other"));
+        QVERIFY(write(folder + "/notes", "x")); QVERIFY(write(dir.path() + "/work-other/notes", "x"));
+        const auto proc = dir.path() + "/proc";
+        for (int pid : {1,2,3}) QVERIFY(fakeProcess(proc, pid));
+        QVERIFY(QFile::link(folder + "/notes", proc + "/1/fd/5"));
+        QVERIFY(QFile::link(folder, proc + "/1/cwd"));
+        QVERIFY(QFile::link(dir.path() + "/work-other/notes", proc + "/2/fd/5"));
+        QVERIFY(QFile::link(folder + "/notes", proc + "/3/fd/5"));
+        QVERIFY(QFile::remove(proc + "/3/ns/mnt")); QVERIFY(QFile::link("mnt:[99]", proc + "/3/ns/mnt"));
+        std::atomic_bool cancel{false};
+        const auto result = FileInspector::scan(QUrl::fromLocalFile(folder), cancel, proc);
+        QCOMPARE(result["processes"].toArray().size(), 1);
+        QCOMPARE(result["processes"].toArray()[0].toObject()["uses"].toArray().size(), 2);
+        QCOMPARE(result["unavailable"].toInt(), 1);
+    }
+    void inspectorPartialCancellationAndInvalidTargets() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); const auto target = dir.path() + "/file"; QVERIFY(write(target, "x"));
+        const auto proc = dir.path() + "/proc"; QVERIFY(fakeProcess(proc, 1));
+        QVERIFY(QFile::link(target, proc + "/1/fd/5"));
+        QVERIFY(write(proc + "/1/maps", "malformed process information"));
+        std::atomic_bool cancel{false};
+        auto result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc);
+        QCOMPARE(result["processes"].toArray().size(), 1); QCOMPARE(result["unavailable"].toInt(), 1);
+        QVERIFY(result["processes"].toArray()[0].toObject()["partial"].toBool());
+        cancel = true; result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc);
+        QVERIFY(result["cancelled"].toBool()); QVERIFY(result["processes"].toArray().isEmpty());
+        cancel = false;
+        result = FileInspector::scan(QUrl("https://example.com/file"), cancel, proc); QVERIFY(!result["error"].toString().isEmpty());
+        result = FileInspector::scan(QUrl::fromLocalFile(target + ".absent"), cancel, proc); QVERIFY(!result["error"].toString().isEmpty());
+        result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc + "/missing"); QVERIFY(!result["error"].toString().isEmpty());
+        QVERIFY(QFile::remove(proc + "/1/stat"));
+        result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc); QVERIFY(result["processes"].toArray().isEmpty()); QVERIFY(result["unavailable"].toInt() > 0);
+    }
+    void inspectorLimitsReferencesAndReadsLiveMaps() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); const auto target = dir.path() + "/file"; QVERIFY(write(target, QByteArray(4096,'x')));
+        const auto proc = dir.path() + "/proc"; QVERIFY(fakeProcess(proc, 1));
+        for (int i=0; i<70; ++i) QVERIFY(QFile::link(target, proc + "/1/fd/" + QString::number(i)));
+        std::atomic_bool cancel{false};
+        auto result = FileInspector::scan(QUrl::fromLocalFile(target), cancel, proc);
+        QVERIFY(result["limited"].toBool()); QCOMPARE(result["processes"].toArray()[0].toObject()["uses"].toArray().size(),64);
+        QFile file(target); QVERIFY(file.open(QIODevice::ReadOnly));
+        void *mapping = ::mmap(nullptr,4096,PROT_READ,MAP_PRIVATE,file.handle(),0); QVERIFY(mapping != MAP_FAILED);
+        result = FileInspector::scan(QUrl::fromLocalFile(target), cancel);
+        bool foundFd = false, foundMap = false;
+        for (const auto &value : result["processes"].toArray()) if (value.toObject()["pid"].toInt() == int(::getpid()))
+            for (const auto &use : value.toObject()["uses"].toArray()) {
+                foundFd |= use.toObject()["kind"] == "fd";
+                foundMap |= use.toObject()["kind"] == "map";
+            }
+        QVERIFY(foundFd); QVERIFY(foundMap);
+        file.close(); result = FileInspector::scan(QUrl::fromLocalFile(target), cancel);
+        foundFd = false; foundMap = false;
+        for (const auto &value : result["processes"].toArray()) if (value.toObject()["pid"].toInt() == int(::getpid()))
+            for (const auto &use : value.toObject()["uses"].toArray()) {
+                foundFd |= use.toObject()["kind"] == "fd";
+                foundMap |= use.toObject()["kind"] == "map";
+            }
+        QCOMPARE(::munmap(mapping,4096),0); QVERIFY(!foundFd); QVERIFY(foundMap);
+    }
+    void inspectorReportsPermissionDenied() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); const auto target=dir.path()+"/file"; QVERIFY(write(target,"x"));
+        const auto proc=dir.path()+"/proc"; QVERIFY(fakeProcess(proc,1));
+        QVERIFY(QFile::link(target,proc+"/1/fd/5"));
+        QVERIFY(QFile::setPermissions(proc+"/1/maps",{}));
+        std::atomic_bool cancel{false}; const auto result=FileInspector::scan(QUrl::fromLocalFile(target),cancel,proc);
+        QVERIFY(QFile::setPermissions(proc+"/1/maps",QFile::ReadOwner|QFile::WriteOwner));
+        QCOMPARE(result["processes"].toArray().size(),1); QCOMPARE(result["unavailable"].toInt(),1);
+        QVERIFY(result["processes"].toArray()[0].toObject()["partial"].toBool());
+    }
+    void inspectorWindowRefreshesSnapshot() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); const auto target=dir.path()+"/report.txt"; QVERIFY(write(target,"text"));
+        const auto proc=dir.path()+"/proc"; QVERIFY(fakeProcess(proc,321,"Text Editor")); QVERIFY(QFile::link(target,proc+"/321/fd/7"));
+        Theme theme(dir.path(),nullptr,fakeHyprctl(dir.path()),dir.path()+"/events");
+        FileInspector inspector(nullptr,proc); PortalFilePicker picker(nullptr,"org.westfarthing.TestMissingPortal");
+        QQmlApplicationEngine engine; QStringList warnings;
+        connect(&engine,&QQmlEngine::warnings,this,[&](const QList<QQmlError> &errors){for(const auto &error:errors) warnings<<error.toString();});
+        engine.rootContext()->setContextProperty("theme",&theme);
+        engine.rootContext()->setContextProperty("inspector",&inspector);
+        engine.rootContext()->setContextProperty("inspectorPicker",&picker);
+        engine.rootContext()->setContextProperty("initialInspectTarget",QUrl::fromLocalFile(target));
+        engine.load(QUrl("qrc:/Inspector.qml")); QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window); QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        QTRY_VERIFY(!inspector.busy()); QCOMPARE(inspector.rows().size(),1);
+        auto *details=item(window->contentItem(),"inspectorDetails"); QVERIFY(details); QVERIFY(details->property("text").toString().contains("report.txt"));
+        if(const auto shot=qEnvironmentVariable("WESTFARTHING_INSPECTOR_SCREENSHOT"); !shot.isEmpty()){QTest::qWait(150); QVERIFY(window->grabWindow().save(shot));}
+        QVERIFY(QFile::remove(proc+"/321/fd/7")); QTest::keyClick(window,Qt::Key_F5);
+        QTRY_VERIFY(!inspector.busy()); QTRY_COMPARE(inspector.rows().size(),0);
+        QTest::keyClick(window,Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("inspectorHelp")->property("opened").toBool());
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n')));
+    }
+    void inspectorCliWorksWithoutDisplay() {
+        QTemporaryDir dir; const auto target=dir.path()+"/file"; QVERIFY(write(target,"x"));
+        QProcess process; auto env=QProcessEnvironment::systemEnvironment(); env.remove("DISPLAY"); env.remove("WAYLAND_DISPLAY"); env.remove("QT_QPA_PLATFORM");
+        process.setProcessEnvironment(env); process.start(QCoreApplication::applicationDirPath()+"/westfarthing",{"inspect","--json","--",target});
+        QVERIFY(process.waitForFinished(10000)); QCOMPARE(process.exitCode(),0);
+        const auto result=QJsonDocument::fromJson(process.readAllStandardOutput()).object();
+        QVERIFY(result.contains("processes")); QVERIFY(result.contains("unavailable")); QVERIFY(result["error"].toString().isEmpty());
+    }
     void integrationListNeedsNoDisplay() {
         QProcess process;
         auto env = QProcessEnvironment::systemEnvironment();
@@ -776,6 +920,10 @@ private slots:
         QVERIFY(!portal.options["multiple"].toBool()); QVERIFY(portal.options["directory"].toBool());
         QCOMPARE(selected[1][0].value<QList<QUrl>>().first(), QUrl("file:///tmp/output"));
         QVERIFY(failures.isEmpty());
+        selected.clear(); picker.openFile(); QTRY_COMPARE(selected.size(), 1);
+        QVERIFY(!portal.options["multiple"].toBool()); QVERIFY(!portal.options["directory"].toBool());
+        picker.openDirectory(); QTRY_COMPARE(selected.size(), 2);
+        QVERIFY(portal.options["directory"].toBool()); QCOMPARE(portal.title, QString("Select a folder"));
         bus.unregisterObject("/org/freedesktop/portal/desktop"); bus.unregisterService(service);
     }
 

@@ -20,6 +20,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     m_resize->setObjectName("image-resizer");
     m_templates = m_menu.addAction(QString(), this, &Tray::templatesRequested);
     m_templates->setObjectName("file-templates");
+    m_inspector = m_menu.addAction(QString(), this, &Tray::inspectRequested);
+    m_inspector->setObjectName("file-inspector");
     m_toolError = m_menu.addAction(QString());
     m_toolError->setEnabled(false);
     m_toolError->setVisible(false);
@@ -63,6 +65,7 @@ void Tray::refresh() {
     m_rename->setText(tr("Dírhaval — Bulk Rename"));
     m_resize->setText(tr("Hírilorn — Image Resizer"));
     m_templates->setText(tr("Enerdhil — File Templates"));
+    m_inspector->setText(tr("Mablung — File Inspector"));
     m_awakeHeading->setText(tr("Dúnhere"));
     m_clearError->setText(tr("Dismiss error"));
     const auto &entries = m_utilities.entries();
