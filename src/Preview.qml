@@ -74,11 +74,14 @@ ApplicationWindow {
     }
     Dialog {
         id: help; objectName: "previewHelp"; title: qsTr("About quick preview")
-        anchors.centerIn: parent; width: Math.min(win.width - 48, 620)
-        modal: true; standardButtons: Dialog.Close
+        anchors.centerIn: Overlay.overlay; width: Math.min(win.width - 48, 620)
+        modal: true; focus: true; standardButtons: Dialog.Close
+        Material.roundedScale: theme.radius
+        background: Rectangle { color: theme.background; border.color: theme.colors.selection; radius: theme.radius }
         contentItem: Label {
             text: qsTr("Select up to 200 local files. Use Strata’s Lynx action, drag files here, or enter a path. Lynx never edits the files. Sushi opens a separate preview window; its Open action uses your existing file associations. Use Browse in Strata to reveal the selected file. Closing Lynx does not close other applications’ previews.")
-            wrapMode: Text.Wrap
+            wrapMode: Text.Wrap; LayoutMirroring.enabled: win.rightToLeft
         }
+        Component.onCompleted: { footer.LayoutMirroring.enabled = win.rightToLeft; footer.LayoutMirroring.childrenInherit = true }
     }
 }
