@@ -2,6 +2,7 @@
 #include <QDBusContext>
 #include <QDBusConnectionInterface>
 #include <QDBusReply>
+#include <QDBusObjectPath>
 #include <QDir>
 #include <QFile>
 #include <QJsonDocument>
@@ -19,8 +20,13 @@
 
 #include "backend.h"
 #include "rename.h"
+#include "imageresizer.h"
+#include <QBuffer>
+#include <QCryptographicHash>
+#include <QPainter>
 #include "portalfilepicker.h"
 #include <unistd.h>
+#include <sys/stat.h>
 #include <QLockFile>
 #include "theme.h"
 #include "translator.h"
@@ -183,6 +189,27 @@ public slots:
         owner = message().service();
         ++requests;
         return 42;
+    }
+};
+
+class FakeFileChooser : public QObject, protected QDBusContext {
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.freedesktop.portal.FileChooser")
+public:
+    QVariantMap options;
+    QString title;
+public slots:
+    QDBusObjectPath OpenFile(const QString &, const QString &requestedTitle, const QVariantMap &requestedOptions) {
+        title = requestedTitle; options = requestedOptions;
+        QString sender = message().service().mid(1); sender.replace('.', '_');
+        const QString path = "/org/freedesktop/portal/desktop/request/" + sender + "/" + options["handle_token"].toString();
+        const QStringList urls = options["directory"].toBool() ? QStringList{"file:///tmp/output"} : QStringList{"file:///tmp/one.png", "file:///tmp/two.jpg"};
+        QTimer::singleShot(0, this, [path, urls] {
+            auto signal = QDBusMessage::createSignal(path, "org.freedesktop.portal.Request", "Response");
+            signal << uint(0) << QVariantMap{{"uris", urls}};
+            QDBusConnection::sessionBus().send(signal);
+        });
+        return QDBusObjectPath(path);
     }
 };
 
@@ -584,6 +611,164 @@ private slots:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
 
+
+
+    void resizePortalSelectsImagesAndDirectorySeparately() {
+        const QString service = "org.westfarthing.TestFileChooser";
+        auto bus = QDBusConnection::sessionBus(); FakeFileChooser portal;
+        QVERIFY(bus.registerService(service));
+        QVERIFY(bus.registerObject("/org/freedesktop/portal/desktop", &portal, QDBusConnection::ExportAllSlots));
+        PortalFilePicker picker(nullptr, service); QSignalSpy selected(&picker, &FilePicker::selected);
+        QSignalSpy failures(&picker, &FilePicker::failed);
+        picker.openImages(); QTRY_COMPARE(selected.count(), 1);
+        QVERIFY(portal.options["multiple"].toBool()); QVERIFY(!portal.options["directory"].toBool());
+        QCOMPARE(selected[0][0].value<QList<QUrl>>().size(), 2);
+        picker.openFolder(); QTRY_COMPARE(selected.count(), 2);
+        QVERIFY(!portal.options["multiple"].toBool()); QVERIFY(portal.options["directory"].toBool());
+        QCOMPARE(selected[1][0].value<QList<QUrl>>().first(), QUrl("file:///tmp/output"));
+        QVERIFY(failures.isEmpty());
+        bus.unregisterObject("/org/freedesktop/portal/desktop"); bus.unregisterService(service);
+    }
+
+    void resizeFitCropAndTransparency() {
+        QImage source(100, 50, QImage::Format_ARGB32);
+        source.fill(Qt::red);
+        QPainter painter(&source); painter.fillRect(25, 0, 50, 50, Qt::green); painter.end();
+        ImageResizer::Options o{40, 40, false, "png", 90};
+        QCOMPARE(ImageResizer::transform(source, o).size(), QSize(40, 20));
+        o.fill = true;
+        const auto cropped = ImageResizer::transform(source, o);
+        QCOMPARE(cropped.size(), QSize(40, 40));
+        QCOMPARE(cropped.pixelColor(0, 20), QColor(Qt::green));
+        QCOMPARE(cropped.pixelColor(39, 20), QColor(Qt::green));
+        source.fill(Qt::transparent);
+        QCOMPARE(ImageResizer::transform(source, o).pixelColor(10, 10).alpha(), 0);
+        o.format = "jpeg";
+        QCOMPARE(ImageResizer::transform(source, o).pixelColor(10, 10), QColor(Qt::white));
+        o.width = 0; QVERIFY(ImageResizer::transform(source, o).isNull());
+    }
+
+    void resizeExportsCopiesAndHonorsExif() {
+        QTemporaryDir dir;
+        const QString input = dir.filePath("landscape.jpg");
+        QImage source(80, 40, QImage::Format_RGB32); source.fill(Qt::red);
+        QByteArray jpeg; QBuffer buffer(&jpeg); QVERIFY(buffer.open(QIODevice::WriteOnly)); QVERIFY(source.save(&buffer, "JPEG"));
+        // A little-endian EXIF IFD with orientation 6 (90 degrees clockwise).
+        const auto exif = QByteArray::fromHex("ffe1002245786966000049492a0008000000010012010300010000000600000000000000");
+        jpeg.insert(2, exif); QVERIFY(write(input, jpeg));
+        ImageResizer::Options o{100, 100, false, "png", 90}; QString error; std::atomic_bool cancel{false};
+        const auto plan = ImageResizer::plan({QUrl::fromLocalFile(input)}, QUrl::fromLocalFile(dir.path()), o, error, cancel);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(plan[0].toObject()["sourceWidth"].toInt(), 40);
+        QCOMPARE(plan[0].toObject()["sourceHeight"].toInt(), 80);
+        const auto result = ImageResizer::execute(plan, o, error, cancel);
+        QVERIFY2(error.isEmpty(), qPrintable(error)); QVERIFY(result[0].toObject()["saved"].toBool());
+        const QImage output(plan[0].toObject()["output"].toString()); QCOMPARE(output.size(), QSize(50, 100));
+        QFile file(input); QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), jpeg);
+        QVERIFY(QDir(dir.path()).entryList({".westfarthing-resize-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+        o.format = "jpeg";
+        const auto jpegPlan = ImageResizer::plan({QUrl::fromLocalFile(input)}, QUrl::fromLocalFile(dir.path()), o, error, cancel);
+        QVERIFY(error.isEmpty()); ImageResizer::execute(jpegPlan, o, error, cancel); QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(QImage(jpegPlan[0].toObject()["output"].toString()).size(), QSize(50,100));
+    }
+
+    void resizeRejectsConflictsInvalidAndChangedSources() {
+        QTemporaryDir dir; QVERIFY(QDir(dir.path()).mkdir("other"));
+        const QString a = dir.filePath("sample.png"), b = dir.filePath("other/sample.png");
+        QImage source(80, 40, QImage::Format_ARGB32); source.fill(Qt::transparent);
+        QVERIFY(source.save(a)); QVERIFY(source.save(b));
+        ImageResizer::Options o{40,40,false,"png",90}; QString error; std::atomic_bool cancel{false};
+        auto plan = ImageResizer::plan({QUrl::fromLocalFile(a),QUrl::fromLocalFile(b)},QUrl::fromLocalFile(dir.path()),o,error,cancel);
+        QVERIFY(!error.isEmpty()); QVERIFY(!plan[1].toObject()["issue"].toString().isEmpty());
+        plan = ImageResizer::plan({QUrl::fromLocalFile(a)},QUrl::fromLocalFile(dir.path()),o,error,cancel); QVERIFY(error.isEmpty());
+        source.fill(Qt::blue); QVERIFY(source.save(a));
+        ImageResizer::execute(plan,o,error,cancel); QVERIFY(error.contains("source image changed"));
+        QVERIFY(!QFile::exists(plan[0].toObject()["output"].toString()));
+        const QString corrupt = dir.filePath("broken.png"); QVERIFY(write(corrupt,"not an image"));
+        ImageResizer::plan({QUrl::fromLocalFile(corrupt)},QUrl::fromLocalFile(dir.path()),o,error,cancel); QVERIFY(!error.isEmpty());
+        o.width = 16384; o.height = 16384;
+        ImageResizer::plan({QUrl::fromLocalFile(a)},QUrl::fromLocalFile(dir.path()),o,error,cancel); QVERIFY(!error.isEmpty());
+    }
+
+    void resizeCancelsAndNeverOverwritesLateConflicts() {
+        QTemporaryDir dir; QImage source(40,20,QImage::Format_RGB32); source.fill(Qt::green);
+        const QString a = dir.filePath("one.png"), b = dir.filePath("two.png"); QVERIFY(source.save(a)); QVERIFY(source.save(b));
+        ImageResizer::Options o{20,20,false,"png",90}; QString error; std::atomic_bool cancel{false};
+        const auto plan = ImageResizer::plan({QUrl::fromLocalFile(a),QUrl::fromLocalFile(b)},QUrl::fromLocalFile(dir.path()),o,error,cancel);
+        QVERIFY(error.isEmpty());
+        const QString first = plan[0].toObject()["output"].toString(), second = plan[1].toObject()["output"].toString();
+        auto result = ImageResizer::execute(plan,o,error,cancel,[&](int count) { if (count == 1) cancel = true; });
+        QVERIFY(error.startsWith("Canceled")); QVERIFY(result[0].toObject()["saved"].toBool());
+        QVERIFY(QFile::exists(first)); QVERIFY(!QFile::exists(second)); QVERIFY(QFile::remove(first)); cancel = false;
+        result = ImageResizer::execute(plan,o,error,cancel,[&](int count) { if (count == 1) QVERIFY(write(second,"unrelated file")); });
+        QVERIFY(!error.isEmpty()); QVERIFY(result[0].toObject()["saved"].toBool()); QVERIFY(!result[1].toObject()["saved"].toBool());
+        QFile existing(second); QVERIFY(existing.open(QIODevice::ReadOnly)); QCOMPARE(existing.readAll(), QByteArray("unrelated file"));
+        QVERIFY(QDir(dir.path()).entryList({".westfarthing-resize-*"}, QDir::Dirs | QDir::Hidden).isEmpty());
+        QVERIFY(QFile::exists(a)); QVERIFY(QFile::exists(b));
+    }
+
+    void resizeRejectsSourceReplacedByPipe() {
+        QTemporaryDir dir; const QString path = dir.filePath("source.png");
+        QImage image(10,10,QImage::Format_RGB32); image.fill(Qt::red); QVERIFY(image.save(path));
+        ImageResizer::Options options{5,5,false,"png",90}; QString error; std::atomic_bool cancel{false};
+        const auto plan = ImageResizer::plan({QUrl::fromLocalFile(path)},QUrl::fromLocalFile(dir.path()),options,error,cancel);
+        QVERIFY(error.isEmpty()); QVERIFY(QFile::remove(path));
+        QCOMPARE(::mkfifo(QFile::encodeName(path).constData(),0600),0);
+        ImageResizer::execute(plan,options,error,cancel);
+        QVERIFY(error.startsWith("Cannot read image:"));
+        QVERIFY(!QFile::exists(plan[0].toObject()["output"].toString()));
+    }
+
+    void resizeRejectsAnimatedPng() {
+        QTemporaryDir dir; QImage image(2,2,QImage::Format_RGB32); image.fill(Qt::red);
+        QByteArray png; QBuffer buffer(&png); QVERIFY(buffer.open(QIODevice::WriteOnly)); QVERIFY(image.save(&buffer,"PNG"));
+        // APNG animation control: two frames, infinite plays, plus its CRC.
+        png.insert(33, QByteArray::fromHex("000000086163544c0000000200000000f38d9370"));
+        const QString path = dir.filePath("animated.png"); QVERIFY(write(path,png));
+        QString error; std::atomic_bool cancel{false};
+        const auto plan = ImageResizer::plan({QUrl::fromLocalFile(path)},QUrl::fromLocalFile(dir.path()),{},error,cancel);
+        QVERIFY(!error.isEmpty()); QCOMPARE(plan[0].toObject()["issue"].toString(),QString("Animated images are not supported."));
+    }
+
+    void resizePreviewCliNeedsNoDisplay() {
+        QTemporaryDir dir; const QString path = dir.filePath("source.png");
+        QImage image(60,40,QImage::Format_RGB32); image.fill(Qt::red); QVERIFY(image.save(path));
+        QProcess process; auto env = QProcessEnvironment::systemEnvironment();
+        env.remove("DISPLAY"); env.remove("WAYLAND_DISPLAY"); env.remove("QT_QPA_PLATFORM"); process.setProcessEnvironment(env);
+        process.start(QCoreApplication::applicationDirPath()+"/westfarthing", {"resize-preview","--output",dir.path(),"--width","30","--height","30","--",path});
+        QVERIFY(process.waitForFinished()); QCOMPARE(process.exitCode(),0);
+        auto json=QJsonDocument::fromJson(process.readAllStandardOutput()).object(); QVERIFY(json["valid"].toBool());
+        QCOMPARE(json["files"].toArray()[0].toObject()["height"].toInt(),20);
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(),1);
+    }
+
+    void resizeWindowPreviewsAndConfirmsExport() {
+        QTemporaryDir dir; const QString path=dir.filePath("shire.png");
+        QImage image(320,180,QImage::Format_RGB32); image.fill(QColor("#72a3bd"));
+        QPainter painter(&image); painter.fillRect(0,110,320,70,QColor("#508249")); painter.setBrush(QColor("#f4d76e")); painter.setPen(Qt::NoPen); painter.drawEllipse(240,20,40,40); painter.end(); QVERIFY(image.save(path));
+        Translator translator(dir.filePath("language")); QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path()); ImageResizer resizer; PortalFilePicker images(nullptr,"org.westfarthing.TestMissingPortal"), folder(nullptr,"org.westfarthing.TestMissingPortal");
+        QQmlApplicationEngine engine; QStringList warnings;
+        connect(&engine,&QQmlEngine::warnings,this,[&](const QList<QQmlError> &errors) { for (const auto &e:errors) warnings<<e.toString(); });
+        engine.rootContext()->setContextProperty("theme",&theme); engine.rootContext()->setContextProperty("resizer",&resizer);
+        engine.rootContext()->setContextProperty("imagePicker",&images); engine.rootContext()->setContextProperty("outputPicker",&folder);
+        engine.rootContext()->setContextProperty("initialResizeFiles",QVariant::fromValue(QList<QUrl>{QUrl::fromLocalFile(path)}));
+        engine.load(QUrl("qrc:/Resize.qml")); QVERIFY2(!engine.rootObjects().isEmpty(),qPrintable(warnings.join('\n')));
+        auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window)); window->setProperty("folder",QUrl::fromLocalFile(dir.path()));
+        auto *width=item(window->contentItem(),"resizeWidth"); QVERIFY(width); width->setProperty("value",160);
+        auto *height=item(window->contentItem(),"resizeHeight"); QVERIFY(height); height->setProperty("value",160);
+        QTest::keyClick(window,Qt::Key_Return,Qt::ControlModifier); QTRY_VERIFY(resizer.canExport());
+        QCOMPARE(resizer.rows()[0].toMap()["height"].toInt(),90);
+        if (const auto shot=qEnvironmentVariable("WESTFARTHING_RESIZE_SCREENSHOT"); !shot.isEmpty()) { QTest::qWait(150); QVERIFY(window->grabWindow().save(shot)); }
+        QTest::keyClick(window,Qt::Key_S,Qt::ControlModifier); auto *confirm=window->findChild<QObject *>("resizeConfirm"); QVERIFY(confirm); QTRY_VERIFY(confirm->property("opened").toBool());
+        QTest::keyClick(window,Qt::Key_Escape); QTRY_VERIFY(!confirm->property("visible").toBool());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(),1);
+        QTest::keyClick(window,Qt::Key_S,Qt::ControlModifier); QTRY_VERIFY(confirm->property("opened").toBool()); QMetaObject::invokeMethod(confirm,"accept");
+        QTRY_VERIFY(!resizer.busy()); QVERIFY(resizer.rows()[0].toMap()["saved"].toBool());
+        QVERIFY(QFile::exists(path)); QCOMPARE(QImage(dir.filePath("shire-160x90.png")).size(),QSize(160,90));
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n'))); QCoreApplication::removeTranslator(&translator);
+    }
 
     void renamePreviewAndCollisionChecks() {
         QTemporaryDir dir;

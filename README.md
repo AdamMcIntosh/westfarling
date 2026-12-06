@@ -17,13 +17,14 @@ and language support.
 | **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
 | **Ost-in-Edhil** | Opens the application drawer | Omarchy shell |
 | **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
+| **Hírilorn** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
 Tool names come from Tolkien's works. Functional descriptions appear alongside
 names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The six tools above are implemented; roadmap
+integrations and native tools. The seven tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements
@@ -198,6 +199,65 @@ available. File-manager context-menu integration and redo are not implemented.
 Closing this tool leaves the tray's Dúnhere session running. If a rename is busy,
 closing requests cancellation; close again after it stops.
 
+## Hírilorn — Image Resizer
+
+Available in the current source build; it is not included in the published 0.1.0 release.
+
+![Hírilorn resize preview](docs/resize.png)
+
+Open **Hírilorn — Image Resizer** from the tray or the fallback window, or run:
+
+```sh
+westfarthing --resize
+westfarthing --resize /path/to/photo.jpg /path/to/drawing.png
+```
+
+Select or drop images, choose an existing output folder through the desktop
+portal, and set the pixel bounds, mode, and format. **Fit inside** preserves the
+whole image's aspect ratio within those bounds. **Fill / center crop** crops the
+center to produce the exact dimensions. Both modes can enlarge smaller images.
+Choose **Preview** to see the resized thumbnails, resulting dimensions, output
+paths, and errors. Confirm **Export copies…** to write the batch.
+
+This first version reads static PNG, JPEG, and BMP files and writes PNG or JPEG.
+EXIF orientation is applied before resizing. PNG preserves transparency; JPEG
+composites transparency over white and offers quality from 1 to 100. Thumbnails
+preview geometry and transparency, not JPEG compression artifacts. Metadata
+preservation is not guaranteed. Animated images (including APNG), vector images,
+other codecs, and file-manager context menus are outside this slice. Limits are
+500 inputs, 256 MiB per encoded input, 32 megapixels per image, and dimensions
+from 1 to 16384 pixels; Qt may reject an image that exceeds its allocation limit.
+
+Outputs are named `original-WIDTHxHEIGHT.png` or `.jpg`, using the actual result
+size. Duplicate or existing destinations block export. Sources are fingerprinted
+and checked again at export. Each output is encoded in a temporary directory,
+then published with an atomic no-replace rename. Originals are never modified.
+Export runs off the UI thread and shows progress. Cancellation stops before the
+next output is published; completed copies remain, with **Saved** markers in the
+list. A later error also retains earlier completed copies. After a process crash,
+a hidden `.westfarthing-resize-*` staging directory may remain in the output
+folder; it contains only generated copies, not originals. Review the output
+folder before retrying a partially completed batch.
+
+Preview without a display (JSON output, exit 0 when valid):
+
+```sh
+westfarthing resize-preview --width 1280 --height 720 --output /path/to/output -- /path/to/photo.jpg
+westfarthing resize-preview --fill --format jpeg --quality 85 --width 800 --height 800 --output /path/to/output -- /path/to/photo.jpg
+```
+
+The CLI previews only and does not create files. Image export is confirmed in
+the window. Closing Hírilorn leaves the tray's Dúnhere session running. Closing
+while busy requests cancellation; close again once it stops.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+O | Select images |
+| Ctrl+Enter | Preview |
+| Ctrl+S | Confirm export |
+| Ctrl+W | Close the resize window |
+| F1 or Ctrl+? | Show help |
+
 ## Contributing
 
 Bug reports, documentation improvements, translations, tests, and new tools are
@@ -238,6 +298,7 @@ Keep administrator access limited to trusted repository owners.
 | `src/utilities.{h,cpp}` | Utility registry, dependencies, asynchronous provider launches |
 | `src/tray.{h,cpp}` | Tray actions, session status, and errors |
 | `src/rename.{h,cpp}`, `src/Rename.qml` | Rename planning, journal/recovery, and preview window |
+| `src/imageresizer.{h,cpp}`, `src/Resize.qml` | Image transforms, batch export, and preview window |
 | `src/filepicker.h`, `src/portalfilepicker.*` | Abstract picker and desktop portal implementation |
 | `src/backend.{h,cpp}` | Dúnhere's idle inhibitor and timer |
 | `src/Main.qml` | Dúnhere's fallback window |

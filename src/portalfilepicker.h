@@ -8,9 +8,12 @@ public:
     explicit PortalFilePicker(QObject *parent = nullptr, const QString &service = "org.freedesktop.portal.Desktop");
     ~PortalFilePicker() override;
     Q_INVOKABLE void openFiles() override;
+    Q_INVOKABLE void openImages();
+    Q_INVOKABLE void openFolder();
 private slots:
     void handleResponse(uint response, const QVariantMap &results);
 private:
+    void request(const QString &title, bool directory);
     bool connectToRequestPath(const QString &path);
     void clearPending();
     void closePendingRequest();

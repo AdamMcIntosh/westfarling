@@ -18,6 +18,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include "rename.h"
+#include "imageresizer.h"
 #include "portalfilepicker.h"
 
 #include "backend.h"
@@ -58,6 +59,25 @@ int main(int argc, char *argv[]) {
         const auto entries = Rename::plan(urls, parser.value("find"), parser.value("replace"),
             parser.isSet("regex"), !parser.isSet("ignore-case"), parser.isSet("include-extension"), error);
         QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}, {"files", entries}}).toJson();
+        if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
+        return error.isEmpty() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "resize-preview") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOptions({{"width", "Target width", "pixels", "1280"}, {"height", "Target height", "pixels", "720"},
+            {"output", "Existing output folder", "folder"}, {"format", "png or jpeg", "format", "png"},
+            {"fill", "Center crop instead of fit"}, {"quality", "JPEG quality", "quality", "90"}});
+        parser.addPositionalArgument("command", "resize-preview");
+        parser.addPositionalArgument("files", "Local image files", "files..."); parser.process(app);
+        QList<QUrl> urls;
+        for (const auto &path : parser.positionalArguments().mid(1)) urls.append(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
+        const auto folder = parser.isSet("output") ? QUrl::fromLocalFile(QFileInfo(parser.value("output")).absoluteFilePath()) : QUrl();
+        ImageResizer::Options options{parser.value("width").toInt(), parser.value("height").toInt(), parser.isSet("fill"), parser.value("format"), parser.value("quality").toInt()};
+        QString error; std::atomic_bool cancel{false};
+        auto rows = ImageResizer::plan(urls, folder, options, error, cancel);
+        for (int i = 0; i < rows.size(); ++i) { auto row = rows[i].toObject(); row.remove("thumbnail"); rows[i] = row; }
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}, {"files", rows}}).toJson();
         if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
         return error.isEmpty() ? 0 : 1;
     }
@@ -109,6 +129,10 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    ImageResizer resizer;
+    PortalFilePicker imagePicker, outputPicker;
+    QObject::connect(&imagePicker, &FilePicker::failed, &resizer, &ImageResizer::reportError);
+    QObject::connect(&outputPicker, &FilePicker::failed, &resizer, &ImageResizer::reportError);
     Rename renamer;
     PortalFilePicker filePicker;
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
@@ -119,6 +143,14 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("backend", &backend);
     engine.rootContext()->setContextProperty("renamer", &renamer);
     engine.rootContext()->setContextProperty("filePicker", &filePicker);
+    engine.rootContext()->setContextProperty("resizer", &resizer);
+    engine.rootContext()->setContextProperty("imagePicker", &imagePicker);
+    engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
+    QList<QUrl> resizeFiles;
+    const int resizeArgument = app.arguments().indexOf("--resize");
+    if (resizeArgument >= 0)
+        for (const auto &path : app.arguments().mid(resizeArgument + 1)) resizeFiles.append(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
+    engine.rootContext()->setContextProperty("initialResizeFiles", QVariant::fromValue(resizeFiles));
     QList<QUrl> renameFiles;
     const int renameArgument = app.arguments().indexOf("--rename");
     if (renameArgument >= 0)
@@ -137,8 +169,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&renameAction, &QAction::triggered, &app, showRename);
     engine.rootContext()->setContextProperty("renameAction", &renameAction);
+    QPointer<QQuickWindow> resizeWindow;
+    QAction resizeAction;
+    auto showResize = [&] {
+        if (!resizeWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Resize.qml"));
+            if (engine.rootObjects().size() > before)
+                resizeWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (resizeWindow) { resizeWindow->show(); resizeWindow->raise(); resizeWindow->requestActivate(); }
+    };
+    QObject::connect(&resizeAction, &QAction::triggered, &app, showResize);
+    engine.rootContext()->setContextProperty("resizeAction", &resizeAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = app.arguments().contains("--window") || renameArgument >= 0
+    const bool windowMode = app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable();
     if (!windowMode) {
@@ -147,10 +192,12 @@ int main(int argc, char *argv[]) {
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
+        QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
         tray.show();
         return app.exec();
     }
-    if (renameArgument >= 0) showRename();
+    if (resizeArgument >= 0) showResize();
+    else if (renameArgument >= 0) showRename();
     else engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
 

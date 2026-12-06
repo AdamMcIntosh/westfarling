@@ -12,7 +12,7 @@ dashboard automatically.
 Westfarthing uses canonical Tolkien names, following the [naming policy](naming.md).
 Current mappings: Awake → **Dúnhere**, Color Picker → **Niphredil**,
 Text Extractor → **Angerthas**, Shortcut Guide → **Pengolodh**, and
-App Launcher → **Ost-in-Edhil**, and Bulk Rename → **Dírhaval**. Names in the comparison matrix below identify
+App Launcher → **Ost-in-Edhil**, Bulk Rename → **Dírhaval**, and Image Resizer → **Hírilorn**. Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
 
@@ -50,7 +50,7 @@ only part of the desired behavior. None of those words means shipped.
 | 11 | File Locksmith | Build a file-to-process inspector using Linux process information. Show inaccessible processes and stale results; never terminate a process just to inspect a file. | 2 |
 | 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
 | 13 | Hosts File Editor | Build a validated `/etc/hosts` editor with a reviewable diff, backup, external-change detection, and a narrowly scoped privileged save. | 3 |
-| 14 | Image Resizer | Build batch resize with dimensions, fit/fill policy, output format, orientation handling, progress, and new output files. Add a file-manager entry point when its extension interface is verified. | 2 |
+| 14 | Image Resizer | Hírilorn implements batch fit/center-crop resizing, PNG/JPEG output, EXIF orientation, thumbnails, progress, cancellation, and atomic new-file publication. Inputs: static PNG/JPEG/BMP. Other codecs, animation, metadata guarantees, and file-manager integration remain outside this slice. | 2 |
 | 15 | Keyboard Manager | Hybrid: use Hyprland/XKB capabilities for shortcuts and layout options; investigate an input-remapping provider for cases they cannot express. Build conflict detection, preview, and rollback. | 4 |
 | 16 | Light Switch | Hybrid: apply existing Omarchy themes; build scheduling, selected light/dark theme pairs, manual override, and suspend/resume handling. A manual theme picker is not scheduling. | 3 |
 | 17 | Mouse utilities | Hybrid: audit compositor features and build the missing overlays/input behaviors. Track all seven subfeatures below. | 4, 5 |
@@ -213,7 +213,11 @@ Dírhaval now implements the first bulk-rename slice of Batch 2, including a tra
 entry, portal selection, preview/confirmation window, headless JSON preview,
 no-overwrite moves, and persistent undo/recovery. Tests cover collisions, external
 edits, swaps, interrupted staging, journal failures, and real-window interaction.
-Next build the Image Resizer slice of Batch 2; keep output files separate from
-originals and choose its checked Tolkien name before shipping.
+Hírilorn now implements the first Image Resizer slice: image/folder portal
+selection, fit and crop previews, PNG/JPEG export to new files, orientation,
+progress, and cancellation. It has headless JSON preview and isolated tests for
+geometry, orientation, collisions, source changes, partial export, and UI
+confirmation. Next: the file-template catalog (New+) and file-to-process inspector
+(File Locksmith), then clipboard transformations and color history.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.
