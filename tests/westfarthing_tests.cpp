@@ -24,6 +24,7 @@
 #include "filetemplates.h"
 #include "fileinspector.h"
 #include "clipboardtools.h"
+#include "colortools.h"
 #include <sys/mman.h>
 #include <sys/sysmacros.h>
 #include <QBuffer>
@@ -484,6 +485,118 @@ private slots:
         QTRY_VERIFY(!confirm->property("visible").toBool());
         QTest::keyClick(window, Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("templateHelp")->property("opened").toBool());
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+    }
+    void colorFormatsAndValidation() {
+        QCOMPARE(ColorTools::normalize(" #aBc123 "),QString("#ABC123"));
+        for (const auto &bad : {"red","#fff","#12345678","#GG0000","#123456\nextra"}) QVERIFY(ColorTools::normalize(bad).isEmpty());
+        const auto red=ColorTools::describe("#FF0000"); QCOMPARE(red["rgb"].toString(),QString("rgb(255, 0, 0)")); QCOMPARE(red["hsl"].toString(),QString("hsl(0, 100%, 50%)"));
+        QCOMPARE(ColorTools::describe("#00FF00")["hsl"].toString(),QString("hsl(120, 100%, 50%)"));
+        QCOMPARE(ColorTools::describe("#0000FF")["hsl"].toString(),QString("hsl(240, 100%, 50%)"));
+        QCOMPARE(ColorTools::describe("#808080")["hsl"].toString(),QString("hsl(0, 0%, 50%)"));
+        QCOMPARE(ColorTools::describe("#FFFFFF")["hsl"].toString(),QString("hsl(0, 0%, 100%)"));
+        QVERIFY(ColorTools::describe("invalid").isEmpty());
+    }
+    void colorHistoryAndPalettesPersistAndMerge() {
+        QTemporaryDir dir; const auto path=dir.path()+"/state/colors.json";
+        ColorTools first(nullptr,path), second(nullptr,path);
+        first.reload(); QTRY_VERIFY(!first.busy()); QVERIFY(first.history().isEmpty()); QVERIFY(!QFile::exists(path));
+        first.remember("#aabbcc"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.history(),QStringList{"#AABBCC"});
+        second.remember("#123456"); QTRY_VERIFY(!second.busy()); QCOMPARE(second.history(),(QStringList{"#123456","#AABBCC"}));
+        first.remember("#AABBCC"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.history(),(QStringList{"#AABBCC","#123456"}));
+        first.createPalette("Ocean"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.palettes().size(),1);
+        second.createPalette("Forest"); QTRY_VERIFY(!second.busy()); QCOMPARE(second.palettes().size(),2);
+        first.addToPalette("Ocean"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.palettes()[0].toMap()["colors"].toStringList(),QStringList{"#AABBCC"});
+        first.addToPalette("Ocean"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.palettes()[0].toMap()["colors"].toList().size(),1);
+        first.renamePalette("Ocean","Sea"); QTRY_VERIFY(!first.busy()); QCOMPARE(first.palettes()[0].toMap()["name"].toString(),QString("Sea"));
+        first.clearHistory(); QTRY_VERIFY(!first.busy()); QVERIFY(first.history().isEmpty()); QCOMPARE(first.palettes().size(),2);
+        second.reload(); QTRY_VERIFY(!second.busy()); QCOMPARE(second.palettes(),first.palettes());
+        second.removeFromPalette("Sea","#AABBCC"); QTRY_VERIFY(!second.busy()); QVERIFY(second.palettes()[0].toMap()["colors"].toList().isEmpty());
+        second.deletePalette("Sea"); QTRY_VERIFY(!second.busy()); QCOMPARE(second.palettes().size(),1);
+        first.renamePalette("Sea","Gone"); QTRY_VERIFY(!first.busy()); QVERIFY(first.message().contains("no longer"));
+        QCOMPARE(ColorTools::readStore(path)["state"].toObject()["palettes"].toArray().size(),1);
+    }
+    void colorStoreProtectsInvalidAndLockedFiles() {
+        QTemporaryDir dir; const auto path=dir.path()+"/colors.json";
+        QVERIFY(write(path,"broken JSON"));
+        ColorTools colors(nullptr,path); colors.remember("#123456"); QTRY_VERIFY(!colors.busy()); QVERIFY(colors.message().contains("invalid"));
+        QFile original(path); QVERIFY(original.open(QIODevice::ReadOnly)); QCOMPARE(original.readAll(),QByteArray("broken JSON")); original.close();
+        QVERIFY(QFile::remove(path));
+        QLockFile lock(path+".lock"); QVERIFY(lock.tryLock());
+        colors.createPalette("Locked"); QTRY_VERIFY(!colors.busy()); QVERIFY(colors.message().contains("Another")); QVERIFY(!QFile::exists(path)); lock.unlock();
+        colors.createPalette("Valid"); QTRY_VERIFY(!colors.busy()); QCOMPARE(colors.palettes().size(),1);
+        colors.createPalette("valid"); QTRY_VERIFY(!colors.busy()); QCOMPARE(colors.palettes().size(),1); QVERIFY(colors.message().contains("unique"));
+        colors.createPalette(QString(65,'x')); QTRY_VERIFY(!colors.busy()); QVERIFY(colors.message().contains("unique"));
+        colors.createPalette("line\nbreak"); QTRY_VERIFY(!colors.busy()); QVERIFY(colors.message().contains("unique"));
+        const auto stored=ColorTools::readStore(path);
+        QVERIFY(QFile::setPermissions(dir.path(),QFile::ReadOwner|QFile::ExeOwner));
+        colors.remember("#010203"); QTRY_VERIFY(!colors.busy());
+        const auto failedSaveMessage=colors.message(); const auto afterFailedSave=ColorTools::readStore(path);
+        QVERIFY(QFile::setPermissions(dir.path(),QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
+        QVERIFY(failedSaveMessage.contains("Could not save")); QCOMPARE(afterFailedSave,stored);
+        QVERIFY(QFile::setPermissions(path,QFile::ReadOwner|QFile::WriteOwner));
+        colors.remember("#F0F0F0"); QTRY_VERIFY(!colors.busy()); QCOMPARE(QFileInfo(path).permissions() & (QFile::ReadGroup|QFile::ReadOther),QFile::Permissions());
+        QVERIFY(QFile::remove(path)); QVERIFY(QFile::link(dir.path()+"/missing",path));
+        colors.remember("#000000"); QTRY_VERIFY(!colors.busy()); QVERIFY(!colors.message().isEmpty()); QVERIFY(QFileInfo(path).isSymLink());
+        QVERIFY(QFile::remove(path)); QVERIFY(::mkfifo(QFile::encodeName(path).constData(),0600)==0);
+        QVERIFY(ColorTools::readStore(path).contains("error"));
+        QVERIFY(QFile::remove(path)); QVERIFY(QDir().mkdir(path));
+        QVERIFY(ColorTools::readStore(path).contains("error"));
+    }
+    void colorHistoryAndPaletteLimits() {
+        QTemporaryDir dir; const auto path=dir.path()+"/colors.json";
+        QJsonArray history, palettes, colors;
+        for(int i=0;i<128;++i) { const auto hex=QString("#%1").arg(i,6,16,QChar('0')).toUpper(); colors.append(hex); if(i<100) history.append(hex); }
+        for(int i=0;i<32;++i) palettes.append(QJsonObject{{"name",QString("Palette %1").arg(i)},{"colors",colors}});
+        QVERIFY(write(path,QJsonDocument(QJsonObject{{"version",1},{"history",history},{"palettes",palettes}}).toJson()));
+        ColorTools tool(nullptr,path); tool.remember("#FFFFFF"); QTRY_VERIFY(!tool.busy()); QCOMPARE(tool.history().size(),100); QCOMPARE(tool.history().first(),QString("#FFFFFF")); QVERIFY(!tool.history().contains("#000063"));
+        tool.createPalette("Extra"); QTRY_VERIFY(!tool.busy()); QVERIFY(tool.message().contains("Limit"));
+        tool.addToPalette("Palette 0"); QTRY_VERIFY(!tool.busy()); QVERIFY(tool.message().contains("Limit"));
+        QCOMPARE(ColorTools::readStore(path)["state"].toObject()["palettes"].toArray()[0].toObject()["colors"].toArray().size(),128);
+    }
+    void colorProvidersCaptureCancelAndCopy() {
+        QTemporaryDir dir; const auto picker=dir.path()+"/pick", copy=dir.path()+"/copy", path=dir.path()+"/colors.json";
+        QVERIFY(write(picker,"#!/bin/sh\nprintf '%s\\n' \"$@\" > '"+dir.path().toUtf8()+"/args'\nprintf '#aabbcc\\n'\n"));
+        QVERIFY(write(copy,"#!/bin/sh\ncat > '"+dir.path().toUtf8()+"/copied'\n"));
+        for(const auto &p:{picker,copy}) QVERIFY(QFile::setPermissions(p,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
+        ColorTools tool(nullptr,path,picker,copy); tool.pick(); QVERIFY(tool.picking()); tool.pick();
+        QTRY_VERIFY(!tool.busy()); QCOMPARE(tool.selected(),QString("#AABBCC")); QCOMPARE(tool.history().size(),1); QVERIFY(!QFile::exists(dir.path()+"/copied"));
+        QFile args(dir.path()+"/args"); QVERIFY(args.open(QIODevice::ReadOnly)); QCOMPARE(args.readAll(),QByteArray("--format=hex\n--no-fancy\n"));
+        tool.copy("rgb"); QTRY_VERIFY(!tool.busy()); QFile copied(dir.path()+"/copied"); QVERIFY(copied.open(QIODevice::ReadOnly)); QCOMPARE(copied.readAll(),QByteArray("rgb(170, 187, 204)"));
+        QVERIFY(write(picker,"#!/bin/sh\nexit 2\n")); tool.pick(); QTRY_VERIFY(!tool.busy()); QCOMPARE(tool.history().size(),1); QVERIFY(tool.message().contains("Cancelled"));
+        QVERIFY(write(picker,"#!/bin/sh\nprintf 'not a color'\n")); tool.pick(); QTRY_VERIFY(!tool.busy()); QVERIFY(tool.message().contains("failed")); QCOMPARE(tool.selected(),QString("#AABBCC"));
+        QVERIFY(write(picker,"#!/bin/sh\nhead -c 1000 /dev/zero\n")); tool.pick(); QTRY_VERIFY(!tool.busy()); QVERIFY(tool.message().contains("failed"));
+        tool.pick(); tool.cancel(); QTRY_VERIFY(!tool.busy()); QVERIFY(!tool.picking());
+        ColorTools missing(nullptr,path,"/missing-picker","/missing-copy"); missing.pick(); QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("hyprpicker"));
+        missing.select("#000000"); missing.copy("hex"); QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("wl-clipboard"));
+    }
+    void colorWindowAddsPalettesAndConfirmsRemoval() {
+        QTemporaryDir dir; Theme theme(dir.path(),nullptr,fakeHyprctl(dir.path()),dir.path()+"/events");
+        Translator translator(dir.path()+"/language"); QCoreApplication::installTranslator(&translator);
+        ColorTools colors(nullptr,dir.path()+"/colors.json","/missing-picker","/missing-copy");
+        QQmlApplicationEngine engine; QStringList warnings;
+        connect(&engine,&QQmlEngine::warnings,this,[&](const QList<QQmlError> &errors){for(const auto &error:errors) warnings<<error.toString();});
+        engine.rootContext()->setContextProperty("theme",&theme); engine.rootContext()->setContextProperty("colorTools",&colors);
+        engine.load(QUrl("qrc:/Colors.qml")); QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window=qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window); QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window)); QTRY_VERIFY(!colors.busy());
+        auto *hex=item(window->contentItem(),"colorHex"); QVERIFY(hex); hex->setProperty("text","#7AA2F7"); hex->forceActiveFocus(); QTest::keyClick(window,Qt::Key_Return); QTRY_VERIFY(!colors.busy()); QCOMPARE(colors.selected(),QString("#7AA2F7"));
+        QTest::keyClick(window,Qt::Key_N,Qt::ControlModifier); auto *dialog=window->findChild<QObject *>("paletteNaming"); QTRY_VERIFY(dialog->property("opened").toBool());
+        auto *field=item(window->contentItem(),"paletteNameField"); QVERIFY(field); field->setProperty("text","Evening sky"); QTest::keyClick(window,Qt::Key_Return); QTRY_VERIFY(!dialog->property("visible").toBool()); QTRY_VERIFY(!colors.busy()); QCOMPARE(colors.palettes().size(),1);
+        colors.addToPalette("Evening sky"); QTRY_VERIFY(!colors.busy());
+        if(const auto shot=qEnvironmentVariable("WESTFARTHING_COLORS_SCREENSHOT"); !shot.isEmpty()){QTest::qWait(150); QVERIFY(window->grabWindow().save(shot));}
+        QVERIFY(QMetaObject::invokeMethod(window,"confirmDelete",Q_ARG(QVariant,"palette")));
+        auto *removal=window->findChild<QObject *>("colorRemoval"); QTRY_VERIFY(removal->property("opened").toBool());
+        QTest::keyClick(window,Qt::Key_Escape); QTRY_VERIFY(!removal->property("visible").toBool()); QCOMPARE(colors.palettes().size(),1);
+        QTest::keyClick(window,Qt::Key_P,Qt::ControlModifier); QTRY_VERIFY(!colors.busy()); QTRY_VERIFY(window->isVisible()); QVERIFY(colors.message().contains("hyprpicker"));
+        window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        QTest::keyClick(window,Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("colorsHelp")->property("opened").toBool());
+        QVERIFY2(warnings.isEmpty(),qPrintable(warnings.join('\n')));
+    }
+    void colorCliNeedsNoDisplay() {
+        QTemporaryDir dir; QProcess process; auto env=QProcessEnvironment::systemEnvironment(); env.remove("DISPLAY"); env.remove("WAYLAND_DISPLAY"); env.remove("QT_QPA_PLATFORM"); env.insert("XDG_DATA_HOME",dir.path());
+        process.setProcessEnvironment(env); process.start(QCoreApplication::applicationDirPath()+"/westfarthing",{"colors","--hex","#FF0000","--json"});
+        QVERIFY(process.waitForFinished(10000)); QCOMPARE(process.exitCode(),0); QCOMPARE(QJsonDocument::fromJson(process.readAllStandardOutput()).object()["rgb"].toString(),QString("rgb(255, 0, 0)"));
+        process.start(QCoreApplication::applicationDirPath()+"/westfarthing",{"colors","--json"}); QVERIFY(process.waitForFinished(10000)); QCOMPARE(process.exitCode(),0); QVERIFY(QJsonDocument::fromJson(process.readAllStandardOutput()).object()["state"].toObject()["history"].toArray().isEmpty());
     }
     void clipboardConversionsPreserveTextAndJsonTokens() {
         const QString source = QString::fromUtf8("🌳 café\u00a0line\nعربي");

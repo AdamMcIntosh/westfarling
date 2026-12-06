@@ -11,7 +11,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     for (const auto &entry : m_utilities.entries()) {
         auto *action = m_menu.addAction(QString());
         action->setObjectName(entry.id);
-        connect(action, &QAction::triggered, this, [this, id = entry.id] { m_utilities.launch(id); });
+        connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
     m_rename = m_menu.addAction(QString(), this, &Tray::renameRequested);

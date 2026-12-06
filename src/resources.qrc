@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="Colors.qml">Colors.qml</file>
         <file alias="Clipboard.qml">Clipboard.qml</file>
         <file alias="Inspector.qml">Inspector.qml</file>
         <file alias="Templates.qml">Templates.qml</file>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Expand Chameleon with screen picking, recent color history, HEX/RGB/HSL copying,
+  and named palettes. The existing launcher entry now opens the color workspace;
+  copying is explicit rather than automatic after picking.
+
 - Add Raccoon — Clipboard Tools: local text, JSON, HTML, and Markdown conversions,
   source/result preview, on-demand clipboard access, explicit copying, and a
   headless stdin command. See [the guide](docs/clipboard-tools.md) for limits.

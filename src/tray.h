@@ -20,6 +20,7 @@ signals:
     void templatesRequested();
     void inspectRequested();
     void clipboardRequested();
+    void colorsRequested();
 private:
     void refresh();
     Backend &m_backend;

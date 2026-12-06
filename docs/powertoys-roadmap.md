@@ -42,7 +42,7 @@ only part of the desired behavior. None of those words means shipped.
 | 1 | Advanced Paste | Raccoon provides on-demand clipboard reads, editable input, local plain-text/JSON/HTML/Markdown conversions, preview, and explicit text copying. History, XML/CSV inference, media/AI actions, and automatic target-app paste remain outside this slice. | 2 |
 | 2 | Always On Top | Hybrid: expose Omarchy's float-and-pin behavior with an accurate label. Build window selection and state restoration; investigate same-workspace topmost behavior separately. | 1, 4 |
 | 3 | Awake | Existing timed/indefinite inhibitor and tray menu. Expand settings only when needed; retain ownership-scoped release. | Shipped |
-| 4 | Color Picker | Hybrid: integrate `hyprpicker -a`; build color history, alternate representations, and a palette editor. | 1, 2 |
+| 4 | Color Picker | Chameleon captures Hyprpicker HEX output, keeps 100 recent colors, copies HEX/RGB/rounded HSL, and edits named palettes with atomic persistence. Alpha, import/export UI, and other color spaces remain outside this slice. | 1, 2 |
 | 5 | Command Not Found | Build an optional shell adapter backed by Arch package-file lookup. Suggest packages; installation remains a separate action. Support shells explicitly rather than changing every startup file. | 3 |
 | 6 | Command Palette | Hybrid: reuse the Omarchy menu as the initial entry point; expose Westfarthing commands through an action registry and add searchable tool actions. Full extension compatibility is separate work. | 1, 4 |
 | 7 | Crop And Lock | Build frozen crops and live cropped previews first. Interactive forwarding needs a separate Wayland feasibility prototype; a video thumbnail is not an interactive application window. | 5 |
@@ -223,6 +223,6 @@ confirmation. Beaver now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
 and atomic no-overwrite creation. Falcon implements the first read-only
 file-to-process inspection slice, including visible procfs references, incomplete
-results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Next: color history.
+results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Chameleon now includes color history, alternate representations, and named palettes. Next: audit quick file previews (Peek) and file-manager preview providers.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.

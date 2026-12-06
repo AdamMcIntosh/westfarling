@@ -22,6 +22,7 @@
 #include "filetemplates.h"
 #include "fileinspector.h"
 #include "clipboardtools.h"
+#include "colortools.h"
 #include <QFile>
 #include <QStringDecoder>
 #include "portalfilepicker.h"
@@ -32,6 +33,21 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "colors") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOptions({{"json", "Print JSON (the default)"}, {"hex", "Describe one six-digit HEX color instead of reading saved colors", "color"}});
+        parser.addPositionalArgument("command", "colors"); parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 1;
+        QJsonObject result;
+        if (parser.isSet("hex")) {
+            const auto formats = ColorTools::describe(parser.value("hex"));
+            result = formats.isEmpty() ? QJsonObject{{"error", "invalid-color"}} : QJsonObject::fromVariantMap(formats);
+        } else result = ColorTools::readStore(ColorTools::defaultPath());
+        QTextStream(stdout) << QJsonDocument(result).toJson();
+        if (result.contains("error")) QTextStream(stderr) << result["error"].toString() << '\n';
+        return result.contains("error") ? 1 : 0;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "transform") {
         qputenv("QT_QPA_PLATFORM", "offscreen");
         QGuiApplication app(argc, argv);
@@ -130,7 +146,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
+    app.setDesktopFileName(app.arguments().contains("--colors") ? "westfarthing-niphredil"
+        : app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
         : app.arguments().contains("--inspect") ? "westfarthing-mablung"
         : app.arguments().contains("--templates") ? "westfarthing-enerdhil"
         : app.arguments().contains("--resize") ? "westfarthing-hirilorn"
@@ -172,6 +189,8 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    ColorTools colorTools;
+    QObject::connect(&translator, &Translator::changed, &colorTools, &ColorTools::retranslate);
     ClipboardTools clipboardTools;
     QObject::connect(&translator, &Translator::changed, &clipboardTools, &ClipboardTools::retranslate);
     FileInspector inspector;
@@ -200,6 +219,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
     engine.rootContext()->setContextProperty("templates", &templates);
     engine.rootContext()->setContextProperty("templatePicker", &templatePicker);
+    engine.rootContext()->setContextProperty("colorTools", &colorTools);
     engine.rootContext()->setContextProperty("clipboardTools", &clipboardTools);
     engine.rootContext()->setContextProperty("inspector", &inspector);
     engine.rootContext()->setContextProperty("inspectorPicker", &inspectorPicker);
@@ -282,8 +302,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&clipboardAction, &QAction::triggered, &app, showClipboard);
     engine.rootContext()->setContextProperty("clipboardAction", &clipboardAction);
+    QPointer<QQuickWindow> colorsWindow;
+    QAction colorsAction;
+    auto showColors = [&] {
+        if (!colorsWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Colors.qml"));
+            if (engine.rootObjects().size() > before)
+                colorsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else colorTools.reload();
+        if (colorsWindow && !colorTools.picking()) { colorsWindow->show(); colorsWindow->raise(); colorsWindow->requestActivate(); }
+    };
+    QObject::connect(&colorsAction, &QAction::triggered, &app, showColors);
+    engine.rootContext()->setContextProperty("colorsAction", &colorsAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -296,10 +329,12 @@ int main(int argc, char *argv[]) {
         QObject::connect(&tray, &Tray::templatesRequested, &app, showTemplates);
         QObject::connect(&tray, &Tray::inspectRequested, &app, showInspector);
         QObject::connect(&tray, &Tray::clipboardRequested, &app, showClipboard);
+        QObject::connect(&tray, &Tray::colorsRequested, &app, showColors);
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--clipboard")) showClipboard();
+    if (app.arguments().contains("--colors")) showColors();
+    else if (app.arguments().contains("--clipboard")) showClipboard();
     else if (inspectArgument >= 0) showInspector();
     else if (app.arguments().contains("--templates")) showTemplates();
     else if (resizeArgument >= 0) showResize();

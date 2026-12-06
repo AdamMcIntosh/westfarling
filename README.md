@@ -12,7 +12,7 @@ and language support.
 | Name | What it does | Provider |
 | --- | --- | --- |
 | **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
-| **Chameleon** | Picks a screen color and copies it | hyprpicker |
+| **Chameleon** | Picks colors, copies HEX/RGB/HSL, and saves history and named palettes | Native workspace + hyprpicker; [color guide](docs/color-picker.md) |
 | **Raven** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
 | **Meerkat** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
 | **Firefly** | Opens the application drawer | Omarchy shell |
@@ -73,7 +73,8 @@ The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
 
 [Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.2.0)
-is released. Raccoon is available in source builds and is not part of v0.2.0.
+is released. Raccoon and the expanded Chameleon workspace are available in source builds
+and are not part of v0.2.0.
 The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
 maintainer review and publication. It has built and passed its offscreen tests
@@ -296,8 +297,10 @@ welcome. Start with the [roadmap](docs/powertoys-roadmap.md). For a substantial 
 tool, discuss its scope in an issue first so the provider choice and expected
 behavior are clear.
 
-Every contribution goes through a pull request with a passing **Build and test**
-check. `@AdamMcIntosh` owns all paths and reviews contributions. Administrators
+Maintainer development is consolidated on `dev`, with **Build and test** running
+on every push. Outside contributions still go through a pull request to `dev`
+for owner review. Changes reach the protected release branch, `master`, through
+a pull request with a passing **Build and test** check. `@AdamMcIntosh` owns all paths and reviews contributions. Administrators
 may bypass review requirements when merging a PR (for example, their own work),
 but cannot bypass the separate PR, CI, deletion, or force-push protections.
 Keep administrator access limited to trusted repository owners.
@@ -307,10 +310,12 @@ Keep administrator access limited to trusted repository owners.
 1. Fork the repository on its hosting service and clone your fork, or work in a
    local checkout if contributing patches directly. The upstream repository is
    [AdamMcIntosh/westfarling](https://github.com/AdamMcIntosh/westfarling).
-2. Create a focused branch:
+2. Base your contribution on `dev` and create a focused branch in your fork
+   (the maintainer works directly on `dev`):
 
    ```sh
-   git switch -c feature/describe-your-change
+   git fetch origin dev
+   git switch -c feature/describe-your-change origin/dev
    ```
 
 3. Install the build dependencies above and run `bin/test` before changing code.
@@ -318,8 +323,7 @@ Keep administrator access limited to trusted repository owners.
    meaningful tests for new behavior or regressions.
 5. Run the checks below. If you changed the UI, inspect the affected menu/window
    in dark and light themes, Danish, and Arabic.
-6. Commit your changes and open a pull request against the upstream default
-   branch. Describe the problem, resulting behavior, how you tested it, and any
+6. Commit your changes and open a pull request against upstream `dev`. Describe the problem, resulting behavior, how you tested it, and any
    limitations. Include screenshots for visible changes. If you cannot submit a pull request, provide a patch to the maintainer.
 
 ### Where to work
