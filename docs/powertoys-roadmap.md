@@ -1,0 +1,205 @@
+# PowerToys coverage for Westfarthing
+
+Research date: 2026-12-06.
+
+Direction: integrate existing Omarchy features and build the missing tools. Keep
+Westfarthing accessible from one toolbar tray entry; open a window only when a
+tool needs an editor, preview, or settings. Launching the suite must not open a
+dashboard automatically.
+
+## Baseline and status
+
+Microsoft's [utility index](https://learn.microsoft.com/en-us/windows/powertoys/)
+and [repository](https://github.com/microsoft/PowerToys) currently list **31 utility
+groups**. Mouse utilities contains several distinct features, so 31 is not the
+number of implementation tasks. This is a dated coverage target, not a claim of
+compatibility with every future PowerToys release.
+
+**Awake and four initial integrations are implemented:** Color Picker, Text
+Extractor, Shortcut Guide, and App Launcher. The integrations launch existing
+providers; they do not implement all of their PowerToys counterparts' features.
+Other entries remain integration candidates or proposed native implementations.
+
+In the matrix, **integrate** means reuse a desktop/provider feature; **build**
+means implement a Westfarthing feature; **hybrid** means an integration covers
+only part of the desired behavior. None of those words means shipped.
+
+## Complete coverage matrix
+
+| # | PowerToys utility | Westfarthing approach and remaining work | Batch |
+| --- | --- | --- | --- |
+| 1 | Advanced Paste | Hybrid: use the desktop clipboard and build a transformation preview with plain text, JSON, Markdown, and other supported conversions. Keep clipboard history separate from conversion. Optional AI requires an explicit provider and per-action choice. | 2 |
+| 2 | Always On Top | Hybrid: expose Omarchy's float-and-pin behavior with an accurate label. Build window selection and state restoration; investigate same-workspace topmost behavior separately. | 1, 4 |
+| 3 | Awake | Existing timed/indefinite inhibitor and tray menu. Expand settings only when needed; retain ownership-scoped release. | Shipped |
+| 4 | Color Picker | Hybrid: integrate `hyprpicker -a`; build color history, alternate representations, and a palette editor. | 1, 2 |
+| 5 | Command Not Found | Build an optional shell adapter backed by Arch package-file lookup. Suggest packages; installation remains a separate action. Support shells explicitly rather than changing every startup file. | 3 |
+| 6 | Command Palette | Hybrid: reuse the Omarchy menu as the initial entry point; expose Westfarthing commands through an action registry and add searchable tool actions. Full extension compatibility is separate work. | 1, 4 |
+| 7 | Crop And Lock | Build frozen crops and live cropped previews first. Interactive forwarding needs a separate Wayland feasibility prototype; a video thumbnail is not an interactive application window. | 5 |
+| 8 | Environment Variables | Build profile editing, validation, and a launch-with-profile action. Explain which future processes receive changes; avoid promising to change the environment of running applications. | 3 |
+| 9 | FancyZones | Hybrid: use Hyprland for placement; build named zone layouts, visual editing, monitor/scaling-aware placement, and restore behavior. Tiling alone does not meet this target. | 4 |
+| 10 | File Explorer add-ons | Hybrid: audit Folio/Omaview and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
+| 11 | File Locksmith | Build a file-to-process inspector using Linux process information. Show inaccessible processes and stale results; never terminate a process just to inspect a file. | 2 |
+| 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
+| 13 | Hosts File Editor | Build a validated `/etc/hosts` editor with a reviewable diff, backup, external-change detection, and a narrowly scoped privileged save. | 3 |
+| 14 | Image Resizer | Build batch resize with dimensions, fit/fill policy, output format, orientation handling, progress, and new output files. Add a file-manager entry point when its extension interface is verified. | 2 |
+| 15 | Keyboard Manager | Hybrid: use Hyprland/XKB capabilities for shortcuts and layout options; investigate an input-remapping provider for cases they cannot express. Build conflict detection, preview, and rollback. | 4 |
+| 16 | Light Switch | Hybrid: apply existing Omarchy themes; build scheduling, selected light/dark theme pairs, manual override, and suspend/resume handling. A manual theme picker is not scheduling. | 3 |
+| 17 | Mouse utilities | Hybrid: audit compositor features and build the missing overlays/input behaviors. Track all seven subfeatures below. | 4, 5 |
+| 18 | Mouse Without Borders | Integrate a maintained input-sharing provider after verifying its Wayland and mixed-OS support. Build setup/status UI around pairing, disconnect, and reconnect; select the provider after testing. | 5 |
+| 19 | New+ | Build a template catalog that creates files/folders with collision checks and variable substitution. Templates are data by default, not executable scripts. | 2 |
+| 20 | Peek | Hybrid: investigate a Folio selection hook and Omaview capabilities; add a transient preview with keyboard navigation and no changes to default file associations. Launching a full viewer alone is only partial coverage. | 2 |
+| 21 | Power Display | Hybrid: reuse existing DDC brightness support; add supported monitor controls, profiles, and hotplug handling. Capabilities must be discovered per monitor, not assumed. | 3 |
+| 22 | PowerRename | Build bulk rename with literal/regex matching, preview, collision detection, multi-step rename planning, and a recoverable undo journal. | 2 |
+| 23 | PowerToys Run | Integrate the desktop app launcher and share the command registry with Command Palette. Track additional search/calculation providers separately; do not create two competing launchers. | 1, 4 |
+| 24 | Quick Accent | Hybrid: investigate Compose/input-method support; build an accent chooser where that does not cover the interaction. Define insertion behavior for native Wayland applications before claiming support. | 4 |
+| 25 | Registry Preview | Build a `.reg` file parser, tree preview, validation, and export. Linux has no Windows Registry; importing into Wine or a Windows system is a separate optional integration, never implied by preview. | 3 |
+| 26 | Screen Ruler | Build an interactive measurement overlay from captured pixels, with monitor scaling and coordinate handling. Edge detection and manual measurement require separate acceptance checks. | 5 |
+| 27 | Shortcut Guide | Hybrid: integrate Omarchy's searchable bindings menu; add Westfarthing actions and optional application-specific shortcut manifests. | 1, 4 |
+| 28 | Text Extractor | Integrate `omarchy capture text`. Expose OCR language availability and errors; add a result editor if the existing selection-to-clipboard flow is insufficient. | 1, 2 |
+| 29 | Window Hopper | Build same-application window cycling on Hyprland's client list/events. Define application identity and workspace/monitor scope; grouped-window cycling is not necessarily same-app cycling. | 4 |
+| 30 | Workspaces | Build named app-launch profiles using desktop identities and explicit arguments, then place matching windows through Hyprland. Handle slow launches, existing windows, and missing monitors. This is distinct from virtual desktop switching. | 4 |
+| 31 | ZoomIt | Hybrid: reuse compositor zoom and existing capture tools; build the missing presentation overlay and coordinated drawing/recording controls. Screenshot annotation alone is not live screen annotation. | 1, 5 |
+
+### Mouse utilities checklist
+
+The [Microsoft utility index](https://learn.microsoft.com/en-us/windows/powertoys/)
+lists these seven features under Mouse utilities. Each needs its own capability
+check and test; do not mark the group complete after implementing one overlay.
+
+- [ ] Auto Hide Cursor: idle/typing policy and predictable restoration.
+- [ ] CursorWrap: monitor-edge traversal with explicit monitor geometry rules.
+- [ ] Find My Mouse: locator activation and dismissal.
+- [ ] Mouse Button Lock: supported drag/button behavior and reliable release.
+- [ ] Mouse Highlighter: distinguish button events and display them live.
+- [ ] Mouse Jump: monitor overview and pointer relocation.
+- [ ] Mouse Pointer Crosshairs: configurable guides following the pointer.
+
+Consult the [mouse utilities documentation](https://learn.microsoft.com/en-us/windows/powertoys/mouse-utilities)
+and individual feature pages while writing their specifications.
+
+### Feature depth that must not be lost
+
+- [Advanced Paste](https://learn.microsoft.com/en-us/windows/powertoys/advanced-paste)
+  contains more than clipboard history. Inventory supported conversions and
+  optional AI actions individually before declaring parity.
+- [Crop And Lock](https://learn.microsoft.com/en-us/windows/powertoys/crop-and-lock)
+  distinguishes live thumbnails, interactive reparenting, and frozen screenshots.
+  Westfarthing must report which modes it actually supports.
+- [File Explorer add-ons](https://learn.microsoft.com/en-us/windows/powertoys/file-explorer)
+  includes different preview and thumbnail format lists. Track SVG, PDF, Markdown,
+  source code, G-code, binary G-code, QOI, and STL where applicable. A general
+  file-open action does not cover those handlers.
+- [Power Display](https://learn.microsoft.com/en-us/windows/powertoys/power-display)
+  extends beyond brightness to contrast, monitor audio, input selection, rotation,
+  color temperature, power, linked brightness, and profiles. Hardware support
+  determines which controls can be exposed.
+- [Registry Preview](https://learn.microsoft.com/en-us/windows/powertoys/registry-preview)
+  concerns Windows registry files. A Linux config editor would be a separate
+  utility, not equivalent coverage.
+- [Workspaces](https://learn.microsoft.com/en-us/windows/powertoys/workspaces)
+  concerns restoring application arrangements, not just selecting a workspace.
+
+## Locally verified integration starting points
+
+Read-only inspection of the installed Omarchy distribution found:
+
+| Capability | Existing entry point/evidence | Important distinction |
+| --- | --- | --- |
+| Color selection | `hyprpicker -a`; used by `default/hypr/bindings/utilities.lua` | Copies a selected color; history and a format editor are separate. |
+| OCR | `omarchy capture text`; its script uses region capture, Tesseract, and `wl-copy` | Check installed OCR language data and cancellation/error behavior. |
+| Shortcut lookup | `omarchy menu keybindings`; `omarchy-menu-keybindings` reads configured bindings | Includes desktop shortcuts, not a complete per-application guide. |
+| Launcher | Omarchy menu and app drawer bindings in `default/hypr/bindings/utilities.lua` | Discover the supported shell invocation before adding an adapter. |
+| Move/resize | Super+left/right drag in `default/hypr/bindings/tiling.lua` | Defaults may be overridden by the user's configuration. |
+| Float and pin | `omarchy hyprland window pop` | Also changes floating state, size/position, and workspace visibility; not an exact Always On Top replacement. |
+| Zoom | Zoom/reset functions in `default/hypr/bindings/utilities.lua` | No evidence here of a full live drawing/recording experience. |
+| Display brightness | `omarchy brightness display ddc <monitor> ...` | Does not prove all DDC controls or hardware capabilities. |
+| Clipboard history | `omarchy menu clipboard` | Does not provide Advanced Paste conversions. |
+| Theme selection | `omarchy theme switcher` and `omarchy theme set` | Scheduling remains a Westfarthing feature. |
+
+`hyprpicker`, `tesseract`, `wl-copy`, `ddcutil`, `folio`, and `omaview` resolve on
+this machine. Provider presence is not a functional test. Packaged files under
+`/usr/share/omarchy/` are references, not files for Westfarthing to modify.
+
+## Implementation sequence
+
+### Batch 1: a suite that stays in the toolbar
+
+- [ ] Introduce a stable utility/action registry: identity, display text, provider,
+  availability, missing requirements, settings, and supported actions.
+- [ ] Keep one tray icon; group actions into Awake, Clipboard & Text, Files,
+  Windows, Input, and Displays. Add an on-demand settings window later.
+- [x] Add provider execution through asynchronous processes/D-Bus with structured
+  arguments, duplicate-launch protection, and visible failure reporting.
+- [ ] Add verified launch actions for color picking, OCR, shortcut lookup, and the
+  existing launcher. Document existing move/resize and zoom controls.
+- [x] Detect unavailable providers and explain why. Planned tools must not look
+  like working actions.
+- [x] Keep Awake's session lifetime independent of every other tool's windows.
+- [ ] Add headless `list --json` and capability/status inspection for automation.
+
+Exit criteria: each exposed action runs against a supported provider, cancellation
+is handled, unavailable providers are explained, and opening/closing other tools
+does not stop Awake. A tray shortcut is not full parity for a utility with more
+features.
+
+### Batch 2: file and clipboard tools
+
+Build PowerRename, Image Resizer, New+, File Locksmith, Advanced Paste basics,
+and color history. Audit preview providers for Peek and file-manager add-ons.
+
+Start with PowerRename and Image Resizer: both can provide useful native features
+with isolated temporary-file tests. Require a preview before bulk changes,
+collision checks, explicit output locations, cancellation, and recovery for
+partially completed operations. Verify the file manager's extension API before
+promising context-menu integration.
+
+### Batch 3: settings and system tools
+
+Build environment profiles, hosts editing, theme schedules, `.reg` preview,
+package suggestions, and monitor profiles. Privileged writes belong in small,
+reviewable helpers; the tray process stays unprivileged. Show the difference
+between saved settings and changes that require a new process/session.
+
+### Batch 4: window and input workflows
+
+Build saved layouts, workspace launch profiles, window cycling, remapping UI,
+accent insertion, and additional palette/search actions. Prototype target-window
+tracking first: opening a menu can change focus, so an action must retain the
+intended target and detect when it disappears. Test mixed DPI, multiple monitors,
+native Wayland, and XWayland separately.
+
+### Batch 5: capture, overlays, and cross-computer input
+
+Build ruler and presentation overlays, crop modes, the remaining mouse features,
+preview formats, and input-sharing integration. Resolve compositor/portal and
+input permissions with executable prototypes before marking a feature feasible.
+If a Windows behavior cannot be reproduced, record the exact unsupported mode
+and provide the useful supported modes without claiming full parity.
+
+## Engineering and acceptance rules
+
+- Reuse the existing C++/Qt project, theme and translation support. Keep provider
+  adapters separate from UI and from file-operation backends.
+- Pass command arguments as arrays; never interpolate file paths or clipboard
+  contents into shell commands. Do slow work asynchronously.
+- Capture and input features use supported desktop/portal mechanisms. Avoid
+  global config rewrites as a substitute for an integration.
+- Persist Westfarthing settings separately. Desktop configuration changes, where
+  necessary, must be explicit, scoped, reversible, and preserve user overrides.
+- Use isolated fake providers and temporary files for tests. Do not test bulk
+  rename, hosts writes, key remapping, or process termination on user data.
+- Verify failure, cancellation, permissions, provider restart, external edits,
+  and partial completion in addition to the successful path.
+- Validate visible windows/menus in light/dark themes and translated/RTL layouts.
+- Track status as planned, prototype, partial, or complete per feature. Completion
+  requires working behavior and tests, not a menu item or a dependency check.
+
+## Next deliverable
+
+The first Batch 1 slice is implemented: four provider actions, executable
+availability checks, asynchronous launches, persistent errors, duplicate-launch
+protection, and headless integration listing. Settings, richer session capability
+checks, broader category grouping, and bindings for move/resize/zoom remain.
+Next build the PowerRename and Image Resizer slice of Batch 2.
+All 31 groups remain in scope; this sequence keeps the first additions useful
+while the compositor-dependent features receive the investigation they need.

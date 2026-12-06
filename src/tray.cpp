@@ -1,0 +1,95 @@
+#include "tray.h"
+#include "backend.h"
+#include "translator.h"
+#include <QApplication>
+#include <QLocale>
+
+Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
+    m_icon.setIcon(QApplication::windowIcon());
+    m_icon.setContextMenu(&m_menu);
+    m_toolsHeading = m_menu.addSection(QString());
+    for (const auto &entry : m_utilities.entries()) {
+        auto *action = m_menu.addAction(QString());
+        action->setObjectName(entry.id);
+        connect(action, &QAction::triggered, this, [this, id = entry.id] { m_utilities.launch(id); });
+        m_tools.append(action);
+    }
+    m_toolError = m_menu.addAction(QString());
+    m_toolError->setEnabled(false);
+    m_toolError->setVisible(false);
+    m_clearError = m_menu.addAction(QString(), this, [this] {
+        m_toolError->setVisible(false);
+        m_clearError->setVisible(false);
+    });
+    m_clearError->setVisible(false);
+    connect(&m_utilities, &Utilities::failed, this, [this](const QString &message) {
+        m_toolError->setText(message);
+        m_toolError->setVisible(true);
+        m_clearError->setVisible(true);
+        m_icon.showMessage(QStringLiteral("Westfarthing"), message, QSystemTrayIcon::Warning);
+    });
+    connect(&m_utilities, &Utilities::changed, this, &Tray::refresh);
+    connect(&m_menu, &QMenu::aboutToShow, this, &Tray::refresh);
+    m_awakeHeading = m_menu.addSection(QString());
+    m_status = m_menu.addAction(QString());
+    m_status->setEnabled(false);
+    m_end = m_menu.addAction(QString());
+    m_end->setEnabled(false);
+    m_error = m_menu.addAction(QString());
+    m_error->setEnabled(false);
+    m_menu.addSeparator();
+    for (int seconds : {1800, 3600, 7200, 0}) {
+        auto *action = m_menu.addAction(QString());
+        action->setData(seconds);
+        connect(action, &QAction::triggered, this, [this, seconds] { m_backend.start(seconds); });
+        m_durations.append(action);
+    }
+    m_stop = m_menu.addAction(QString(), &backend, &Backend::stop);
+    m_menu.addSeparator();
+    m_quit = m_menu.addAction(QString(), qApp, &QApplication::quit);
+    connect(&backend, &Backend::changed, this, &Tray::refresh);
+    connect(&translator, &Translator::changed, this, &Tray::refresh);
+    refresh();
+}
+
+void Tray::refresh() {
+    m_toolsHeading->setText(tr("Tools"));
+    m_awakeHeading->setText(tr("Awake"));
+    m_clearError->setText(tr("Dismiss error"));
+    const auto &entries = m_utilities.entries();
+    for (int i = 0; i < entries.size(); ++i) {
+        const auto &entry = entries[i];
+        const auto missing = m_utilities.missing(entry);
+        const bool busy = m_utilities.running(entry.id);
+        QString label = m_utilities.name(entry);
+        if (!missing.isEmpty()) label = tr("%1 — missing: %2").arg(label, missing.join(", "));
+        else if (busy) label = tr("%1 — running").arg(label);
+        m_tools[i]->setText(label);
+        m_tools[i]->setEnabled(missing.isEmpty() && !busy);
+    }
+    const bool running = m_backend.active() || m_backend.busy();
+    const QString status = m_backend.busy() ? tr("Starting…")
+        : m_backend.active() ? tr("Keeping watch") : tr("Awake is off");
+    m_status->setText(status);
+    const QString end = m_backend.endsAt().isValid()
+        ? tr("Ends at %1").arg(QLocale().toString(m_backend.endsAt().time(), QLocale::ShortFormat))
+        : tr("Indefinitely");
+    m_end->setText(end);
+    m_end->setVisible(m_backend.active());
+    m_error->setText(m_backend.error());
+    m_error->setVisible(!m_backend.error().isEmpty());
+    const QStringList labels{tr("30 minutes"), tr("1 hour"), tr("2 hours"), tr("Indefinitely")};
+    for (int i = 0; i < m_durations.size(); ++i) {
+        m_durations[i]->setText(tr("Start Awake") + QStringLiteral(" — ") + labels[i]);
+        m_durations[i]->setEnabled(!running);
+    }
+    m_stop->setText(tr("Stop Awake"));
+    m_stop->setEnabled(running);
+    m_quit->setText(tr("Quit"));
+    m_icon.setToolTip(QStringLiteral("Westfarthing — ") + status
+                      + (m_backend.active() ? QStringLiteral("\n") + end : QString())
+                      + (m_backend.error().isEmpty() ? QString() : QStringLiteral("\n") + m_backend.error()));
+    if (!m_backend.error().isEmpty() && m_backend.error() != m_lastError)
+        m_icon.showMessage(tr("Awake"), m_backend.error(), QSystemTrayIcon::Warning);
+    m_lastError = m_backend.error();
+}

@@ -20,6 +20,7 @@
 #include "backend.h"
 #include "theme.h"
 #include "translator.h"
+#include "tray.h"
 
 namespace {
 
@@ -196,6 +197,112 @@ private slots:
         QVERIFY(QDBusConnection::sessionBus().registerService(service));
         QVERIFY(QDBusConnection::sessionBus().registerObject("/org/freedesktop/ScreenSaver", &idle, QDBusConnection::ExportAllSlots));
     }
+    void utilityAvailabilityAndFailures() {
+        Utilities missing({{"missing", "Missing tool", "absent", {}, {}}},
+                          [](const QString &) { return QString(); });
+        QSignalSpy unavailable(&missing, &Utilities::failed);
+        missing.launch("missing");
+        QCOMPARE(unavailable.size(), 1);
+        QVERIFY(unavailable[0][0].toString().contains("absent"));
+        QVERIFY(!missing.running("missing"));
+        QVERIFY(!missing.catalog()[0].toObject()["available"].toBool());
+
+        Utilities broken({{"broken", "Broken tool", "broken", {}, {}}},
+                         [](const QString &) { return QString("/nonexistent/westfarthing-provider"); });
+        QSignalSpy failed(&broken, &Utilities::failed);
+        broken.launch("broken");
+        QTRY_COMPARE(failed.size(), 1);
+        QVERIFY(!broken.running("broken"));
+
+        Utilities exits({{"exit", "Exit tool", "/bin/sh", {"-c", "exit 7"}, {}}},
+                        [](const QString &s) { return s; });
+        QSignalSpy exitFailure(&exits, &Utilities::failed);
+        exits.launch("exit");
+        QTRY_COMPARE(exitFailure.size(), 1);
+        QVERIFY(exitFailure[0][0].toString().contains("7"));
+        QVERIFY(!exits.running("exit"));
+        Utilities cancelled({{"cancel", "Cancel tool", "/bin/sh", {"-c", "exit 2"}, {}, {0, 2}}},
+                            [](const QString &s) { return s; });
+        QSignalSpy cancelFailure(&cancelled, &Utilities::failed);
+        cancelled.launch("cancel");
+        QTRY_VERIFY(!cancelled.running("cancel"));
+        QCOMPARE(cancelFailure.size(), 0);
+    }
+    void utilitiesPreserveArgumentsAndAwake() {
+        QTemporaryDir dir;
+        const QString output = dir.filePath("literal arguments");
+        const QString literal = "spaces ; $(touch never) ' quotes";
+        Utilities utilities({{"test", "Test tool", "/bin/sh",
+            {"-c", "printf '%s' \"$1\" >> \"$2\"; sleep 0.1", "test", literal, output}, {}}},
+            [](const QString &s) { return s; });
+        QSignalSpy errors(&utilities, &Utilities::failed);
+        Backend backend(nullptr, service);
+        backend.start(0);
+        QTRY_VERIFY(backend.active());
+        const QString owner = idle.owner;
+        utilities.launch("test");
+        utilities.launch("test");
+        QVERIFY(utilities.running("test"));
+        QTRY_VERIFY(!utilities.running("test"));
+        QFile file(output);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(QString::fromUtf8(file.readAll()), literal);
+        QCOMPARE(errors.size(), 0);
+        QVERIFY(backend.active());
+        QVERIFY(QDBusConnection::sessionBus().interface()->isServiceRegistered(owner).value());
+        utilities.launch("unknown");
+        QCOMPARE(errors.size(), 1);
+        QVERIFY(backend.active());
+    }
+    void toolboxHasAllFourActions() {
+        QTemporaryDir dir;
+        Translator translator(dir.filePath("language"));
+        Backend backend(nullptr, service);
+        Tray tray(backend, translator);
+        QCOMPARE(tray.utilities().entries().size(), 4);
+        for (const auto &entry : tray.utilities().entries()) {
+            auto *action = tray.menu().findChild<QAction *>(entry.id);
+            QVERIFY(action);
+            QCOMPARE(action->isEnabled(), tray.utilities().missing(entry).isEmpty());
+        }
+    }
+    void quittingClosesOwnedProvider() {
+        auto utilities = std::make_unique<Utilities>(QList<Utility>{
+            {"sleep", "Sleep", "/bin/sleep", {"30"}, {}}},
+            [](const QString &s) { return s; });
+        utilities->launch("sleep");
+        auto *process = utilities->findChild<QProcess *>();
+        QVERIFY(process);
+        QTRY_COMPARE(process->state(), QProcess::Running);
+        QSignalSpy finished(process, &QProcess::finished);
+        utilities.reset();
+        QCOMPARE(finished.size(), 1);
+    }
+    void providersReceiveEndOfInput() {
+        Utilities utility({{"stdin", "Input tool", "/bin/sh", {"-c", "cat >/dev/null"}, {}}},
+                          [](const QString &s) { return s; });
+        QSignalSpy failures(&utility, &Utilities::failed);
+        utility.launch("stdin");
+        QTRY_VERIFY_WITH_TIMEOUT(!utility.running("stdin"), 2000);
+        QCOMPARE(failures.size(), 0);
+    }
+    void integrationListNeedsNoDisplay() {
+        QProcess process;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.remove("DISPLAY");
+        env.remove("WAYLAND_DISPLAY");
+        env.remove("QT_QPA_PLATFORM");
+        process.setProcessEnvironment(env);
+        process.start(QCoreApplication::applicationDirPath() + "/westfarthing", {"list", "--json"});
+        QVERIFY(process.waitForFinished(3000));
+        QCOMPARE(process.exitCode(), 0);
+        const auto catalog = QJsonDocument::fromJson(process.readAllStandardOutput()).array();
+        QCOMPARE(catalog.size(), 4);
+        QCOMPARE(catalog[0].toObject()["id"].toString(), QString("color-picker"));
+        process.start(QCoreApplication::applicationDirPath() + "/westfarthing", {"list", "--invalid"});
+        QVERIFY(process.waitForFinished(3000));
+        QCOMPARE(process.exitCode(), 1);
+    }
     void cleanup() {
         QDBusConnection::sessionBus().unregisterObject("/org/freedesktop/ScreenSaver");
         QDBusConnection::sessionBus().unregisterService(service);
@@ -209,6 +316,33 @@ private slots:
         QVERIFY(QDBusConnection::sessionBus().interface()->isServiceRegistered(owner).value());
         backend.stop();
         QVERIFY(!backend.active());
+        QTRY_VERIFY(!QDBusConnection::sessionBus().interface()->isServiceRegistered(owner).value());
+    }
+    void trayControlsSessionWithoutAWindow() {
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        Backend backend(nullptr, service);
+        Tray tray(backend, translator);
+        QAction *start = nullptr, *stop = nullptr;
+        for (auto *action : tray.menu().actions()) {
+            if (action->data().isValid() && action->data().toInt() == 1800)
+                start = action;
+            if (action->text() == "Stop Awake") stop = action;
+        }
+        QVERIFY(start);
+        QVERIFY(stop);
+        QVERIFY(!tray.menu().isVisible());
+        QVERIFY(!stop->isEnabled());
+        start->trigger();
+        QTRY_VERIFY(backend.active());
+        QVERIFY(backend.endsAt().isValid());
+        QVERIFY(!start->isEnabled());
+        QVERIFY(stop->isEnabled());
+        const QString owner = idle.owner;
+        stop->trigger();
+        QVERIFY(!backend.active());
+        QVERIFY(start->isEnabled());
+        QVERIFY(!stop->isEnabled());
         QTRY_VERIFY(!QDBusConnection::sessionBus().interface()->isServiceRegistered(owner).value());
     }
     void destructionReleasesSession() {

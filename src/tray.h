@@ -1,0 +1,28 @@
+#pragma once
+
+#include <QMenu>
+#include <QSystemTrayIcon>
+#include "utilities.h"
+
+class Backend;
+class Translator;
+
+class Tray : public QObject {
+    Q_OBJECT
+public:
+    Tray(Backend &backend, Translator &translator);
+    void show() { m_icon.show(); }
+    QMenu &menu() { return m_menu; }
+    Utilities &utilities() { return m_utilities; }
+private:
+    void refresh();
+    Backend &m_backend;
+    Utilities m_utilities;
+    QMenu m_menu;
+    QSystemTrayIcon m_icon;
+    QAction *m_status, *m_end, *m_error, *m_stop, *m_quit;
+    QList<QAction *> m_durations;
+    QString m_lastError;
+    QAction *m_toolsHeading, *m_awakeHeading, *m_toolError, *m_clearError;
+    QList<QAction *> m_tools;
+};
