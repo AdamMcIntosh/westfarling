@@ -13,6 +13,7 @@ suite name.
 | Pengolodh | Shortcut guide | An Elven loremaster |
 | Ost-in-Edhil | App launcher | The Elven city in Eregion |
 | Dírhaval | Bulk rename | The poet of the Havens, author of the Narn i Chîn Húrin |
+| Hírilorn | Image resizer | The great beech tree in Doriath |
 
 References: [Dúnhere](https://tolkiengateway.net/wiki/D%C3%BAnhere),
 [Niphredil](https://tolkiengateway.net/wiki/Niphredil),
@@ -50,3 +51,12 @@ Exact-name searches for Dírhaval and Dirhaval with company/software/business te
 found no obvious commercial conflict. They did find Tolkien discussion handles
 and a soundtrack mentioning the character; this remains a limited public-web
 check, not a guarantee of worldwide uniqueness.
+
+Hírilorn was approved for the image resizer on 2026-12-06.
+[The Encyclopedia of Arda](https://www.encyclopedia-of-arda.com/h/hirilorn.php)
+and [Eldamo](https://eldamo.org/content/words/word-1501003255.html) identify the
+Tolkien tree. Searches for Hírilorn/Hirilorn with company/software terms found no
+obvious company or software conflict, but did find a former
+[French band named Hirilorn](https://themetalnet.com/band/hirilorn). That existing
+use was disclosed before the user approved the name. This is a limited search,
+not a guarantee of worldwide uniqueness.

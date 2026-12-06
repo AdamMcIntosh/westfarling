@@ -16,13 +16,14 @@ public:
     Utilities &utilities() { return m_utilities; }
 signals:
     void renameRequested();
+    void resizeRequested();
 private:
     void refresh();
     Backend &m_backend;
     Utilities m_utilities;
     QMenu m_menu;
     QSystemTrayIcon m_icon;
-    QAction *m_rename;
+    QAction *m_rename, *m_resize;
     QAction *m_status, *m_end, *m_error, *m_stop, *m_quit;
     QList<QAction *> m_durations;
     QString m_lastError;
