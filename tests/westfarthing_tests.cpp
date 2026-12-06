@@ -21,6 +21,7 @@
 #include "backend.h"
 #include "rename.h"
 #include "imageresizer.h"
+#include "filetemplates.h"
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QPainter>
@@ -344,6 +345,126 @@ private slots:
         tray.terminate();
         QVERIFY(tray.waitForFinished());
         QTRY_VERIFY(!bus->isServiceRegistered("org.westfarthing.Awake").value());
+    }
+    void templatesCreateSnapshotWithNestedFiles() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); QString error;
+        QJsonObject definition{{"kind", "folder"}, {"entries", QJsonArray{
+            QJsonObject{{"path", "notes/{{date}}.md"}, {"kind", "file"}, {"content", "# {{name}}\n{{date}}"}},
+            QJsonObject{{"path", "empty"}, {"kind", "folder"}}}}};
+        auto plan = FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path()), "Shire", "2026-12-06", error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(!QFile::exists(dir.path() + "/Shire"));
+        std::atomic_bool cancel{false};
+        QVERIFY2(FileTemplates::execute(plan, cancel, error), qPrintable(error));
+        QFile file(dir.path() + "/Shire/notes/2026-12-06.md"); QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("# Shire\n2026-12-06"));
+        QVERIFY(QFileInfo(dir.path() + "/Shire/empty").isDir());
+        struct stat st{}; QVERIFY(::stat(QFile::encodeName(file.fileName()).constData(), &st) == 0);
+        QCOMPARE(st.st_mode & 0777, mode_t(0600));
+        QVERIFY(!FileTemplates::execute(plan, cancel, error));
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot), QStringList{"Shire"});
+    }
+    void templatesRejectUnsafePathsAndConflicts() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); QString error;
+        for (const auto &path : QStringList{"../escape", "/absolute", "a/../../escape", "a//b", "a/./b", "a\\b", "{{unknown}}"}) {
+            const QJsonObject definition{{"kind", "folder"}, {"entries", QJsonArray{QJsonObject{{"path", path}, {"kind", "file"}, {"content", "x"}}}}};
+            FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path()), "new", "2026-12-06", error);
+            QVERIFY2(!error.isEmpty(), qPrintable(path));
+        }
+        QJsonObject file{{"kind", "file"}, {"content", "test"}};
+        for (const auto &name : QStringList{"", "..", "../escape", "/tmp/escape", "{{date}}"}) {
+            FileTemplates::plan(file, QUrl::fromLocalFile(dir.path()), name, "2026-12-06", error);
+            QVERIFY(!error.isEmpty());
+        }
+        for (const auto &path : QStringList{"a", "a/b"}) {
+            QJsonObject definition{{"kind", "folder"}, {"entries", QJsonArray{
+                QJsonObject{{"path", "a"}, {"kind", "file"}, {"content", "one"}},
+                QJsonObject{{"path", path}, {"kind", "file"}, {"content", "two"}}}}};
+            FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path()), "new", "2026-12-06", error);
+            QVERIFY(!error.isEmpty());
+        }
+        file["content"] = "{{command}}";
+        FileTemplates::plan(file, QUrl::fromLocalFile(dir.path()), "new", "2026-12-06", error); QVERIFY(!error.isEmpty());
+        file["content"] = QString(4 * 1024 * 1024 + 1, 'x');
+        FileTemplates::plan(file, QUrl::fromLocalFile(dir.path()), "new", "2026-12-06", error); QVERIFY(!error.isEmpty());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size(), 0);
+    }
+    void templatesNeverOverwriteRacingFilesOrSymlinks() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); QString error;
+        const QJsonObject definition{{"kind", "file"}, {"content", "new"}};
+        auto plan = FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path()), "target", "2026-12-06", error);
+        QVERIFY(error.isEmpty()); QVERIFY(write(dir.path() + "/target", "keep"));
+        std::atomic_bool cancel{false};
+        QVERIFY(!FileTemplates::execute(plan, cancel, error));
+        QFile target(dir.path() + "/target"); QVERIFY(target.open(QIODevice::ReadOnly)); QCOMPARE(target.readAll(), QByteArray("keep")); target.close();
+        QVERIFY(QFile::remove(target.fileName()));
+        QVERIFY(QFile::link(dir.path() + "/missing", target.fileName()));
+        QVERIFY(!FileTemplates::execute(plan, cancel, error));
+        QVERIFY(QFileInfo(target.fileName()).isSymLink());
+        FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path()), "target", "2026-12-06", error); QVERIFY(!error.isEmpty());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::System | QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot), QStringList{"target"});
+    }
+    void templatesCancelAndDetectChangedDestination() {
+        QTemporaryDir dir; QVERIFY(dir.isValid()); QString error;
+        QVERIFY(QDir().mkdir(dir.path() + "/out"));
+        const QJsonObject definition{{"kind", "file"}, {"content", "new"}};
+        auto plan = FileTemplates::plan(definition, QUrl::fromLocalFile(dir.path() + "/out"), "target", "2026-12-06", error);
+        QVERIFY(error.isEmpty()); std::atomic_bool cancel{true};
+        QVERIFY(!FileTemplates::execute(plan, cancel, error));
+        QVERIFY(QDir(dir.path() + "/out").entryList(QDir::Hidden | QDir::AllEntries | QDir::NoDotAndDotDot).isEmpty());
+        QVERIFY(QDir().rename(dir.path() + "/out", dir.path() + "/old"));
+        QVERIFY(QDir().mkdir(dir.path() + "/out")); cancel = false;
+        QVERIFY(!FileTemplates::execute(plan, cancel, error));
+        QVERIFY(!QFile::exists(dir.path() + "/old/target")); QVERIFY(!QFile::exists(dir.path() + "/out/target"));
+    }
+    void templatesCatalogAndFrozenPreview() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        QVERIFY(write(dir.path() + "/custom.json", "{\"name\":\"Letter\",\"template\":{\"kind\":\"file\",\"content\":\"Hello {{name}}\"}}"));
+        QVERIFY(write(dir.path() + "/broken.json", "invalid"));
+        FileTemplates templates(nullptr, dir.path()); templates.reload();
+        QTRY_VERIFY(!templates.busy()); QCOMPARE(templates.catalog().size(), 5); QVERIFY(!templates.message().isEmpty());
+        templates.preview(4, QUrl::fromLocalFile(dir.path()), "letter.txt");
+        QTRY_VERIFY(!templates.busy()); QVERIFY(templates.canCreate());
+        QVERIFY(write(dir.path() + "/custom.json", "changed"));
+        templates.create(); QTRY_VERIFY(!templates.busy()); QVERIFY(!templates.canCreate());
+        QFile output(dir.path() + "/letter.txt"); QVERIFY(output.open(QIODevice::ReadOnly)); QCOMPARE(output.readAll(), QByteArray("Hello letter.txt"));
+        templates.preview(0, QUrl::fromLocalFile(dir.path()), "another.txt"); QTRY_VERIFY(!templates.busy()); QVERIFY(templates.canCreate());
+        templates.invalidate(); QVERIFY(!templates.canCreate()); QVERIFY(templates.rows().isEmpty());
+    }
+    void templateWindowPreviewsConfirmsAndCreates() {
+        QTemporaryDir dir; QVERIFY(dir.isValid());
+        Theme theme(dir.path(), nullptr, fakeHyprctl(dir.path()), dir.path() + "/events");
+        Translator translator(dir.path() + "/language");
+        FileTemplates templates(nullptr, dir.path() + "/catalog");
+        PortalFilePicker picker(nullptr, "org.westfarthing.TestMissingPortal");
+        QQmlApplicationEngine engine;
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) { for (const auto &error : errors) warnings << error.toString(); });
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("translator", &translator);
+        engine.rootContext()->setContextProperty("templates", &templates);
+        engine.rootContext()->setContextProperty("templatePicker", &picker);
+        engine.load(QUrl("qrc:/Templates.qml")); QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window)); window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        QTRY_VERIFY(!templates.busy());
+        window->setProperty("folder", QUrl::fromLocalFile(dir.path()));
+        auto *name = item(window->contentItem(), "templateName"); QVERIFY(name); name->setProperty("text", "notes.txt");
+        QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
+        QTRY_VERIFY(templates.canCreate()); QCOMPARE(templates.rows().size(), 1);
+        if (const auto shot = qEnvironmentVariable("WESTFARTHING_TEMPLATES_SCREENSHOT"); !shot.isEmpty()) { QTest::qWait(150); QVERIFY(window->grabWindow().save(shot)); }
+        QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier);
+        auto *confirm = window->findChild<QObject *>("templateConfirm"); QVERIFY(confirm); QTRY_VERIFY(confirm->property("opened").toBool());
+        if (const auto shot = qEnvironmentVariable("WESTFARTHING_TEMPLATES_SCREENSHOT"); !shot.isEmpty()) { QTest::qWait(150); QVERIFY(window->grabWindow().save(shot + ".confirm.png")); }
+        QTest::keyClick(window, Qt::Key_Escape); QTRY_VERIFY(!confirm->property("visible").toBool());
+        QVERIFY(!QFile::exists(dir.path() + "/notes.txt")); QVERIFY(templates.canCreate());
+        QTest::keyClick(window, Qt::Key_S, Qt::ControlModifier); QTRY_VERIFY(confirm->property("opened").toBool());
+        QMetaObject::invokeMethod(confirm, "accept"); QTRY_VERIFY(!templates.busy());
+        QVERIFY(QFile::exists(dir.path() + "/notes.txt")); QVERIFY(!templates.canCreate());
+        QTRY_VERIFY(!confirm->property("visible").toBool());
+        QTest::keyClick(window, Qt::Key_F1); QTRY_VERIFY(window->findChild<QObject *>("templateHelp")->property("opened").toBool());
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
     }
     void integrationListNeedsNoDisplay() {
         QProcess process;

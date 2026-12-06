@@ -17,6 +17,7 @@ and language support.
 | **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
 | **Elemmakil** | Opens the application drawer | Omarchy shell |
 | **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
+| **Enerdhil** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
 | **Hírilorn** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
 Tool names come from Tolkien's works. Functional descriptions appear alongside
@@ -24,7 +25,7 @@ names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The seven tools above are implemented; roadmap
+integrations and native tools. The eight tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements
@@ -113,6 +114,14 @@ remove the earlier local installation with `xargs -d '\n' rm -- < build/install_
 if that manifest still lists only your `~/.local` installation. This prevents the
 local binary and launcher from shadowing the packaged version. A native bar
 plugin would require its own implementation and installation instructions.
+
+## File templates
+
+**Enerdhil — File Templates** is available from app search and the tray. Choose a
+template, output name, and destination; preview the paths and contents, then
+confirm creation. Existing files are never replaced. Includes four starter
+templates and a custom JSON catalog with name/date placeholders. See the
+[template guide](docs/file-templates.md) for examples and limits.
 
 ## Using the toolbox
 

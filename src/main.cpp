@@ -19,6 +19,7 @@
 #include <QJsonObject>
 #include "rename.h"
 #include "imageresizer.h"
+#include "filetemplates.h"
 #include "portalfilepicker.h"
 
 #include "backend.h"
@@ -92,7 +93,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--resize") ? "westfarthing-hirilorn"
+    app.setDesktopFileName(app.arguments().contains("--templates") ? "westfarthing-enerdhil"
+        : app.arguments().contains("--resize") ? "westfarthing-hirilorn"
         : app.arguments().contains("--rename") ? "westfarthing-dirhaval"
         : app.arguments().contains("--window") ? "westfarthing-dunhere" : "westfarthing");
     app.setWindowIcon(QIcon::fromTheme("westfarthing", QIcon(":/westfarthing.svg")));
@@ -131,6 +133,10 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    FileTemplates templates;
+    QObject::connect(&translator, &Translator::changed, &templates, &FileTemplates::retranslateCatalog);
+    PortalFilePicker templatePicker;
+    QObject::connect(&templatePicker, &FilePicker::failed, &templates, &FileTemplates::reportError);
     ImageResizer resizer;
     PortalFilePicker imagePicker, outputPicker;
     QObject::connect(&imagePicker, &FilePicker::failed, &resizer, &ImageResizer::reportError);
@@ -148,6 +154,8 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("resizer", &resizer);
     engine.rootContext()->setContextProperty("imagePicker", &imagePicker);
     engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
+    engine.rootContext()->setContextProperty("templates", &templates);
+    engine.rootContext()->setContextProperty("templatePicker", &templatePicker);
     QList<QUrl> resizeFiles;
     const int resizeArgument = app.arguments().indexOf("--resize");
     if (resizeArgument >= 0)
@@ -184,8 +192,21 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&resizeAction, &QAction::triggered, &app, showResize);
     engine.rootContext()->setContextProperty("resizeAction", &resizeAction);
+    QPointer<QQuickWindow> templatesWindow;
+    QAction templatesAction;
+    auto showTemplates = [&] {
+        if (!templatesWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Templates.qml"));
+            if (engine.rootObjects().size() > before)
+                templatesWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (templatesWindow) { templatesWindow->show(); templatesWindow->raise(); templatesWindow->requestActivate(); }
+    };
+    QObject::connect(&templatesAction, &QAction::triggered, &app, showTemplates);
+    engine.rootContext()->setContextProperty("templatesAction", &templatesAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -195,10 +216,12 @@ int main(int argc, char *argv[]) {
         Tray tray(backend, translator);
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
         QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
+        QObject::connect(&tray, &Tray::templatesRequested, &app, showTemplates);
         tray.show();
         return app.exec();
     }
-    if (resizeArgument >= 0) showResize();
+    if (app.arguments().contains("--templates")) showTemplates();
+    else if (resizeArgument >= 0) showResize();
     else if (renameArgument >= 0) showRename();
     else engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty()) return 1;
