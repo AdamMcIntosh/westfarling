@@ -86,7 +86,7 @@
   "Only local regular files are supported.": "تُدعم الملفات المحلية العادية فقط.",
   "Only the previewed files will be renamed. Existing files are never overwritten. An undo record will be saved.": "ستتم إعادة تسمية الملفات المعروضة فقط. لن تتم الكتابة فوق الملفات الموجودة. سيتم حفظ سجل للتراجع.",
   "Original names restored.": "تمت استعادة الأسماء الأصلية.",
-  "Ost-in-Edhil — App Launcher": "Ost-in-Edhil — مشغّل التطبيقات",
+  "Elemmakil — App Launcher": "Elemmakil — مشغّل التطبيقات",
   "Output already exists or is duplicated in this batch.": "الإخراج موجود بالفعل أو مكرر في هذه الدفعة.",
   "Output folder…": "مجلد الإخراج…",
   "Output format": "صيغة الإخراج",

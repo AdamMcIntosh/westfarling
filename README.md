@@ -15,7 +15,7 @@ and language support.
 | **Niphredil** | Picks a screen color and copies it | hyprpicker |
 | **Angerthas** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
 | **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
-| **Ost-in-Edhil** | Opens the application drawer | Omarchy shell |
+| **Elemmakil** | Opens the application drawer | Omarchy shell |
 | **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
 | **Hírilorn** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
@@ -59,7 +59,9 @@ cmake --install build --prefix ~/.local
 ```
 
 Search the app launcher for **Westfarthing**, a tool name, or its function (for
-example, **Hírilorn** or **Image Resizer**). Each tool opens directly. The suite
+example, **Hírilorn** or **Image Resizer**). Each listed tool opens directly.
+The app drawer is available from the tray only,
+so it cannot reopen itself from its own results. The suite
 itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
 After an update, choose **Quit** in the old tray instance before relaunching it.
 Quitting ends any active Dúnhere session.
@@ -81,9 +83,10 @@ its bootstrap dependencies directly. Use the source installation above meanwhile
 ### Omarchy desktop integration
 
 The current build installs a standalone application in `~/.local/bin`, with its
-individual tool launchers and icon under `~/.local/share`. **Ost-in-Edhil** opens
+individual tool launchers and icon under `~/.local/share`. **Elemmakil** opens
 Omarchy's full app drawer, including all installed, visible Omarchy applications
-and Westfarthing tools. It does not filter the drawer to Westfarthing.
+and Westfarthing tools. It does not filter the drawer to Westfarthing. Its own launcher
+entry is hidden to avoid reopening the drawer and triggering an application loading indicator.
 
 When running, Westfarthing registers a tray icon that Omarchy's existing tray
 widget displays automatically. To start it at login after a local installation:
