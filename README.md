@@ -71,7 +71,7 @@ Quitting ends any active Owl session.
 The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
 
-[Westfarthing 0.1.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.1.0)
+[Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.2.0)
 is released. The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
 maintainer review and publication. It has built and passed its offscreen tests
@@ -169,7 +169,7 @@ compatibility.
 
 ## Otter — Bulk Rename
 
-Available in the current source build; the published 0.1.0 release predates this tool.
+Included in Westfarthing 0.2.0.
 
 ![Otter rename preview](docs/rename.png)
 
@@ -230,7 +230,7 @@ closing requests cancellation; close again after it stops.
 
 ## Pufferfish — Image Resizer
 
-Available in the current source build; it is not included in the published 0.1.0 release.
+Included in Westfarthing 0.2.0.
 
 ![Pufferfish resize preview](docs/resize.png)
 
