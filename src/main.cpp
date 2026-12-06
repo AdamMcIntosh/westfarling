@@ -13,6 +13,12 @@
 #include <QJsonDocument>
 #include <QTextStream>
 #include <QPalette>
+#include <QCommandLineParser>
+#include <QPointer>
+#include <QFileInfo>
+#include <QJsonObject>
+#include "rename.h"
+#include "portalfilepicker.h"
 
 #include "backend.h"
 #include "theme.h"
@@ -35,6 +41,30 @@ int main(int argc, char *argv[]) {
         }
         return 0;
     }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "rename-preview") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOptions({{{"f", "find"}, "Text or regular expression to find", "text"},
+            {{"r", "replace"}, "Replacement text (regex captures: \\1)", "text"},
+            {"regex", "Use a regular expression"}, {"ignore-case", "Ignore case"},
+            {"include-extension", "Rename the full filename including its extension"}});
+        parser.addPositionalArgument("command", "rename-preview");
+        parser.addPositionalArgument("files", "Local files", "files...");
+        parser.process(app);
+        QList<QUrl> urls;
+        for (const auto &path : parser.positionalArguments().mid(1)) urls.append(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
+        QString error;
+        const auto entries = Rename::plan(urls, parser.value("find"), parser.value("replace"),
+            parser.isSet("regex"), !parser.isSet("ignore-case"), parser.isSet("include-extension"), error);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}, {"files", entries}}).toJson();
+        if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
+        return error.isEmpty() ? 0 : 1;
+    }
+    // Offscreen captures have no GPU context. Avoid aborting before the
+    // harness can capture the window; normal desktop rendering is unchanged.
+    if (qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT") || qEnvironmentVariable("QT_QPA_PLATFORM") == "offscreen")
+        qputenv("QT_QUICK_BACKEND", "software");
     QApplication app(argc, argv);
     app.setApplicationName("westfarthing");
     app.setApplicationVersion("0.1.0");
@@ -79,29 +109,50 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
-    // Keep the inhibitor alive without creating a window. The bar's tray host
-    // renders this menu on Wayland through StatusNotifierItem/DBusMenu.
-    const bool windowMode = app.arguments().contains("--window")
-        || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
-        || !QSystemTrayIcon::isSystemTrayAvailable();
-    if (!windowMode) {
-        auto bus = QDBusConnection::sessionBus();
-        if (!bus.registerService("org.westfarthing.Awake"))
-            return 0; // Reopening the launcher must not create another inhibitor.
-        app.setQuitOnLastWindowClosed(false);
-        Tray tray(backend, translator);
-        tray.show();
-        return app.exec();
-    }
-
+    Rename renamer;
+    PortalFilePicker filePicker;
+    QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);
-    engine.load(QUrl("qrc:/Main.qml"));
-    if (engine.rootObjects().isEmpty())
-        return 1;
+    engine.rootContext()->setContextProperty("renamer", &renamer);
+    engine.rootContext()->setContextProperty("filePicker", &filePicker);
+    QList<QUrl> renameFiles;
+    const int renameArgument = app.arguments().indexOf("--rename");
+    if (renameArgument >= 0)
+        for (const auto &path : app.arguments().mid(renameArgument + 1)) renameFiles.append(QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath()));
+    engine.rootContext()->setContextProperty("initialRenameFiles", QVariant::fromValue(renameFiles));
+    QPointer<QQuickWindow> renameWindow;
+    QAction renameAction;
+    auto showRename = [&] {
+        if (!renameWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/Rename.qml"));
+            if (engine.rootObjects().size() > before)
+                renameWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (renameWindow) { renameWindow->show(); renameWindow->raise(); renameWindow->requestActivate(); }
+    };
+    QObject::connect(&renameAction, &QAction::triggered, &app, showRename);
+    engine.rootContext()->setContextProperty("renameAction", &renameAction);
+    // Closing a tool window never releases the tray's awake session.
+    const bool windowMode = app.arguments().contains("--window") || renameArgument >= 0
+        || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
+        || !QSystemTrayIcon::isSystemTrayAvailable();
+    if (!windowMode) {
+        auto bus = QDBusConnection::sessionBus();
+        if (!bus.registerService("org.westfarthing.Awake")) return 0;
+        app.setQuitOnLastWindowClosed(false);
+        Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
+        tray.show();
+        return app.exec();
+    }
+    if (renameArgument >= 0) showRename();
+    else engine.load(QUrl("qrc:/Main.qml"));
+    if (engine.rootObjects().isEmpty()) return 1;
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

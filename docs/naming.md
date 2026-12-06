@@ -12,6 +12,7 @@ suite name.
 | Angerthas | Text extractor | A runic writing system |
 | Pengolodh | Shortcut guide | An Elven loremaster |
 | Ost-in-Edhil | App launcher | The Elven city in Eregion |
+| Dírhaval | Bulk rename | The poet of the Havens, author of the Narn i Chîn Húrin |
 
 References: [Dúnhere](https://tolkiengateway.net/wiki/D%C3%BAnhere),
 [Niphredil](https://tolkiengateway.net/wiki/Niphredil),
@@ -40,3 +41,12 @@ rather than treated as a company match. This is a limited public-web review.
 Internal action IDs such as `color-picker` and the D-Bus service
 `org.westfarthing.Awake` remain stable compatibility interfaces. A display-name
 change does not require changing those identifiers.
+
+Dírhaval was approved for the bulk-rename tool on 2026-12-06.
+[Tolkien Gateway](https://tolkiengateway.net/wiki/D%C3%ADrhavel) records Dírhaval as
+the later spelling (Dírhavel is the earlier variant); see also
+[The Chroniclers of Arda](https://forodrim.org/gobennas/chron_en.html).
+Exact-name searches for Dírhaval and Dirhaval with company/software/business terms
+found no obvious commercial conflict. They did find Tolkien discussion handles
+and a soundtrack mentioning the character; this remains a limited public-web
+check, not a guarantee of worldwide uniqueness.

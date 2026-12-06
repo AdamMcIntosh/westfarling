@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_rename = m_menu.addAction(QString(), this, &Tray::renameRequested);
+    m_rename->setObjectName("bulk-rename");
     m_toolError = m_menu.addAction(QString());
     m_toolError->setEnabled(false);
     m_toolError->setVisible(false);
@@ -54,6 +56,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_rename->setText(tr("Dírhaval — Bulk Rename"));
     m_awakeHeading->setText(tr("Dúnhere"));
     m_clearError->setText(tr("Dismiss error"));
     const auto &entries = m_utilities.entries();

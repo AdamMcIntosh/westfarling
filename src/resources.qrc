@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="Rename.qml">Rename.qml</file>
         <file alias="Main.qml">Main.qml</file>
         <file alias="westfarthing.svg">../share/westfarthing.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>

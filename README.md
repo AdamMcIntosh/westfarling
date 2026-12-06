@@ -16,13 +16,14 @@ and language support.
 | **Angerthas** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
 | **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
 | **Ost-in-Edhil** | Opens the application drawer | Omarchy shell |
+| **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
 
 Tool names come from Tolkien's works. Functional descriptions appear alongside
 names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The five tools above are implemented; roadmap
+integrations and native tools. The six tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements
@@ -114,7 +115,7 @@ be launched twice while their command is running.
 
 Without a system tray, Westfarthing opens the Dúnhere window. You can also request
 it explicitly with `westfarthing --window`. Keep that window open for its session;
-closing it releases its inhibitor. The other four tools are available in tray mode.
+closing it releases its inhibitor. Dírhaval is also available from that window; the four provider integrations are available in tray mode.
 
 | Window shortcut | Action |
 | --- | --- |
@@ -135,6 +136,67 @@ executables, availability, and running state. Running state describes that
 invocation, not an already-running tray instance. Dúnhere is controlled through
 its tray menu. Existing CLI IDs and `org.westfarthing.Awake` remain stable for
 compatibility.
+
+## Dírhaval — Bulk Rename
+
+Available in the current source build; the published 0.1.0 release predates this tool.
+
+![Dírhaval rename preview](docs/rename.png)
+
+Open **Dírhaval — Bulk Rename** from the tray, or run:
+
+```sh
+westfarthing --rename
+westfarthing --rename /path/to/photo-01.jpg /path/to/photo-02.jpg
+```
+
+Select files through the desktop portal, or drop files onto the window. Enter
+literal find/replacement text or enable regular expressions (`\1`, `\2`, etc.
+refer to captured groups). Matching is case-sensitive by default. The final
+extension is preserved unless **Include extension** is selected; for example,
+`photo.tar.gz` preserves `.gz`. Choose **Preview**, inspect the full before/after
+paths and any conflicts, then **Apply rename…** and confirm.
+
+Files stay in their existing folders. This first version supports local regular
+files, excluding directories, symlinks, and hard-linked files. It checks for
+invalid names, duplicate destinations, existing files, and changes since the
+preview. Swaps and rename chains use temporary names; destination files are
+never overwritten. Operations run off the UI thread. Cancellation stops between
+moves, so a partially completed batch may need **Undo / Recover…**.
+
+One batch is retained for undo across restarts in
+`$XDG_DATA_HOME/westfarthing/rename/journal.json` (normally
+`~/.local/share/westfarthing/rename/journal.json`). Reopening Dírhaval shows the
+saved paths. **Undo / Recover…** restores original names, including after an
+interruption. If a file was changed, moved, or replaced externally, recovery
+stops and retains its record; keep the record and any `.westfarthing-*` staging
+files for manual recovery. The journal records names and identities, not file
+contents, and is not a backup. **Forget undo…** explicitly removes a completed
+batch's record so another batch can begin. An unfinished record cannot be forgotten
+through the UI. Concurrent operations share an exclusive journal lock.
+
+Preview from a terminal without a display (JSON on stdout, exit 0 when valid):
+
+```sh
+westfarthing rename-preview --find photo --replace shire -- /path/to/photo-01.jpg
+westfarthing rename-preview --regex --find '^(.+)-([0-9]+)$' --replace '\2-\1' -- /path/to/photo-01.jpg
+```
+
+Additional options: `--ignore-case` and `--include-extension`. The CLI only previews;
+applying and undoing use the confirmation dialogs. A missing desktop file chooser
+is reported in the window; drag-and-drop and command-line file selection remain
+available. File-manager context-menu integration and redo are not implemented.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+O | Select files |
+| Ctrl+Enter | Preview |
+| Ctrl+Z | Confirm undo/recovery |
+| Ctrl+W | Close the rename window |
+| F1 or Ctrl+? | Show help |
+
+Closing this tool leaves the tray's Dúnhere session running. If a rename is busy,
+closing requests cancellation; close again after it stops.
 
 ## Contributing
 
@@ -169,6 +231,8 @@ behavior are clear.
 | --- | --- |
 | `src/utilities.{h,cpp}` | Utility registry, dependencies, asynchronous provider launches |
 | `src/tray.{h,cpp}` | Tray actions, session status, and errors |
+| `src/rename.{h,cpp}`, `src/Rename.qml` | Rename planning, journal/recovery, and preview window |
+| `src/filepicker.h`, `src/portalfilepicker.*` | Abstract picker and desktop portal implementation |
 | `src/backend.{h,cpp}` | Dúnhere's idle inhibitor and timer |
 | `src/Main.qml` | Dúnhere's fallback window |
 | `src/theme.*`, `src/translator.*` | Live theme and language handling |
