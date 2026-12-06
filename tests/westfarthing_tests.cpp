@@ -317,6 +317,34 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(!utility.running("stdin"), 2000);
         QCOMPARE(failures.size(), 0);
     }
+    void trayStartsBeforeTrayHostAndRejectsDuplicates() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert("QT_QPA_PLATFORM", "offscreen");
+        env.insert("QT_QPA_PLATFORMTHEME", "");
+        env.insert("XDG_CONFIG_HOME", dir.path());
+        env.insert("XDG_DATA_HOME", dir.path());
+        env.insert("XDG_STATE_HOME", dir.path());
+        env.remove("OMARCHY_LOOK_SCREENSHOT");
+        QProcess tray;
+        tray.setProcessEnvironment(env);
+        const auto binary = QCoreApplication::applicationDirPath() + "/westfarthing";
+        tray.start(binary, {"--tray"});
+        QVERIFY(tray.waitForStarted());
+        auto *bus = QDBusConnection::sessionBus().interface();
+        QTRY_VERIFY_WITH_TIMEOUT(bus->isServiceRegistered("org.westfarthing.Awake").value(), 5000);
+        QProcess duplicate;
+        duplicate.setProcessEnvironment(env);
+        duplicate.start(binary, {"--tray"});
+        QVERIFY(duplicate.waitForFinished(5000));
+        QCOMPARE(duplicate.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(duplicate.exitCode(), 0);
+        QCOMPARE(tray.state(), QProcess::Running);
+        tray.terminate();
+        QVERIFY(tray.waitForFinished());
+        QTRY_VERIFY(!bus->isServiceRegistered("org.westfarthing.Awake").value());
+    }
     void integrationListNeedsNoDisplay() {
         QProcess process;
         auto env = QProcessEnvironment::systemEnvironment();

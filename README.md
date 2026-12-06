@@ -58,9 +58,11 @@ bin/test
 cmake --install build --prefix ~/.local
 ```
 
-Open **Westfarthing** from the app launcher, or run `westfarthing`. After installing
-an update, choose **Quit** in the old tray instance before relaunching it. Quitting
-ends any active Dúnhere session.
+Search the app launcher for **Westfarthing**, a tool name, or its function (for
+example, **Hírilorn** or **Image Resizer**). Each tool opens directly. The suite
+itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
+After an update, choose **Quit** in the old tray instance before relaunching it.
+Quitting ends any active Dúnhere session.
 
 The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
@@ -79,8 +81,22 @@ its bootstrap dependencies directly. Use the source installation above meanwhile
 ### Omarchy desktop integration
 
 The current build installs a standalone application in `~/.local/bin`, with its
-launcher and icon under `~/.local/share`. When running, it registers a tray icon
-that Omarchy's existing tray widget displays automatically.
+individual tool launchers and icon under `~/.local/share`. **Ost-in-Edhil** opens
+Omarchy's full app drawer, including all installed, visible Omarchy applications
+and Westfarthing tools. It does not filter the drawer to Westfarthing.
+
+When running, Westfarthing registers a tray icon that Omarchy's existing tray
+widget displays automatically. To start it at login after a local installation:
+
+```sh
+install -Dm644 ~/.local/share/westfarthing/autostart/westfarthing.desktop \
+  ~/.config/autostart/westfarthing.desktop
+```
+
+The template uses `--tray`, so startup stays in the tray even while the shell is
+still loading. It does not activate an awake timer or open the app drawer.
+Remove `~/.config/autostart/westfarthing.desktop` to disable login startup.
+For a system installation, the template is under `/usr/share/westfarthing/autostart/`.
 
 A native Omarchy shell plugin is a separate QML component with a manifest and
 translations, installed under `~/.config/omarchy/plugins/<plugin-id>/` and added to
@@ -107,7 +123,7 @@ Dúnhere pauses automatic locking and the screensaver through
 power settings, Omarchy's stay-awake toggle, and other applications' inhibitors
 alone. Timed sessions expire automatically. A service restart ends the session
 and reports an error; quitting or a crash releases this application's inhibitor.
-There is no autostart or separate display-off mode.
+Login startup is optional (see above). There is no separate display-off mode.
 
 Missing dependencies appear beside disabled actions. Provider failures produce a
 notification and stay in the tray menu until dismissed. Escape cancels the screen

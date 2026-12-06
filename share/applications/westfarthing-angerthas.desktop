@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Angerthas — Text Extractor
+Name[da]=Angerthas — Tekstudtræk
+Name[ar]=Angerthas — استخراج النص
+GenericName=Westfarthing Text Extractor
+Comment=Text Extractor from the Westfarthing toolbox
+Exec=omarchy capture text
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;text;OCR;capture;

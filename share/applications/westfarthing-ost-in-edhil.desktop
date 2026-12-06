@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Ost-in-Edhil — App Launcher
+Name[da]=Ost-in-Edhil — Appstarter
+Name[ar]=Ost-in-Edhil — مشغّل التطبيقات
+GenericName=Westfarthing App Launcher
+Comment=App Launcher from the Westfarthing toolbox
+Exec=omarchy-shell omarchy.dock apps
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;apps;applications;launcher;Omarchy;
