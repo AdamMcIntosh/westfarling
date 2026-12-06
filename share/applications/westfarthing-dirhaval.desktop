@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Dírhaval — Bulk Rename
+Name[da]=Dírhaval — Masseomdøbning
+Name[ar]=Dírhaval — إعادة تسمية جماعية
+GenericName=Westfarthing Bulk Rename
+Comment=Bulk Rename from the Westfarthing toolbox
+Exec=westfarthing --rename %F
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;files;rename;batch;
+StartupWMClass=westfarthing-dirhaval

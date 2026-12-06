@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Hírilorn — Image Resizer
+Name[da]=Hírilorn — Billedskalering
+Name[ar]=Hírilorn — تغيير حجم الصور
+GenericName=Westfarthing Image Resizer
+Comment=Image Resizer from the Westfarthing toolbox
+Exec=westfarthing --resize %F
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;images;resize;crop;photos;
+StartupWMClass=westfarthing-hirilorn

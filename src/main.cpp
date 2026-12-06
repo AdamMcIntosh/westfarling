@@ -92,7 +92,9 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName("westfarthing");
+    app.setDesktopFileName(app.arguments().contains("--resize") ? "westfarthing-hirilorn"
+        : app.arguments().contains("--rename") ? "westfarthing-dirhaval"
+        : app.arguments().contains("--window") ? "westfarthing-dunhere" : "westfarthing");
     app.setWindowIcon(QIcon::fromTheme("westfarthing", QIcon(":/westfarthing.svg")));
 
     QQuickStyle::setStyle("Material");
@@ -183,9 +185,9 @@ int main(int argc, char *argv[]) {
     QObject::connect(&resizeAction, &QAction::triggered, &app, showResize);
     engine.rootContext()->setContextProperty("resizeAction", &resizeAction);
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || renameArgument >= 0 || resizeArgument >= 0
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
-        || !QSystemTrayIcon::isSystemTrayAvailable();
+        || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
         auto bus = QDBusConnection::sessionBus();
         if (!bus.registerService("org.westfarthing.Awake")) return 0;

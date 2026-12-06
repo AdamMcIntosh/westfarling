@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Dúnhere — Keep Awake
+Name[da]=Dúnhere — Hold vågen
+Name[ar]=Dúnhere — إبقاء الجهاز مستيقظًا
+GenericName=Westfarthing Keep Awake
+Comment=Keep Awake from the Westfarthing toolbox
+Exec=westfarthing --window
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;awake;idle;timer;
+StartupWMClass=westfarthing-dunhere

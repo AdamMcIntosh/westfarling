@@ -11,7 +11,7 @@ suite name.
 | Niphredil | Color picker | A flower associated with Lórien |
 | Angerthas | Text extractor | A runic writing system |
 | Pengolodh | Shortcut guide | An Elven loremaster |
-| Ost-in-Edhil | App launcher | The Elven city in Eregion |
+| Elemmakil | App launcher | The captain who guided Tuor through Gondolin’s gates |
 | Dírhaval | Bulk rename | The poet of the Havens, author of the Narn i Chîn Húrin |
 | Hírilorn | Image resizer | The great beech tree in Doriath |
 
@@ -60,3 +60,10 @@ obvious company or software conflict, but did find a former
 [French band named Hirilorn](https://themetalnet.com/band/hirilorn). That existing
 use was disclosed before the user approved the name. This is a limited search,
 not a guarantee of worldwide uniqueness.
+
+Elemmakil was approved as the replacement app-launcher name on 2026-12-06.
+[The Encyclopedia of Arda](https://www.encyclopedia-of-arda.com/e/elemmakil.html)
+records his role guarding and guiding visitors through Gondolin’s gates.
+Exact-name searches with company/software terms found no obvious commercial
+conflict; this remains a limited public-web check. The old desktop filename is
+retained as a hidden compatibility entry so updates also hide existing installs.

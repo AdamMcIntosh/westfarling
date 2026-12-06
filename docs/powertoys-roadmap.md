@@ -12,7 +12,7 @@ dashboard automatically.
 Westfarthing uses canonical Tolkien names, following the [naming policy](naming.md).
 Current mappings: Awake → **Dúnhere**, Color Picker → **Niphredil**,
 Text Extractor → **Angerthas**, Shortcut Guide → **Pengolodh**, and
-App Launcher → **Ost-in-Edhil**, Bulk Rename → **Dírhaval**, and Image Resizer → **Hírilorn**. Names in the comparison matrix below identify
+App Launcher → **Elemmakil**, Bulk Rename → **Dírhaval**, and Image Resizer → **Hírilorn**. Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
 

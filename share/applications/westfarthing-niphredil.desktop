@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Niphredil — Color Picker
+Name[da]=Niphredil — Farvevælger
+Name[ar]=Niphredil — منتقي الألوان
+GenericName=Westfarthing Color Picker
+Comment=Color Picker from the Westfarthing toolbox
+Exec=hyprpicker -a
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;color;colour;picker;

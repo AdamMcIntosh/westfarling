@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Westfarthing tray
+Comment=Start the Westfarthing toolbox in the system tray
+Exec=westfarthing --tray
+TryExec=westfarthing
+Icon=westfarthing
+Terminal=false
+NoDisplay=true

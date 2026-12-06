@@ -39,3 +39,8 @@ install(TARGETS westfarthing RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/westfarthing.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/westfarthing)
+
+# Individual tools are discoverable; the suite entry is retained but hidden.
+install(DIRECTORY share/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications FILES_MATCHING PATTERN "*.desktop")
+# Ship an opt-in login template without changing a user's configuration at install time.
+install(FILES share/autostart/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/autostart)
