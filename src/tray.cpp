@@ -62,11 +62,11 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
-    m_rename->setText(tr("Dírhaval — Bulk Rename"));
-    m_resize->setText(tr("Hírilorn — Image Resizer"));
-    m_templates->setText(tr("Enerdhil — File Templates"));
-    m_inspector->setText(tr("Mablung — File Inspector"));
-    m_awakeHeading->setText(tr("Dúnhere"));
+    m_rename->setText(tr("Otter — Bulk Rename"));
+    m_resize->setText(tr("Pufferfish — Image Resizer"));
+    m_templates->setText(tr("Beaver — File Templates"));
+    m_inspector->setText(tr("Falcon — File Inspector"));
+    m_awakeHeading->setText(tr("Owl"));
     m_clearError->setText(tr("Dismiss error"));
     const auto &entries = m_utilities.entries();
     for (int i = 0; i < entries.size(); ++i) {
@@ -81,7 +81,7 @@ void Tray::refresh() {
     }
     const bool running = m_backend.active() || m_backend.busy();
     const QString status = m_backend.busy() ? tr("Starting…")
-        : m_backend.active() ? tr("Keeping watch") : tr("Dúnhere is off");
+        : m_backend.active() ? tr("Keeping watch") : tr("Owl is off");
     m_status->setText(status);
     const QString end = m_backend.endsAt().isValid()
         ? tr("Ends at %1").arg(QLocale().toString(m_backend.endsAt().time(), QLocale::ShortFormat))
@@ -92,16 +92,16 @@ void Tray::refresh() {
     m_error->setVisible(!m_backend.error().isEmpty());
     const QStringList labels{tr("30 minutes"), tr("1 hour"), tr("2 hours"), tr("Indefinitely")};
     for (int i = 0; i < m_durations.size(); ++i) {
-        m_durations[i]->setText(tr("Start Dúnhere") + QStringLiteral(" — ") + labels[i]);
+        m_durations[i]->setText(tr("Start Owl") + QStringLiteral(" — ") + labels[i]);
         m_durations[i]->setEnabled(!running);
     }
-    m_stop->setText(tr("Stop Dúnhere"));
+    m_stop->setText(tr("Stop Owl"));
     m_stop->setEnabled(running);
     m_quit->setText(tr("Quit"));
     m_icon.setToolTip(QStringLiteral("Westfarthing — ") + status
                       + (m_backend.active() ? QStringLiteral("\n") + end : QString())
                       + (m_backend.error().isEmpty() ? QString() : QStringLiteral("\n") + m_backend.error()));
     if (!m_backend.error().isEmpty() && m_backend.error() != m_lastError)
-        m_icon.showMessage(tr("Dúnhere"), m_backend.error(), QSystemTrayIcon::Warning);
+        m_icon.showMessage(tr("Owl"), m_backend.error(), QSystemTrayIcon::Warning);
     m_lastError = m_backend.error();
 }

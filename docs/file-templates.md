@@ -1,6 +1,6 @@
-# Enerdhil — File Templates
+# Beaver — File Templates
 
-Launch **Enerdhil — File Templates** from app search or the Westfarthing tray.
+Launch **Beaver — File Templates** from app search or the Westfarthing tray.
 Select a template, enter the complete output name (including `.txt` or `.md` for
 files), and select an existing local destination folder. **Preview** shows the
 output paths and text. Select a path to inspect its contents, then **Create…**

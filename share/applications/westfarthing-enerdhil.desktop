@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Enerdhil — File Templates
-Name[da]=Enerdhil — Filskabeloner
-Name[ar]=Enerdhil — قوالب الملفات
+Name=Beaver — File Templates
+Name[da]=Beaver — Filskabeloner
+Name[ar]=Beaver — قوالب الملفات
 GenericName=Westfarthing File Templates
 Comment=Create files and folders from reusable templates
 Exec=westfarthing --templates

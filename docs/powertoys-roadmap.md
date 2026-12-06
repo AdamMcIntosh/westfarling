@@ -9,10 +9,12 @@ dashboard automatically.
 
 ## Naming
 
-Westfarthing uses canonical Tolkien names, following the [naming policy](naming.md).
-Current mappings: Awake → **Dúnhere**, Color Picker → **Niphredil**,
-Text Extractor → **Angerthas**, Shortcut Guide → **Pengolodh**, and
-App Launcher → **Elemmakil**, Bulk Rename → **Dírhaval**, and Image Resizer → **Hírilorn**. Names in the comparison matrix below identify
+Westfarthing tools use approved animal names, following the [naming policy](naming.md).
+Current mappings: Awake → **Owl**, Color Picker → **Chameleon**,
+Text Extractor → **Raven**, Shortcut Guide → **Meerkat**,
+App Launcher → **Firefly**, Bulk Rename → **Otter**, Image Resizer → **Pufferfish**,
+File Templates → **Beaver**, and File Inspector → **Falcon**.
+Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
 
@@ -47,18 +49,18 @@ only part of the desired behavior. None of those words means shipped.
 | 8 | Environment Variables | Build profile editing, validation, and a launch-with-profile action. Explain which future processes receive changes; avoid promising to change the environment of running applications. | 3 |
 | 9 | FancyZones | Hybrid: use Hyprland for placement; build named zone layouts, visual editing, monitor/scaling-aware placement, and restore behavior. Tiling alone does not meet this target. | 4 |
 | 10 | File Explorer add-ons | Hybrid: audit Folio/Omaview and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
-| 11 | File Locksmith | Mablung inspects open handles, working directories, executables, and memory mappings through procfs. It reports process owners, incomplete information, scan time, limits, and cancellation. Read-only; advisory lock analysis and termination are outside this slice. | 2 |
+| 11 | File Locksmith | Falcon inspects open handles, working directories, executables, and memory mappings through procfs. It reports process owners, incomplete information, scan time, limits, and cancellation. Read-only; advisory lock analysis and termination are outside this slice. | 2 |
 | 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
 | 13 | Hosts File Editor | Build a validated `/etc/hosts` editor with a reviewable diff, backup, external-change detection, and a narrowly scoped privileged save. | 3 |
-| 14 | Image Resizer | Hírilorn implements batch fit/center-crop resizing, PNG/JPEG output, EXIF orientation, thumbnails, progress, cancellation, and atomic new-file publication. Inputs: static PNG/JPEG/BMP. Other codecs, animation, metadata guarantees, and file-manager integration remain outside this slice. | 2 |
+| 14 | Image Resizer | Pufferfish implements batch fit/center-crop resizing, PNG/JPEG output, EXIF orientation, thumbnails, progress, cancellation, and atomic new-file publication. Inputs: static PNG/JPEG/BMP. Other codecs, animation, metadata guarantees, and file-manager integration remain outside this slice. | 2 |
 | 15 | Keyboard Manager | Hybrid: use Hyprland/XKB capabilities for shortcuts and layout options; investigate an input-remapping provider for cases they cannot express. Build conflict detection, preview, and rollback. | 4 |
 | 16 | Light Switch | Hybrid: apply existing Omarchy themes; build scheduling, selected light/dark theme pairs, manual override, and suspend/resume handling. A manual theme picker is not scheduling. | 3 |
 | 17 | Mouse utilities | Hybrid: audit compositor features and build the missing overlays/input behaviors. Track all seven subfeatures below. | 4, 5 |
 | 18 | Mouse Without Borders | Integrate a maintained input-sharing provider after verifying its Wayland and mixed-OS support. Build setup/status UI around pairing, disconnect, and reconnect; select the provider after testing. | 5 |
-| 19 | New+ | Enerdhil implements built-in and custom JSON templates, file/folder creation, name/date placeholders, content preview, confirmation, cancellation, and atomic no-overwrite publication. Binary templates, arbitrary variables, editing UI, and file-manager context menus remain outside this slice. | 2 |
+| 19 | New+ | Beaver implements built-in and custom JSON templates, file/folder creation, name/date placeholders, content preview, confirmation, cancellation, and atomic no-overwrite publication. Binary templates, arbitrary variables, editing UI, and file-manager context menus remain outside this slice. | 2 |
 | 20 | Peek | Hybrid: investigate a Folio selection hook and Omaview capabilities; add a transient preview with keyboard navigation and no changes to default file associations. Launching a full viewer alone is only partial coverage. | 2 |
 | 21 | Power Display | Hybrid: reuse existing DDC brightness support; add supported monitor controls, profiles, and hotplug handling. Capabilities must be discovered per monitor, not assumed. | 3 |
-| 22 | PowerRename | Dírhaval implements literal/regex matching, preview, collision detection, staged swaps/chains, cancellation, and one recoverable undo batch. Local regular files only; directories, symlinks, hard links, redo, and file-manager context menus remain outside this first slice. | 2 |
+| 22 | PowerRename | Otter implements literal/regex matching, preview, collision detection, staged swaps/chains, cancellation, and one recoverable undo batch. Local regular files only; directories, symlinks, hard links, redo, and file-manager context menus remain outside this first slice. | 2 |
 | 23 | PowerToys Run | Integrate the desktop app launcher and share the command registry with Command Palette. Track additional search/calculation providers separately; do not create two competing launchers. | 1, 4 |
 | 24 | Quick Accent | Hybrid: investigate Compose/input-method support; build an accent chooser where that does not cover the interaction. Define insertion behavior for native Wayland applications before claiming support. | 4 |
 | 25 | Registry Preview | Build a `.reg` file parser, tree preview, validation, and export. Linux has no Windows Registry; importing into Wine or a Windows system is a separate optional integration, never implied by preview. | 3 |
@@ -209,17 +211,17 @@ The first Batch 1 slice is implemented: four provider actions, executable
 availability checks, asynchronous launches, persistent errors, duplicate-launch
 protection, and headless integration listing. Settings, richer session capability
 checks, broader category grouping, and bindings for move/resize/zoom remain.
-Dírhaval now implements the first bulk-rename slice of Batch 2, including a tray
+Otter now implements the first bulk-rename slice of Batch 2, including a tray
 entry, portal selection, preview/confirmation window, headless JSON preview,
 no-overwrite moves, and persistent undo/recovery. Tests cover collisions, external
 edits, swaps, interrupted staging, journal failures, and real-window interaction.
-Hírilorn now implements the first Image Resizer slice: image/folder portal
+Pufferfish now implements the first Image Resizer slice: image/folder portal
 selection, fit and crop previews, PNG/JPEG export to new files, orientation,
 progress, and cancellation. It has headless JSON preview and isolated tests for
 geometry, orientation, collisions, source changes, partial export, and UI
-confirmation. Enerdhil now implements the first file-template slice (New+):
+confirmation. Beaver now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
-and atomic no-overwrite creation. Mablung implements the first read-only
+and atomic no-overwrite creation. Falcon implements the first read-only
 file-to-process inspection slice, including visible procfs references, incomplete
 results, refresh, and headless JSON snapshots. Next: clipboard transformations
 and color history.

@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1080; height: 820
     minimumWidth: 860; minimumHeight: 740
     visible: true
-    title: qsTr("Hírilorn — Image Resizer")
+    title: qsTr("Pufferfish — Image Resizer")
     color: theme.background
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
@@ -36,7 +36,7 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 24; spacing: 10
-            Label { text: qsTr("Hírilorn — Image Resizer"); font.pixelSize: 24; font.bold: true }
+            Label { text: qsTr("Pufferfish — Image Resizer"); font.pixelSize: 24; font.bold: true }
             Label { text: qsTr("Resize copies of your images. Original files are never replaced."); Layout.fillWidth: true; wrapMode: Text.Wrap }
             RowLayout {
                 Button { text: qsTr("Select images…"); enabled: !resizer.busy; onClicked: imagePicker.openImages(); Material.roundedScale: theme.radius }

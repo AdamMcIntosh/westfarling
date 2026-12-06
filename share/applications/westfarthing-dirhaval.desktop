@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Dírhaval — Bulk Rename
-Name[da]=Dírhaval — Masseomdøbning
-Name[ar]=Dírhaval — إعادة تسمية جماعية
+Name=Otter — Bulk Rename
+Name[da]=Otter — Masseomdøbning
+Name[ar]=Otter — إعادة تسمية جماعية
 GenericName=Westfarthing Bulk Rename
 Comment=Bulk Rename from the Westfarthing toolbox
 Exec=westfarthing --rename %F

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Hírilorn — Image Resizer
-Name[da]=Hírilorn — Billedskalering
-Name[ar]=Hírilorn — تغيير حجم الصور
+Name=Pufferfish — Image Resizer
+Name[da]=Pufferfish — Billedskalering
+Name[ar]=Pufferfish — تغيير حجم الصور
 GenericName=Westfarthing Image Resizer
 Comment=Image Resizer from the Westfarthing toolbox
 Exec=westfarthing --resize %F

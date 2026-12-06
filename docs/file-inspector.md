@@ -1,7 +1,7 @@
-# Mablung — File Inspector
+# Falcon — File Inspector
 
-Search **Mablung**, **File Inspector**, or **File Locksmith** in the app launcher,
-or choose Mablung from Westfarthing's tray. Select one local file or folder, or
+Search **Falcon**, **File Inspector**, or **File Locksmith** in the app launcher,
+or choose Falcon from Westfarthing's tray. Select one local file or folder, or
 drop a path onto the window. Inspection starts automatically. Select a process
 to see its references. **F5 / Refresh** replaces the snapshot; **Ctrl+O** selects
 a file, **F1** opens help, and **Escape** cancels a scan or closes the idle window.

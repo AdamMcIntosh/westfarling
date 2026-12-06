@@ -651,7 +651,7 @@ private slots:
         for (auto *action : tray.menu().actions()) {
             if (action->data().isValid() && action->data().toInt() == 1800)
                 start = action;
-            if (action->text() == "Stop Dúnhere") stop = action;
+            if (action->text() == "Stop Owl") stop = action;
         }
         QVERIFY(start);
         QVERIFY(stop);
@@ -1287,7 +1287,7 @@ private slots:
         QCOMPARE(status->property("text").toString(), QString("Keeping watch"));
         QTest::keyClick(window, Qt::Key_Space);
         QVERIFY(!backend.active());
-        QCOMPARE(status->property("text").toString(), QString("Dúnhere is off"));
+        QCOMPARE(status->property("text").toString(), QString("Owl is off"));
 
         // The caption reads on the accent: black on the fallback yellow.
         auto *button = item(window->contentItem(), "awakeButton");

@@ -11,17 +11,17 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
-| **Dúnhere** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
-| **Niphredil** | Picks a screen color and copies it | hyprpicker |
-| **Angerthas** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
-| **Pengolodh** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
-| **Elemmakil** | Opens the application drawer | Omarchy shell |
-| **Dírhaval** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
-| **Mablung** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |
-| **Enerdhil** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
-| **Hírilorn** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
+| **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
+| **Chameleon** | Picks a screen color and copies it | hyprpicker |
+| **Raven** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
+| **Meerkat** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
+| **Firefly** | Opens the application drawer | Omarchy shell |
+| **Otter** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
+| **Falcon** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |
+| **Beaver** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
+| **Pufferfish** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
-Tool names come from Tolkien's works. Functional descriptions appear alongside
+Tools use animal names; Westfarthing remains the suite name. Functional descriptions appear alongside
 names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
@@ -44,7 +44,7 @@ sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg q
 
 Desktop integrations additionally need the existing Omarchy commands and their
 providers. `westfarthing list --json` reports missing executables. OCR language
-data must be installed separately: Angerthas follows `OMARCHY_OCR_LANGS`, defaulting
+data must be installed separately: Raven follows `OMARCHY_OCR_LANGS`, defaulting
 to `eng`. Executable availability does not prove the desktop session or OCR
 language data is ready.
 
@@ -61,12 +61,12 @@ cmake --install build --prefix ~/.local
 ```
 
 Search the app launcher for **Westfarthing**, a tool name, or its function (for
-example, **Hírilorn** or **Image Resizer**). Each listed tool opens directly.
+example, **Pufferfish** or **Image Resizer**). Each listed tool opens directly.
 The app drawer is available from the tray only,
 so it cannot reopen itself from its own results. The suite
 itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
 After an update, choose **Quit** in the old tray instance before relaunching it.
-Quitting ends any active Dúnhere session.
+Quitting ends any active Owl session.
 
 The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
@@ -85,7 +85,7 @@ its bootstrap dependencies directly. Use the source installation above meanwhile
 ### Omarchy desktop integration
 
 The current build installs a standalone application in `~/.local/bin`, with its
-individual tool launchers and icon under `~/.local/share`. **Elemmakil** opens
+individual tool launchers and icon under `~/.local/share`. **Firefly** opens
 Omarchy's full app drawer, including all installed, visible Omarchy applications
 and Westfarthing tools. It does not filter the drawer to Westfarthing. Its own launcher
 entry is hidden to avoid reopening the drawer and triggering an application loading indicator.
@@ -118,7 +118,7 @@ plugin would require its own implementation and installation instructions.
 
 ## File templates
 
-**Enerdhil — File Templates** is available from app search and the tray. Choose a
+**Beaver — File Templates** is available from app search and the tray. Choose a
 template, output name, and destination; preview the paths and contents, then
 confirm creation. Existing files are never replaced. Includes four starter
 templates and a custom JSON catalog with name/date placeholders. See the
@@ -126,12 +126,12 @@ templates and a custom JSON catalog with name/date placeholders. See the
 
 ## Using the toolbox
 
-Open the tray menu and select a tool. Dúnhere's **Start** actions select a duration;
-**Stop Dúnhere** releases its inhibitor. Opening or closing another tool leaves
-Dúnhere running. **Quit** releases the inhibitor and closes provider processes
+Open the tray menu and select a tool. Owl's **Start** actions select a duration;
+**Stop Owl** releases its inhibitor. Opening or closing another tool leaves
+Owl running. **Quit** releases the inhibitor and closes provider processes
 started by this instance.
 
-Dúnhere pauses automatic locking and the screensaver through
+Owl pauses automatic locking and the screensaver through
 `org.freedesktop.ScreenSaver`. Manual lock and suspend still work. It leaves
 power settings, Omarchy's stay-awake toggle, and other applications' inhibitors
 alone. Timed sessions expire automatically. A service restart ends the session
@@ -140,19 +140,19 @@ Login startup is optional (see above). There is no separate display-off mode.
 
 Missing dependencies appear beside disabled actions. Provider failures produce a
 notification and stay in the tray menu until dismissed. Escape cancels the screen
-pickers; Niphredil's cancellation exit code is handled explicitly. Providers cannot
+pickers; Chameleon's cancellation exit code is handled explicitly. Providers cannot
 be launched twice while their command is running.
 
-Without a system tray, Westfarthing opens the Dúnhere window. You can also request
+Without a system tray, Westfarthing opens the Owl window. You can also request
 it explicitly with `westfarthing --window`. Keep that window open for its session;
-closing it releases its inhibitor. Dírhaval is also available from that window; the four provider integrations are available in tray mode.
+closing it releases its inhibitor. Otter is also available from that window; the four provider integrations are available in tray mode.
 
 | Window shortcut | Action |
 | --- | --- |
-| Space | Start or stop Dúnhere |
+| Space | Start or stop Owl |
 | ? | Show shortcuts |
 | Escape | Close shortcuts |
-| Q | Quit and release Dúnhere |
+| Q | Quit and release Owl |
 
 To inspect the four external integrations without a display:
 
@@ -163,17 +163,17 @@ westfarthing list --json
 
 The JSON contains stable IDs, display names, provider commands, arguments, missing
 executables, availability, and running state. Running state describes that
-invocation, not an already-running tray instance. Dúnhere is controlled through
+invocation, not an already-running tray instance. Owl is controlled through
 its tray menu. Existing CLI IDs and `org.westfarthing.Awake` remain stable for
 compatibility.
 
-## Dírhaval — Bulk Rename
+## Otter — Bulk Rename
 
 Available in the current source build; the published 0.1.0 release predates this tool.
 
-![Dírhaval rename preview](docs/rename.png)
+![Otter rename preview](docs/rename.png)
 
-Open **Dírhaval — Bulk Rename** from the tray, or run:
+Open **Otter — Bulk Rename** from the tray, or run:
 
 ```sh
 westfarthing --rename
@@ -196,7 +196,7 @@ moves, so a partially completed batch may need **Undo / Recover…**.
 
 One batch is retained for undo across restarts in
 `$XDG_DATA_HOME/westfarthing/rename/journal.json` (normally
-`~/.local/share/westfarthing/rename/journal.json`). Reopening Dírhaval shows the
+`~/.local/share/westfarthing/rename/journal.json`). Reopening Otter shows the
 saved paths. **Undo / Recover…** restores original names, including after an
 interruption. If a file was changed, moved, or replaced externally, recovery
 stops and retains its record; keep the record and any `.westfarthing-*` staging
@@ -225,16 +225,16 @@ available. File-manager context-menu integration and redo are not implemented.
 | Ctrl+W | Close the rename window |
 | F1 or Ctrl+? | Show help |
 
-Closing this tool leaves the tray's Dúnhere session running. If a rename is busy,
+Closing this tool leaves the tray's Owl session running. If a rename is busy,
 closing requests cancellation; close again after it stops.
 
-## Hírilorn — Image Resizer
+## Pufferfish — Image Resizer
 
 Available in the current source build; it is not included in the published 0.1.0 release.
 
-![Hírilorn resize preview](docs/resize.png)
+![Pufferfish resize preview](docs/resize.png)
 
-Open **Hírilorn — Image Resizer** from the tray or the fallback window, or run:
+Open **Pufferfish — Image Resizer** from the tray or the fallback window, or run:
 
 ```sh
 westfarthing --resize
@@ -276,7 +276,7 @@ westfarthing resize-preview --fill --format jpeg --quality 85 --width 800 --heig
 ```
 
 The CLI previews only and does not create files. Image export is confirmed in
-the window. Closing Hírilorn leaves the tray's Dúnhere session running. Closing
+the window. Closing Pufferfish leaves the tray's Owl session running. Closing
 while busy requests cancellation; close again once it stops.
 
 | Shortcut | Action |
@@ -329,8 +329,8 @@ Keep administrator access limited to trusted repository owners.
 | `src/rename.{h,cpp}`, `src/Rename.qml` | Rename planning, journal/recovery, and preview window |
 | `src/imageresizer.{h,cpp}`, `src/Resize.qml` | Image transforms, batch export, and preview window |
 | `src/filepicker.h`, `src/portalfilepicker.*` | Abstract picker and desktop portal implementation |
-| `src/backend.{h,cpp}` | Dúnhere's idle inhibitor and timer |
-| `src/Main.qml` | Dúnhere's fallback window |
+| `src/backend.{h,cpp}` | Owl's idle inhibitor and timer |
+| `src/Main.qml` | Owl's fallback window |
 | `src/theme.*`, `src/translator.*` | Live theme and language handling |
 | `src/i18n/*.json` | Translation catalogs |
 | `tests/westfarthing_tests.cpp` | Backend, provider, catalog, CLI, and UI tests |

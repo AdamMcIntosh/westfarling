@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Niphredil — Color Picker
-Name[da]=Niphredil — Farvevælger
-Name[ar]=Niphredil — منتقي الألوان
+Name=Chameleon — Color Picker
+Name[da]=Chameleon — Farvevælger
+Name[ar]=Chameleon — منتقي الألوان
 GenericName=Westfarthing Color Picker
 Comment=Color Picker from the Westfarthing toolbox
 Exec=hyprpicker -a

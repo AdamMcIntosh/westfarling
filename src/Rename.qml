@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1040; height: 760
     minimumWidth: 840; minimumHeight: 680
     visible: true
-    title: qsTr("Dírhaval — Bulk Rename")
+    title: qsTr("Otter — Bulk Rename")
     color: theme.background
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
@@ -37,7 +37,7 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 24; spacing: 10
-            Label { text: qsTr("Dírhaval — Bulk Rename"); font.pixelSize: 24; font.bold: true }
+            Label { text: qsTr("Otter — Bulk Rename"); font.pixelSize: 24; font.bold: true }
             Label { text: qsTr("Rename regular files in their existing folders. Review every new name before applying."); Layout.fillWidth: true; wrapMode: Text.Wrap }
             RowLayout {
                 Button { text: qsTr("Select files…"); enabled: !renamer.busy; onClicked: filePicker.openFiles(); Material.roundedScale: theme.radius }

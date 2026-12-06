@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1060; height: 760
     minimumWidth: 760; minimumHeight: 620
     visible: true
-    title: qsTr("Mablung — File Inspector")
+    title: qsTr("Falcon — File Inspector")
     color: theme.background
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
@@ -40,7 +40,7 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 24; spacing: 12
-            Label { text: qsTr("Mablung — File Inspector"); font.pixelSize: 24; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { text: qsTr("Falcon — File Inspector"); font.pixelSize: 24; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("See which processes are using a file or folder. Inspection never stops a process."); Layout.fillWidth: true; wrapMode: Text.Wrap }
             RowLayout {
                 spacing: 12

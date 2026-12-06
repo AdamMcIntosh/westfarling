@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1040; height: 780
     minimumWidth: 760; minimumHeight: 640
     visible: true
-    title: qsTr("Enerdhil — File Templates")
+    title: qsTr("Beaver — File Templates")
     color: theme.background
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
@@ -33,7 +33,7 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
         ColumnLayout {
             anchors.fill: parent; anchors.margins: 24; spacing: 10
-            Label { text: qsTr("Enerdhil — File Templates"); font.pixelSize: 24; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
+            Label { text: qsTr("Beaver — File Templates"); font.pixelSize: 24; font.bold: true; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Label { text: qsTr("Create a new file or folder from a reusable template."); Layout.fillWidth: true; wrapMode: Text.Wrap }
             RowLayout {
                 spacing: 12

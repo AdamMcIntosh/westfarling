@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Mablung — File Inspector
-Name[da]=Mablung — Filinspektør
-Name[ar]=Mablung — فاحص الملفات
+Name=Falcon — File Inspector
+Name[da]=Falcon — Filinspektør
+Name[ar]=Falcon — فاحص الملفات
 GenericName=Westfarthing File Inspector
 Comment=Find processes using a file or folder
 Exec=westfarthing --inspect %f
