@@ -28,7 +28,7 @@ names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The ten tools above are implemented; roadmap
+integrations and native tools. The eleven tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements
@@ -45,17 +45,20 @@ sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg q
 ```
 
 Desktop integrations additionally need the existing Omarchy commands and their
-providers. `westfarthing list --json` reports missing executables. OCR language
+providers. `westfarthing list --json` reports missing executables for the four
+original provider integrations; it is not a complete dependency report for every
+workspace. Lynx additionally needs Sushi and Strata (see the
+[Strata integration guide](docs/strata-integration.md)). OCR language
 data must be installed separately: Raven follows `OMARCHY_OCR_LANGS`, defaulting
 to `eng`. Executable availability does not prove the desktop session or OCR
 language data is ready.
 
 ## Build and install
 
-Clone the repository, then build and install:
+For the current development utilities, clone `dev`, then build and install:
 
 ```sh
-git clone https://github.com/AdamMcIntosh/westfarling.git
+git clone --branch dev https://github.com/AdamMcIntosh/westfarling.git
 cd westfarling
 bin/build
 bin/test
@@ -132,8 +135,8 @@ templates and a custom JSON catalog with name/date placeholders. See the
 
 Open the tray menu and select a tool. Owl's **Start** actions select a duration;
 **Stop Owl** releases its inhibitor. Opening or closing another tool leaves
-Owl running. **Quit** releases the inhibitor and closes provider processes
-started by this instance.
+Owl running. **Quit** releases the inhibitor and closes provider processes owned by this
+instance. Detached Strata windows and the shared Sushi service remain independent.
 
 Owl pauses automatic locking and the screensaver through
 `org.freedesktop.ScreenSaver`. Manual lock and suspend still work. It leaves

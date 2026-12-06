@@ -2,7 +2,8 @@
 
 Lynx previews up to 200 readable local files through Sushi. Strata is its browsing
 provider. Neither tool changes your default file manager, file associations, or
-file-selection portal. Folio is not used by Lynx.
+file-selection portal. Folio is not used by Lynx. The suite-wide scope and
+remaining work are tracked in the [Strata integration guide](strata-integration.md).
 
 Search the app launcher for **Lynx**, enter a file path, or drop files into its
 window. You can also run:

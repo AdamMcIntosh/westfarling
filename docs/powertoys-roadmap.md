@@ -135,18 +135,21 @@ this machine. Provider presence is not a functional test. Packaged files under
 
 ### Batch 1: a suite that stays in the toolbar
 
-- [ ] Introduce a stable utility/action registry: identity, display text, provider,
-  availability, missing requirements, settings, and supported actions.
-- [ ] Keep one tray icon; group actions into Awake, Clipboard & Text, Files,
-  Windows, Input, and Displays. Add an on-demand settings window later.
+- [x] Provide stable IDs, labels, executable checks, and headless `list --json`
+  for the four original provider integrations.
+- [ ] Extend the registry to all native tools, settings, supported actions, and
+  desktop-session capability checks. Executable presence alone is not readiness.
+- [x] Keep one tray icon and independent tool windows.
+- [ ] Group the tray into Clipboard & Text, Files, Windows, Input, and Displays;
+  add an on-demand settings window.
 - [x] Add provider execution through asynchronous processes/D-Bus with structured
   arguments, duplicate-launch protection, and visible failure reporting.
-- [ ] Add verified launch actions for color picking, OCR, shortcut lookup, and the
-  existing launcher. Document existing move/resize and zoom controls.
-- [x] Detect unavailable providers and explain why. Planned tools must not look
-  like working actions.
+- [x] Implement launch actions for color picking, OCR, shortcut lookup, and the
+  existing launcher. Chameleon now also has a native color workspace.
+- [ ] Expose and document the configured move/resize and zoom controls.
+- [x] Explain unavailable providers for exposed integrations. Lynx reports its
+  provider errors in its window; the original integrations report them in the tray.
 - [x] Keep Awake's session lifetime independent of every other tool's windows.
-- [ ] Add headless `list --json` and capability/status inspection for automation.
 
 Exit criteria: each exposed action runs against a supported provider, cancellation
 is handled, unavailable providers are explained, and opening/closing other tools
@@ -223,6 +226,6 @@ confirmation. Beaver now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
 and atomic no-overwrite creation. Falcon implements the first read-only
 file-to-process inspection slice, including visible procfs references, incomplete
-results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Chameleon now includes color history, alternate representations, and named palettes. Lynx now integrates Sushi previews and Strata browsing/selection actions. Next: audit file-manager preview/thumbnail coverage by format before choosing the remaining add-ons.
+results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Chameleon now includes color history, alternate representations, and named palettes. Lynx now integrates Sushi previews and Strata browsing/selection actions. Next: complete the [Strata integration checklist](strata-integration.md), beginning with selection actions for Otter, Pufferfish, and Falcon, then audit preview/thumbnail coverage by format before choosing the remaining add-ons.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.
