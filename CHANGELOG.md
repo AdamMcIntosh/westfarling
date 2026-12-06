@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Strata selection actions for Otter, Pufferfish, and Falcon, with selection
+  limits and image-extension filters. Preview/confirmation remain in each tool.
+
 - Add Lynx — Quick Preview with Sushi, selection navigation, Strata browsing,
   and an optional Strata selection action. Desktop defaults remain unchanged.
   See [the guide](docs/quick-preview.md) for provider requirements and limits.

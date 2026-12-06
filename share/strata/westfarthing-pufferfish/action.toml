@@ -1,0 +1,21 @@
+schema_version = 1
+id = "westfarthing-pufferfish"
+name = "Pufferfish — Image Resizer"
+description = "Resize image copies after preview and confirmation."
+icon = "image"
+enabled = true
+menu = "submenu"
+
+[when]
+kinds = ["file"]
+min_items = 1
+max_items = 500
+extensions = ["png", "jpg", "jpeg", "bmp"]
+
+[run]
+runtime = "command"
+program = "westfarthing"
+args = ["--resize", "{paths}"]
+mode = "whole-selection"
+working_directory = "parent"
+confirm = false

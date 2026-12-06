@@ -89,6 +89,14 @@ The recipe lives in `omacom/omarchy-pkgs`, rather than this repository, and trac
 future GitHub releases automatically. Until it lands, CI continues installing
 its bootstrap dependencies directly. Use the source installation above meanwhile.
 
+### Strata selection actions
+
+Source builds on `dev` ship optional Strata menu actions for **Lynx**, **Otter**,
+**Pufferfish**, and **Falcon**. They pass the selected files to each tool; rename
+and resize still require preview and confirmation. See the
+[setup and removal guide](docs/strata-integration.md). Desktop defaults and
+file-selection dialogs remain unchanged.
+
 ### Omarchy desktop integration
 
 The current build installs a standalone application in `~/.local/bin`, with its

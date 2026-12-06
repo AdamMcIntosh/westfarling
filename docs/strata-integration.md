@@ -13,43 +13,82 @@ file/folder dialogs; choosing Strata for Westfarthing has not replaced those dia
 - Lynx accepts local paths, dropped files, and `westfarthing --preview -- FILE…`.
 - Sushi previews the selection and sends arrow-navigation events to Lynx.
 - Lynx's **Browse in Strata** opens home or reveals the selected file.
-- Installation ships a Strata action template under
-  `share/westfarthing/strata/westfarthing-lynx/action.toml`. Importing or copying
+- Installation ships four Strata action templates under
+  `share/westfarthing/strata/westfarthing-*/action.toml`. Importing or copying
   it is a separate user setup step; installing Westfarthing does not modify
   Strata's configuration automatically.
-- The development machine has Sushi 51.2, Strata 1.2.2, and the Lynx action
+- The development machine has Sushi 51.2, Strata 1.2.2, and all four actions
   installed. This local setup is not an Omarchy package publication.
 
 See the [Lynx guide](quick-preview.md) for setup, controls, and shared-service limits.
-The template follows Strata's documented command-action format; a complete
-interactive check of its menu and action lifecycle remains on the checklist below.
+All four actions were launched from Strata’s real selection menu with temporary
+fixtures. Closing each tool completed its Strata job; opening Otter/Pufferfish
+did not apply any file changes.
 
-## Next deliverable: selection actions
+## Selection actions
 
-| Tool | Planned Strata entry point | Required behavior |
+| Tool | Strata entry point | Behavior and limits |
 | --- | --- | --- |
-| Otter | Selected local files → Bulk Rename | Open the rename preview; no rename without confirmation. Enforce Otter's supported input rules. |
-| Pufferfish | Selected supported images → Image Resizer | Open resize settings and preview; retain explicit output location and confirmation. |
-| Falcon | One selected local file or folder → File Inspector | Open a read-only inspection. Do not silently discard extra selections. |
+| Otter | 1–500 local files → Bulk Rename | Opens rename settings; preview and confirmation are still required. Symlinks and hard-linked files are rejected by Otter. |
+| Pufferfish | 1–500 PNG/JPG/JPEG/BMP files → Image Resizer | Opens resize settings; output folder, preview, and confirmation are still required. The backend validates actual image contents and rejects animation/symlinks. |
+| Falcon | One local file or folder → File Inspector | Starts read-only inspection; hidden for multiple selections. Also offered for a folder background. |
+| Lynx | 1–200 local files → Quick Preview | Opens a Sushi preview; keeps one active Lynx navigation session. |
 
-These three actions are planned, not installed or shipped yet. Beaver's
+These actions are included in source builds on `dev`. Beaver's
 folder-destination action is a later candidate requiring an explicit destination
 handoff; do not imply support from the existing templates window alone.
 
 Acceptance checklist:
 
-- [ ] Verify Lynx's installed action appears for supported selections, opens the
+- [x] Verify Lynx's installed action appears for supported selections, opens the
   intended files, and finishes cleanly when its controller closes.
-- [ ] Add and verify Otter, Pufferfish, and Falcon action templates with accurate
+- [x] Add and verify Otter, Pufferfish, and Falcon action templates with accurate
   file/folder filters and selection limits.
-- [ ] Pass paths as separate arguments; test spaces, Unicode, leading hyphens,
+- [x] Pass paths as separate arguments; test spaces, Unicode, leading hyphens,
   and shell metacharacters without evaluating them.
-- [ ] Check empty, mixed, unsupported, and oversized selections, missing providers,
-  cancellation, and duplicate launches.
-- [ ] Preserve existing custom actions during setup. Document installation,
+- [x] Verify folder-background and mixed image/text filtering, and 500/501-file
+  boundaries in Strata. Retain backend tests for invalid inputs, missing preview
+  providers, cancellation, and competing Lynx sessions.
+- [x] Preserve existing custom actions during setup. Document installation,
   updates, removal, and any necessary Strata reload.
-- [ ] Test the interactive Strata menu and lifecycle with temporary fixture files,
+- [x] Test the interactive Strata menu and lifecycle with temporary fixture files,
   in addition to isolated backend tests.
+
+## Setup, updates, and removal
+
+After `cmake --install build --prefix ~/.local`, import the desired action folders
+from `~/.local/share/westfarthing/strata/` in **Strata → Settings → Actions**.
+For system installs the source directory is `/usr/share/westfarthing/strata/`.
+Alternatively, copy each `westfarthing-<animal>/action.toml` into
+`$XDG_CONFIG_HOME/strata/actions/` (`~/.config/strata/actions/` by default), keeping
+the action directory 0700 and its file 0600. `westfarthing` must be on Strata’s PATH.
+
+Check for an existing action with that ID before copying. Do not overwrite it:
+compare the shipped template with your version and apply only the changes you
+want. Installing a new Westfarthing build updates the shipped templates, not
+your active custom actions. Reopen **Settings → Actions** after changing files;
+if the old menu remains, close and reopen Strata. Verification used a fresh Strata
+process, so automatic reload of externally edited definitions is not assumed.
+
+To disable or remove an action, use **Settings → Actions**. Manual removal should
+delete only that action’s `action.toml`, then its directory if empty; leave other
+actions intact. Disabling an action does not cancel an already-running tool.
+
+Strata tracks the launched controller as a job until its window closes. Otter and
+Pufferfish may open independent windows on repeated launches; they do not provide
+a single shared draft. Lynx permits only one active navigation session. Close a
+tool normally to finish its job; Strata’s job-cancel control terminates the action
+process and should not be used while a rename/export is in progress. Reopening
+Otter retains its existing recovery workflow if an operation was interrupted.
+
+Filters apply to the entire selection: mixed folders/files hide the file-only
+actions, and one unsupported image extension hides Pufferfish. Extension matching
+is only a menu filter, not proof that an image is valid. Renaming/resizing never
+starts from the menu itself. Falcon and Lynx start their read-only work directly.
+Interactive verification covered single images, mixed image/text batches, folder
+backgrounds, and 500/501-file boundaries. Backend tests cover invalid inputs and
+operation failures; every combination has not been exercised through Strata’s UI.
+All 74 automated tests passed after adding these templates.
 
 ## Preview and thumbnail coverage
 

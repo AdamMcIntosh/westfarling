@@ -46,7 +46,9 @@ and the file owner-writable only (0600); preserve any existing custom action.
 Select local files, then choose **Actions → Lynx — Quick Preview**. Strata passes
 individual absolute paths as arguments, without shell expansion. The action
 stays running while its Lynx controller is open; close Lynx after previewing to
-finish the action. Strata's own Space preview remains its built-in preview.
+finish the action. Strata's own Space preview remains its built-in preview. Otter, Pufferfish, and
+Falcon also have selection actions; see the [integration guide](strata-integration.md)
+for filters, updates, and removal.
 
 ## Boundaries and troubleshooting
 
