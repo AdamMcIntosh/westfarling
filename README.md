@@ -63,8 +63,16 @@ ends any active Dúnhere session.
 The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
 
-The project is not yet packaged. CI installs its bootstrap dependencies directly;
-there is currently no package recipe in this repository.
+[Westfarthing 0.1.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.1.0)
+is released. The Omarchy package recipe is submitted in
+[omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
+maintainer review and publication. It has built and passed its offscreen tests
+in Omarchy's isolated x86_64 package builder; aarch64 validation is pending.
+It is not yet available through Omarchy's package repositories.
+
+The recipe lives in `omacom/omarchy-pkgs`, rather than this repository, and tracks
+future GitHub releases automatically. Until it lands, CI continues installing
+its bootstrap dependencies directly. Use the source installation above meanwhile.
 
 ### Omarchy desktop integration
 
@@ -78,8 +86,11 @@ the bar with `omarchy bar put <plugin-id> --section right`. Westfarthing does no
 ship that component yet. Publishing this repository does not install a plugin
 or submit it to an Omarchy catalog.
 
-For distribution as an Omarchy application, the next packaging steps are a tagged
-release and a package recipe submitted to `omacom/omarchy-pkgs`. A native bar
+The submitted application package installs the executable under `/usr/bin` and
+the launcher and icon under `/usr/share`. Once it is published and installed,
+remove the earlier local installation with `xargs -d '\n' rm -- < build/install_manifest.txt`
+if that manifest still lists only your `~/.local` installation. This prevents the
+local binary and launcher from shadowing the packaged version. A native bar
 plugin would require its own implementation and installation instructions.
 
 ## Using the toolbox
