@@ -46,9 +46,11 @@ language data is ready.
 
 ## Build and install
 
-From a checkout of this repository:
+Clone the repository, then build and install:
 
 ```sh
+git clone https://github.com/AdamMcIntosh/westfarling.git
+cd westfarling
 bin/build
 bin/test
 cmake --install build --prefix ~/.local
@@ -58,8 +60,27 @@ Open **Westfarthing** from the app launcher, or run `westfarthing`. After instal
 an update, choose **Quit** in the old tray instance before relaunching it. Quitting
 ends any active Dúnhere session.
 
+The repository is named `westfarling`; the application and executable remain
+**Westfarthing** and `westfarthing`.
+
 The project is not yet packaged. CI installs its bootstrap dependencies directly;
 there is currently no package recipe in this repository.
+
+### Omarchy desktop integration
+
+The current build installs a standalone application in `~/.local/bin`, with its
+launcher and icon under `~/.local/share`. When running, it registers a tray icon
+that Omarchy's existing tray widget displays automatically.
+
+A native Omarchy shell plugin is a separate QML component with a manifest and
+translations, installed under `~/.config/omarchy/plugins/<plugin-id>/` and added to
+the bar with `omarchy bar put <plugin-id> --section right`. Westfarthing does not
+ship that component yet. Publishing this repository does not install a plugin
+or submit it to an Omarchy catalog.
+
+For distribution as an Omarchy application, the next packaging steps are a tagged
+release and a package recipe submitted to `omacom/omarchy-pkgs`. A native bar
+plugin would require its own implementation and installation instructions.
 
 ## Using the toolbox
 
@@ -114,8 +135,8 @@ behavior are clear.
 ### Development workflow
 
 1. Fork the repository on its hosting service and clone your fork, or work in a
-   local checkout if contributing patches directly. No repository URL is hardcoded
-   here because this checkout has no configured remote.
+   local checkout if contributing patches directly. The upstream repository is
+   [AdamMcIntosh/westfarling](https://github.com/AdamMcIntosh/westfarling).
 2. Create a focused branch:
 
    ```sh
@@ -129,8 +150,7 @@ behavior are clear.
    in dark and light themes, Danish, and Arabic.
 6. Commit your changes and open a pull request against the upstream default
    branch. Describe the problem, resulting behavior, how you tested it, and any
-   limitations. Include screenshots for visible changes. If there is no hosted
-   upstream yet, provide the commit or a patch to the maintainer.
+   limitations. Include screenshots for visible changes. If you cannot submit a pull request, provide a patch to the maintainer.
 
 ### Where to work
 
