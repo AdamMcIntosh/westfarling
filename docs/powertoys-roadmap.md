@@ -13,7 +13,7 @@ Westfarthing tools use approved animal names, following the [naming policy](nami
 Current mappings: Awake → **Owl**, Color Picker → **Chameleon**,
 Text Extractor → **Raven**, Shortcut Guide → **Meerkat**,
 App Launcher → **Firefly**, Bulk Rename → **Otter**, Image Resizer → **Pufferfish**,
-File Templates → **Beaver**, and File Inspector → **Falcon**.
+File Templates → **Beaver**, File Inspector → **Falcon**, and Advanced Paste → **Raccoon**.
 Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
@@ -39,7 +39,7 @@ only part of the desired behavior. None of those words means shipped.
 
 | # | PowerToys utility | Westfarthing approach and remaining work | Batch |
 | --- | --- | --- | --- |
-| 1 | Advanced Paste | Hybrid: use the desktop clipboard and build a transformation preview with plain text, JSON, Markdown, and other supported conversions. Keep clipboard history separate from conversion. Optional AI requires an explicit provider and per-action choice. | 2 |
+| 1 | Advanced Paste | Raccoon provides on-demand clipboard reads, editable input, local plain-text/JSON/HTML/Markdown conversions, preview, and explicit text copying. History, XML/CSV inference, media/AI actions, and automatic target-app paste remain outside this slice. | 2 |
 | 2 | Always On Top | Hybrid: expose Omarchy's float-and-pin behavior with an accurate label. Build window selection and state restoration; investigate same-workspace topmost behavior separately. | 1, 4 |
 | 3 | Awake | Existing timed/indefinite inhibitor and tray menu. Expand settings only when needed; retain ownership-scoped release. | Shipped |
 | 4 | Color Picker | Hybrid: integrate `hyprpicker -a`; build color history, alternate representations, and a palette editor. | 1, 2 |
@@ -223,7 +223,6 @@ confirmation. Beaver now implements the first file-template slice (New+):
 built-in and custom JSON templates, name/date substitution, preview, confirmation,
 and atomic no-overwrite creation. Falcon implements the first read-only
 file-to-process inspection slice, including visible procfs references, incomplete
-results, refresh, and headless JSON snapshots. Next: clipboard transformations
-and color history.
+results, refresh, and headless JSON snapshots. Raccoon implements the initial clipboard transformation slice with bounded asynchronous conversion, explicit reads/copies, draft protection, and a headless stdin command. Next: color history.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.

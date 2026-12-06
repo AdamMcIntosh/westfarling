@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add Raccoon — Clipboard Tools: local text, JSON, HTML, and Markdown conversions,
+  source/result preview, on-demand clipboard access, explicit copying, and a
+  headless stdin command. See [the guide](docs/clipboard-tools.md) for limits.
+
 ## 0.2.0 — 2026-12-06
 
 - Add **Otter — Bulk Rename**: literal/regex preview, collision checks, staged

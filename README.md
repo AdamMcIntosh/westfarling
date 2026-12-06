@@ -19,6 +19,7 @@ and language support.
 | **Otter** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
 | **Falcon** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |
 | **Beaver** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
+| **Raccoon** | Previews local clipboard text conversions and copies results | Native; [clipboard guide](docs/clipboard-tools.md) |
 | **Pufferfish** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
 
 Tools use animal names; Westfarthing remains the suite name. Functional descriptions appear alongside
@@ -26,7 +27,7 @@ names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The nine tools above are implemented; roadmap
+integrations and native tools. The ten tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements
@@ -72,7 +73,8 @@ The repository is named `westfarling`; the application and executable remain
 **Westfarthing** and `westfarthing`.
 
 [Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.2.0)
-is released. The Omarchy package recipe is submitted in
+is released. Raccoon is available in source builds and is not part of v0.2.0.
+The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
 maintainer review and publication. It has built and passed its offscreen tests
 in Omarchy's isolated x86_64 package builder; aarch64 validation is pending.

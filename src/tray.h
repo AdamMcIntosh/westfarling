@@ -19,13 +19,14 @@ signals:
     void resizeRequested();
     void templatesRequested();
     void inspectRequested();
+    void clipboardRequested();
 private:
     void refresh();
     Backend &m_backend;
     Utilities m_utilities;
     QMenu m_menu;
     QSystemTrayIcon m_icon;
-    QAction *m_rename, *m_resize, *m_templates, *m_inspector;
+    QAction *m_rename, *m_resize, *m_templates, *m_inspector, *m_clipboard;
     QAction *m_status, *m_end, *m_error, *m_stop, *m_quit;
     QList<QAction *> m_durations;
     QString m_lastError;
