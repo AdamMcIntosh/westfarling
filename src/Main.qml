@@ -11,6 +11,7 @@ ApplicationWindow {
     minimumHeight: 620
     visible: true
     title: "Westfarthing"
+    onClosing: backend.stop()
     color: theme.background
 
     Material.theme: theme.light ? Material.Light : Material.Dark
@@ -50,6 +51,7 @@ ApplicationWindow {
                 Label { text: qsTr("Small tools. More control."); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.65 }
                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: theme.colors.selection }
                 Label { text: qsTr("Dúnhere"); color: theme.accent; font.pixelSize: 18; padding: 12 }
+                Button { id: renameButton; text: qsTr("Dírhaval — Bulk Rename"); Layout.fillWidth: true; Material.roundedScale: theme.radius; onClicked: renameAction.trigger(); contentItem: Label { text: renameButton.text; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter } }
                 Item { Layout.fillHeight: true }
                 Label { text: qsTr("Keyboard shortcuts: ?"); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.65 }
             }

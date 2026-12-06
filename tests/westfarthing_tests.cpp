@@ -18,6 +18,10 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "rename.h"
+#include "portalfilepicker.h"
+#include <unistd.h>
+#include <QLockFile>
 #include "theme.h"
 #include "translator.h"
 #include "tray.h"
@@ -580,6 +584,195 @@ private slots:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
 
+
+    void renamePreviewAndCollisionChecks() {
+        QTemporaryDir dir;
+        const QString a = dir.filePath("old-one.txt"), b = dir.filePath("OLD-two.txt");
+        QVERIFY(write(a, "one")); QVERIFY(write(b, "two"));
+        QString error;
+        const auto plan = Rename::plan({QUrl::fromLocalFile(a), QUrl::fromLocalFile(b)}, "old", "new", false, false, false, error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(plan[0].toObject()["to"].toString(), dir.filePath("new-one.txt"));
+        QCOMPARE(plan[1].toObject()["to"].toString(), dir.filePath("new-two.txt"));
+        QVERIFY(QFile::exists(a));
+        auto collision = Rename::plan({QUrl::fromLocalFile(a), QUrl::fromLocalFile(b)}, ".*", "same", true, true, true, error);
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!collision.last().toObject()["issue"].toString().isEmpty());
+        error.clear();
+        Rename::plan({QUrl::fromLocalFile(a)}, "[", "", true, true, false, error);
+        QVERIFY(error.startsWith("Invalid regular expression"));
+        error.clear();
+        const auto invalid = Rename::plan({QUrl::fromLocalFile(a)}, "old", "../new", false, true, false, error);
+        QVERIFY(!error.isEmpty());
+        QCOMPARE(invalid[0].toObject()["issue"].toString(), QString("Invalid filename"));
+        QVERIFY(QFile::link(a, dir.filePath("link.txt")));
+        error.clear();
+        Rename::plan({QUrl::fromLocalFile(dir.filePath("link.txt"))}, "link", "new", false, true, true, error);
+        QVERIFY(!error.isEmpty());
+        QVERIFY(::link(QFile::encodeName(a).constData(), QFile::encodeName(dir.filePath("hard.txt")).constData()) == 0);
+        error.clear();
+        Rename::plan({QUrl::fromLocalFile(a)}, "old", "new", false, true, true, error);
+        QVERIFY(!error.isEmpty());
+    }
+
+    void renameSwapsAndUndoSurvivesRestart() {
+        QTemporaryDir dir;
+        const QString a = dir.filePath("ab.txt"), b = dir.filePath("ba.txt"), journal = dir.filePath("state/journal.json");
+        QVERIFY(write(a, "first")); QVERIFY(write(b, "second"));
+        QString error;
+        const auto plan = Rename::plan({QUrl::fromLocalFile(a), QUrl::fromLocalFile(b)}, "^(.)(.)$", "\\2\\1", true, true, false, error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        std::atomic_bool cancel{false};
+        QCOMPARE(Rename::execute(plan, journal, false, cancel), QString());
+        QFile file(a); QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), QByteArray("second")); file.close();
+        Rename restarted(journal);
+        QVERIFY(restarted.hasJournal()); QVERIFY(restarted.completed());
+        QCOMPARE(restarted.rows().size(), 2);
+        restarted.recover(); QTRY_VERIFY(!restarted.busy());
+        QCOMPARE(restarted.message(), QString("Original names restored."));
+        QVERIFY(!restarted.hasJournal());
+        QVERIFY(file.open(QIODevice::ReadOnly)); QCOMPARE(file.readAll(), QByteArray("first"));
+    }
+
+    void renameRevalidatesAndNeverOverwrites() {
+        QTemporaryDir dir;
+        const QString a = dir.filePath("old.txt"), b = dir.filePath("new.txt"), journal = dir.filePath("state/journal.json");
+        QVERIFY(write(a, "original"));
+        QString error;
+        auto plan = Rename::plan({QUrl::fromLocalFile(a)}, "old", "new", false, true, false, error);
+        QVERIFY(error.isEmpty());
+        QVERIFY(write(b, "unrelated"));
+        std::atomic_bool cancel{false};
+        QVERIFY(!Rename::execute(plan, journal, false, cancel).isEmpty());
+        QVERIFY(!QFile::exists(journal)); QVERIFY(QFile::exists(a));
+        QVERIFY(QFile::remove(b));
+        QVERIFY(write(a, "external edit"));
+        QVERIFY(!Rename::execute(plan, journal, false, cancel).isEmpty());
+        QVERIFY(!QFile::exists(journal));
+        error.clear();
+        plan = Rename::plan({QUrl::fromLocalFile(a)}, "old", "new", false, true, false, error);
+        QCOMPARE(Rename::execute(plan, journal, false, cancel), QString());
+        QVERIFY(write(a, "new occupant"));
+        QVERIFY(!Rename::execute({}, journal, true, cancel).isEmpty());
+        QVERIFY(QFile::exists(b)); QVERIFY(QFile::exists(journal));
+        QVERIFY(QFile::remove(a));
+        QVERIFY(write(b, "edited after rename"));
+        QVERIFY(!Rename::execute({}, journal, true, cancel).isEmpty());
+        QVERIFY(QFile::exists(b)); QVERIFY(QFile::exists(journal));
+    }
+
+    void renameRecoversInterruptedStagingAndCancellation() {
+        QTemporaryDir dir;
+        const QString a = dir.filePath("old-a.txt"), b = dir.filePath("old-b.txt"), journal = dir.filePath("state/journal.json");
+        QVERIFY(write(a, "a")); QVERIFY(write(b, "b"));
+        QString error;
+        const auto plan = Rename::plan({QUrl::fromLocalFile(a), QUrl::fromLocalFile(b)}, "old", "new", false, true, false, error);
+        std::atomic_bool cancel{true};
+        QVERIFY(Rename::execute(plan, journal, false, cancel).startsWith("Stopped."));
+        auto saved = readCatalog(journal);
+        const auto entries = saved["entries"].toArray();
+        // Emulate process death after the first staging move, before completion.
+        QVERIFY(QFile::rename(a, entries[0].toObject()["temp"].toString()));
+        cancel = false;
+        QCOMPARE(Rename::execute({}, journal, true, cancel), QString());
+        QVERIFY(QFile::exists(a)); QVERIFY(QFile::exists(b)); QVERIFY(!QFile::exists(journal));
+        // Also recover a death after one destination has already been committed.
+        cancel = true;
+        QVERIFY(!Rename::execute(plan, journal, false, cancel).isEmpty());
+        saved = readCatalog(journal);
+        const auto next = saved["entries"].toArray();
+        QVERIFY(QFile::rename(a, next[0].toObject()["to"].toString()));
+        QVERIFY(QFile::rename(b, next[1].toObject()["temp"].toString()));
+        cancel = false;
+        QCOMPARE(Rename::execute({}, journal, true, cancel), QString());
+        QVERIFY(QFile::exists(a)); QVERIFY(QFile::exists(b));
+    }
+
+    void renameRequiresWritableJournalAndExclusiveLock() {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("old.txt"); QVERIFY(write(path, "original"));
+        QString error;
+        const auto plan = Rename::plan({QUrl::fromLocalFile(path)}, "old", "new", false, true, false, error);
+        std::atomic_bool cancel{false};
+        const QString blocked = dir.filePath("not-a-folder"); QVERIFY(write(blocked, "blocked"));
+        QVERIFY(!Rename::execute(plan, blocked + "/journal.json", false, cancel).isEmpty());
+        QVERIFY(QFile::exists(path));
+        const QString journal = dir.filePath("journal.json");
+        {
+            QLockFile lock(journal + ".lock"); QVERIFY(lock.tryLock());
+            QVERIFY(!Rename::execute(plan, journal, false, cancel).isEmpty());
+            QVERIFY(!QFile::exists(journal)); QVERIFY(QFile::exists(path));
+        }
+        QVERIFY(write(journal, "broken JSON"));
+        QVERIFY(!Rename::execute({}, journal, true, cancel).isEmpty());
+        QVERIFY(QFile::exists(path)); QVERIFY(QFile::exists(journal));
+    }
+
+    void filePickerReportsUnavailablePortalAndCanRetry() {
+        // A deliberately nonexistent service cannot auto-activate a real portal.
+        PortalFilePicker picker(nullptr, "org.westfarthing.TestMissingPortal");
+        QSignalSpy errors(&picker, &FilePicker::failed);
+        picker.openFiles(); QTRY_COMPARE(errors.count(), 1);
+        picker.openFiles(); QTRY_COMPARE(errors.count(), 2);
+    }
+
+    void renameWindowPreviewsAndRequiresConfirmation() {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("holiday-01.jpg");
+        QVERIFY(write(path, "image placeholder"));
+        Translator translator(dir.filePath("language"));
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path()); Rename renamer(dir.filePath("state/journal.json")); PortalFilePicker picker;
+        QQmlApplicationEngine engine;
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) { for (const auto &e : errors) warnings << e.toString(); });
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("renamer", &renamer);
+        engine.rootContext()->setContextProperty("filePicker", &picker);
+        engine.rootContext()->setContextProperty("initialRenameFiles", QVariant::fromValue(QList<QUrl>{QUrl::fromLocalFile(path)}));
+        engine.load(QUrl("qrc:/Rename.qml"));
+        QVERIFY2(!engine.rootObjects().isEmpty(), qPrintable(warnings.join('\n')));
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(QTest::qWaitForWindowExposed(window)); window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
+        auto *find = item(window->contentItem(), "renameFind");
+        QVERIFY(find); find->forceActiveFocus(); for (char key : QByteArray("holiday")) QTest::keyClick(window, key);
+        auto *replacement = item(window->contentItem(), "renameReplacement");
+        QVERIFY(replacement); replacement->forceActiveFocus(); for (char key : QByteArray("shire")) QTest::keyClick(window, key);
+        QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
+        QTRY_VERIFY(renamer.canApply());
+        QCOMPARE(renamer.rows()[0].toMap()["to"].toString(), dir.filePath("shire-01.jpg"));
+        QVERIFY(QFile::exists(path));
+        if (const auto shot = qEnvironmentVariable("WESTFARTHING_TEST_SCREENSHOT"); !shot.isEmpty()) {
+            QTest::qWait(100); QVERIFY(window->grabWindow().save(shot));
+        }
+        auto *apply = item(window->contentItem(), "renameApply"); QVERIFY(apply);
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, apply->mapToScene(QPointF(apply->width()/2, apply->height()/2)).toPoint());
+        auto *confirm = window->findChild<QObject *>("renameConfirm"); QVERIFY(confirm);
+        QTRY_VERIFY(confirm->property("opened").toBool());
+        QTest::keyClick(window, Qt::Key_Escape);
+        QTRY_VERIFY(!confirm->property("visible").toBool()); QVERIFY(QFile::exists(path));
+        QMetaObject::invokeMethod(confirm, "open"); QTRY_VERIFY(confirm->property("opened").toBool());
+        QMetaObject::invokeMethod(confirm, "accept");
+        QTRY_VERIFY(!renamer.busy()); QVERIFY(QFile::exists(dir.filePath("shire-01.jpg")));
+        QTRY_VERIFY(!confirm->property("visible").toBool());
+        QTest::keyClick(window, Qt::Key_F1);
+        QTRY_VERIFY(window->findChild<QObject *>("renameHelp")->property("opened").toBool());
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+        QCoreApplication::removeTranslator(&translator);
+    }
+
+    void renamePreviewCliNeedsNoDisplay() {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("old.txt"); QVERIFY(write(path, "untouched"));
+        QProcess process;
+        auto env = QProcessEnvironment::systemEnvironment(); env.remove("DISPLAY"); env.remove("WAYLAND_DISPLAY"); env.remove("QT_QPA_PLATFORM");
+        process.setProcessEnvironment(env);
+        process.start(QCoreApplication::applicationDirPath() + "/westfarthing", {"rename-preview", "--find", "old", "--replace", "new", "--", path});
+        QVERIFY(process.waitForFinished()); QCOMPARE(process.exitCode(), 0);
+        QVERIFY(QJsonDocument::fromJson(process.readAllStandardOutput()).object()["valid"].toBool());
+        QVERIFY(QFile::exists(path)); QVERIFY(!QFile::exists(dir.filePath("new.txt")));
+    }
+
     void windowLoadsAndAnswersTheKeyboard() {
         // A temp language and theme, so the test never depends on the desktop's.
         QTemporaryDir dir;
@@ -627,6 +820,12 @@ private slots:
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
 
+        // A second tool window may keep the process alive; closing the awake
+        // fallback must still release its own inhibitor.
+        backend.start(0);
+        QTRY_VERIFY(backend.active());
+        window->close();
+        QTRY_VERIFY(!backend.active());
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);
     }

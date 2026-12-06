@@ -12,7 +12,7 @@ dashboard automatically.
 Westfarthing uses canonical Tolkien names, following the [naming policy](naming.md).
 Current mappings: Awake → **Dúnhere**, Color Picker → **Niphredil**,
 Text Extractor → **Angerthas**, Shortcut Guide → **Pengolodh**, and
-App Launcher → **Ost-in-Edhil**. Names in the comparison matrix below identify
+App Launcher → **Ost-in-Edhil**, and Bulk Rename → **Dírhaval**. Names in the comparison matrix below identify
 Microsoft's reference utilities, not names for future Westfarthing products.
 Every future tool receives its own checked name before it is exposed in the UI.
 
@@ -58,7 +58,7 @@ only part of the desired behavior. None of those words means shipped.
 | 19 | New+ | Build a template catalog that creates files/folders with collision checks and variable substitution. Templates are data by default, not executable scripts. | 2 |
 | 20 | Peek | Hybrid: investigate a Folio selection hook and Omaview capabilities; add a transient preview with keyboard navigation and no changes to default file associations. Launching a full viewer alone is only partial coverage. | 2 |
 | 21 | Power Display | Hybrid: reuse existing DDC brightness support; add supported monitor controls, profiles, and hotplug handling. Capabilities must be discovered per monitor, not assumed. | 3 |
-| 22 | PowerRename | Build bulk rename with literal/regex matching, preview, collision detection, multi-step rename planning, and a recoverable undo journal. | 2 |
+| 22 | PowerRename | Dírhaval implements literal/regex matching, preview, collision detection, staged swaps/chains, cancellation, and one recoverable undo batch. Local regular files only; directories, symlinks, hard links, redo, and file-manager context menus remain outside this first slice. | 2 |
 | 23 | PowerToys Run | Integrate the desktop app launcher and share the command registry with Command Palette. Track additional search/calculation providers separately; do not create two competing launchers. | 1, 4 |
 | 24 | Quick Accent | Hybrid: investigate Compose/input-method support; build an accent chooser where that does not cover the interaction. Define insertion behavior for native Wayland applications before claiming support. | 4 |
 | 25 | Registry Preview | Build a `.reg` file parser, tree preview, validation, and export. Linux has no Windows Registry; importing into Wine or a Windows system is a separate optional integration, never implied by preview. | 3 |
@@ -209,6 +209,11 @@ The first Batch 1 slice is implemented: four provider actions, executable
 availability checks, asynchronous launches, persistent errors, duplicate-launch
 protection, and headless integration listing. Settings, richer session capability
 checks, broader category grouping, and bindings for move/resize/zoom remain.
-Next build the PowerRename and Image Resizer slice of Batch 2.
+Dírhaval now implements the first bulk-rename slice of Batch 2, including a tray
+entry, portal selection, preview/confirmation window, headless JSON preview,
+no-overwrite moves, and persistent undo/recovery. Tests cover collisions, external
+edits, swaps, interrupted staging, journal failures, and real-window interaction.
+Next build the Image Resizer slice of Batch 2; keep output files separate from
+originals and choose its checked Tolkien name before shipping.
 All 31 groups remain in scope; this sequence keeps the first additions useful
 while the compositor-dependent features receive the investigation they need.
