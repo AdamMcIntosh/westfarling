@@ -297,25 +297,23 @@ welcome. Start with the [roadmap](docs/powertoys-roadmap.md). For a substantial 
 tool, discuss its scope in an issue first so the provider choice and expected
 behavior are clear.
 
-Maintainer development is consolidated on `dev`, with **Build and test** running
-on every push. Outside contributions still go through a pull request to `dev`
-for owner review. Changes reach the protected release branch, `master`, through
-a pull request with a passing **Build and test** check. `@AdamMcIntosh` owns all paths and reviews contributions. Administrators
-may bypass review requirements when merging a PR (for example, their own work),
-but cannot bypass the separate PR, CI, deletion, or force-push protections.
-Keep administrator access limited to trusted repository owners.
+All current development goes directly to `dev`: commit and push there without
+opening pull requests or creating feature branches. **Build and test** runs on
+every push. Contributors without write access can send patches to
+`@AdamMcIntosh` for review and application to `dev`. The protected release branch
+`master` and its existing protections remain unchanged; releases are separate
+from this development workflow.
 
 ### Development workflow
 
-1. Fork the repository on its hosting service and clone your fork, or work in a
-   local checkout if contributing patches directly. The upstream repository is
+1. Clone the repository, or update your existing checkout. The upstream is
    [AdamMcIntosh/westfarling](https://github.com/AdamMcIntosh/westfarling).
-2. Base your contribution on `dev` and create a focused branch in your fork
-   (the maintainer works directly on `dev`):
+2. Work on `dev`:
 
    ```sh
-   git fetch origin dev
-   git switch -c feature/describe-your-change origin/dev
+   git fetch origin
+   git switch dev
+   git pull --ff-only origin dev
    ```
 
 3. Install the build dependencies above and run `bin/test` before changing code.
@@ -323,8 +321,10 @@ Keep administrator access limited to trusted repository owners.
    meaningful tests for new behavior or regressions.
 5. Run the checks below. If you changed the UI, inspect the affected menu/window
    in dark and light themes, Danish, and Arabic.
-6. Commit your changes and open a pull request against upstream `dev`. Describe the problem, resulting behavior, how you tested it, and any
-   limitations. Include screenshots for visible changes. If you cannot submit a pull request, provide a patch to the maintainer.
+6. Commit and push directly to `dev`. Describe the behavior and validation in
+   your commit message; include screenshots in the documentation for visible
+   changes. If you lack write access, provide a patch to the maintainer instead.
+   Do not open a PR for `dev` during this development phase.
 
 ### Where to work
 
