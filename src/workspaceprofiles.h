@@ -29,6 +29,7 @@ public:
   struct Reply {
     bool ok;
     QByteArray output;
+    QByteArray diagnostics = {};
   };
   using Runner =
       std::function<Reply(const QString &, const QStringList &,

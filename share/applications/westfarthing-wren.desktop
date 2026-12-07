@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Wren — Keyboard Manager
+Name[da]=Wren — Tastaturstyring
+Name[ar]=Wren — مدير لوحة المفاتيح
+Comment=Test and save desktop keyboard profiles
+Comment[da]=Afprøv og gem tastaturprofiler til skrivebordet
+Comment[ar]=اختبار وحفظ ملفات تعريف لوحة مفاتيح سطح المكتب
+Exec=westfarthing --keyboard
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Wren;Keyboard;Layout;Remap;XKB;
+StartupNotify=false

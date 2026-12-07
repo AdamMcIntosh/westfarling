@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_keyboard = m_menu.addAction(QString(), this, &Tray::keyboardRequested);
+    m_keyboard->setObjectName("keyboard-manager");
     m_pinning = m_menu.addAction(QString(), this, &Tray::pinningRequested);
     m_pinning->setObjectName("window-pinning");
     m_switcher = m_menu.addAction(QString(), this, &Tray::switcherRequested);
@@ -86,6 +88,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_keyboard->setText(tr("Wren — Keyboard Manager"));
     m_pinning->setText(tr("Porcupine — Window Pinning"));
     m_switcher->setText(tr("Swift — Window Switcher"));
     m_layouts->setText(tr("Hermit Crab — Window Layouts"));

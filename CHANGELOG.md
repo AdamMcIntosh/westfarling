@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Wren XKB keyboard profiles with Caps Lock presets, compiler validation,
+  temporary tests, timed revert, persistent saves and guarded recovery.
 - Add Porcupine window pinning with explicit cross-workspace behavior, review,
   verified pin/unpin and guarded previous-state restore.
 - Add Swift same-application window switching with a keyboard-driven picker,

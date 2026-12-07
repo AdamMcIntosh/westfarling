@@ -222,7 +222,7 @@ WorkspaceProfiles::run(const QString &program, const QStringList &args,
   err += p.readAllStandardError();
   const bool ok = p.exitStatus() == QProcess::NormalExit && p.exitCode() == 0 &&
                   out.size() + err.size() <= 1024 * 1024;
-  return {ok, ok ? out : (out + err).left(1024 * 1024)};
+  return {ok, ok ? out : (out + err).left(1024 * 1024), err.left(1024 * 1024)};
 }
 QVariantMap
 WorkspaceProfiles::inspect(const Paths &paths, const Runner &runner,
