@@ -147,10 +147,14 @@ still loading. It does not activate an awake timer or open the app drawer.
 Remove `~/.config/autostart/westfarthing.desktop` to disable login startup.
 For a system installation, the template is under `/usr/share/westfarthing/autostart/`.
 
-A native Omarchy shell plugin is a separate QML component with a manifest and
+Firefly installs and enables the small `westfarthing.firefly` service plugin to
+open the drawer without a lingering “Launching” indicator. Its files are managed
+by Westfarthing setup under `~/.config/omarchy/plugins/westfarthing.firefly/`.
+
+A native Omarchy bar widget is a separate QML component with a manifest and
 translations, installed under `~/.config/omarchy/plugins/<plugin-id>/` and added to
 the bar with `omarchy bar put <plugin-id> --section right`. Westfarthing does not
-ship that component yet. Publishing this repository does not install a plugin
+ship a bar widget yet. Publishing this repository does not install a plugin
 or submit it to an Omarchy catalog.
 
 The submitted application package installs the executable under `/usr/bin` and

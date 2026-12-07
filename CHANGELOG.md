@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix Firefly dock clicks leaving a “Launching” indicator over the app drawer
+  by handling the drawer action through a small Omarchy service plugin.
+
 - Pin Firefly to the Omarchy dock on local installation or first GUI launch,
   preserving existing dock settings and respecting later manual removal.
 

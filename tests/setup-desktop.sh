@@ -30,3 +30,16 @@ bash "$helper"
 # A subsequent run must not re-pin an entry the user removed.
 bash "$helper"
 [[ $(wc -l < "$LOG") == 2 ]]
+
+# Installed layout: register the service once, update files without re-pinning.
+mkdir -p "$workspace/installed/plugins/westfarthing.firefly"
+cp "$helper" "$workspace/installed/setup-desktop"
+printf 'test manifest' > "$workspace/installed/plugins/westfarthing.firefly/manifest.json"
+printf 'test service' > "$workspace/installed/plugins/westfarthing.firefly/Firefly.qml"
+cp "$workspace/bin/omarchy" "$workspace/bin/omarchy-shell"
+export XDG_CONFIG_HOME="$workspace/config"
+bash "$workspace/installed/setup-desktop"
+[[ $(tail -1 "$LOG") == 'plugin enable westfarthing.firefly' ]]
+[[ $(wc -l < "$LOG") == 4 ]]
+bash "$workspace/installed/setup-desktop"
+[[ $(wc -l < "$LOG") == 4 ]]

@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "westfarthing.firefly",
+  "name": "Firefly",
+  "version": "1.0.0",
+  "author": "Westfarthing",
+  "description": "Open the app drawer without waiting for an application window",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Firefly.qml" }
+}

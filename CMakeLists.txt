@@ -58,6 +58,7 @@ set_tests_properties(desktopsettings_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFO
 
 # System packages must not write root's desktop. GUI startup handles each user;
 # a direct ~/.local installation can set up the installing user's dock now.
+install(DIRECTORY share/plugins/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/plugins)
 install(PROGRAMS bin/setup-desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing)
 install(CODE [[
   if("$ENV{DESTDIR}" STREQUAL "" AND CMAKE_INSTALL_PREFIX STREQUAL "$ENV{HOME}/.local")

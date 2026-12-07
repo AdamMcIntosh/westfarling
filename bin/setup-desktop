@@ -3,6 +3,24 @@
 set -euo pipefail
 (( EUID != 0 )) || exit 0
 command -v omarchy >/dev/null || exit 0
+# Keep the service current on upgrades, even when the user has unpinned Firefly.
+source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/plugins/westfarthing.firefly"
+if [[ -d "$source_dir" ]]; then
+  plugin_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/westfarthing.firefly"
+  mkdir -p "$plugin_dir"
+  changed=0
+  for file in manifest.json Firefly.qml; do
+    if ! cmp -s "$source_dir/$file" "$plugin_dir/$file"; then
+      changed=1
+      install -m644 "$source_dir/$file" "$plugin_dir/$file"
+    fi
+  done
+  if (( changed )) || [[ ! -e "$plugin_dir/.enabled-by-setup" ]]; then
+    omarchy-shell shell rescanPlugins
+    omarchy plugin enable westfarthing.firefly
+    touch "$plugin_dir/.enabled-by-setup"
+  fi
+fi
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/westfarthing"
 mkdir -p "$state_dir"
 exec 9>"$state_dir/desktop-setup.lock"

@@ -5,9 +5,10 @@ Name[da]=Firefly — Appstarter
 Name[ar]=Firefly — مشغّل التطبيقات
 GenericName=Westfarthing App Launcher
 Comment=App Launcher from the Westfarthing toolbox
-Exec=omarchy-shell omarchy.dock apps
+Exec=omarchy-shell westfarthing.firefly open
 Icon=westfarthing
 Terminal=false
+StartupNotify=false
 # The drawer must not offer an action that reopens itself.
 NoDisplay=true
 Categories=Utility;
