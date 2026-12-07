@@ -21,7 +21,9 @@ association for that file type.
 
 ## Providers
 
-Install Arch's `sushi` package and a trusted Strata release with `strata` on PATH.
+Run `bin/setup-dependencies` for the default Office, player, Sushi, and media-codec
+requirements (see [dependencies](dependencies.md)). Install a trusted Strata
+release separately with `strata` on PATH.
 The integration was developed against Sushi 51.2 and Strata 1.2.2. Strata's signed
 upstream binary can be installed in `~/.local/bin` without installing its portal
 or changing directory associations. Do not enable desktop integration when only
@@ -29,9 +31,11 @@ Westfarthing integration is wanted.
 
 Sushi supplies the renderers and its own GTK window. Format support depends on
 its installed viewers/codecs; unsupported formats can show file information or a
-provider error. Local smoke tests displayed PNG, plain text, and PDF; Markdown
-was shown as highlighted source. This is not a guarantee of rendered Markdown,
-Office documents, or every image/media format. Lynx's theme and language follow Omarchy; Sushi and
+provider error. The [format audit](preview-audit.md) records image, document,
+media, corrupt-file, and large-text results. Markdown is highlighted source in
+Sushi but rendered in Strata. Office and media previews need the dependencies
+above; fixture results do not guarantee support for every document or codec.
+Lynx's theme and language follow Omarchy; Sushi and
 Strata control their own appearance and localization.
 
 ## Strata selection action

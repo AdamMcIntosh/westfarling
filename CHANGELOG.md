@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Correct the GitHub repository name to `AdamMcIntosh/westfarthing` and update
+  clone, release, contribution, and package source links.
+
+- Make LibreOffice, mpv, Sushi, and preview codecs part of default runtime setup.
+  The source helper installs only missing packages and preserves Fresh/Still choices.
+- Add a reproducible preview-fixture generator and a dated format audit covering
+  Strata thumbnails/previews and Lynx/Sushi.
+
 - Add Strata selection actions for Otter, Pufferfish, and Falcon, with selection
   limits and image-extension filters. Preview/confirmation remain in each tool.
 

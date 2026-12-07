@@ -46,3 +46,5 @@ install(DIRECTORY share/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/appli
 install(FILES share/autostart/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/autostart)
 # Import this optional action in Strata; installation never changes desktop defaults.
 install(DIRECTORY share/strata/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/strata)
+# Exercise the source bootstrap with fake managers; never install packages in CI.
+add_test(NAME setup_dependencies COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-dependencies.sh ${CMAKE_SOURCE_DIR}/bin/setup-dependencies)

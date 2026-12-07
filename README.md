@@ -44,6 +44,12 @@ The Arch packages used by CI are:
 sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg qt6-wayland ttf-dejavu
 ```
 
+Default runtime setup includes **LibreOffice**, **mpv**, **Sushi**, and the
+GStreamer codecs needed for media previews. Existing packages are reused; either
+LibreOffice Fresh or Still is accepted. See the
+[dependency setup guide](docs/dependencies.md) and the
+[preview format audit](docs/preview-audit.md). This does not change file associations.
+
 Desktop integrations additionally need the existing Omarchy commands and their
 providers. `westfarthing list --json` reports missing executables for the four
 original provider integrations; it is not a complete dependency report for every
@@ -58,8 +64,9 @@ language data is ready.
 For the current development utilities, clone `dev`, then build and install:
 
 ```sh
-git clone --branch dev https://github.com/AdamMcIntosh/westfarling.git
-cd westfarling
+git clone --branch dev https://github.com/AdamMcIntosh/westfarthing.git
+cd westfarthing
+bin/setup-dependencies
 bin/build
 bin/test
 cmake --install build --prefix ~/.local
@@ -73,10 +80,10 @@ itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
 After an update, choose **Quit** in the old tray instance before relaunching it.
 Quitting ends any active Owl session.
 
-The repository is named `westfarling`; the application and executable remain
-**Westfarthing** and `westfarthing`.
+The repository, application, and executable now consistently use **Westfarthing**
+(`westfarthing`).
 
-[Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarling/releases/tag/v0.2.0)
+[Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v0.2.0)
 is released. Lynx, Raccoon, and the expanded Chameleon workspace are available in source builds
 and are not part of v0.2.0.
 The Omarchy package recipe is submitted in
@@ -319,7 +326,7 @@ from this development workflow.
 ### Development workflow
 
 1. Clone the repository, or update your existing checkout. The upstream is
-   [AdamMcIntosh/westfarling](https://github.com/AdamMcIntosh/westfarling).
+   [AdamMcIntosh/westfarthing](https://github.com/AdamMcIntosh/westfarthing).
 2. Work on `dev`:
 
    ```sh

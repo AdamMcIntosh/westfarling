@@ -1,0 +1,41 @@
+#!/bin/bash
+# Source-install bootstrap until the omarchy-pkgs recipe is published.
+# Keep these runtime providers aligned with that recipe's required dependencies.
+set -euo pipefail
+
+case "${1:-}" in
+  --check) check_only=1 ;;
+  '') check_only=0 ;;
+  --help|-h)
+    printf 'Usage: bin/setup-dependencies [--check]\nInstall missing runtime providers through Omarchy. Does not change file associations.\n'
+    exit 0 ;;
+  *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
+esac
+(( $# <= 1 )) || { printf 'Too many arguments.\n' >&2; exit 2; }
+command -v pacman >/dev/null || { printf 'This setup requires Arch/Omarchy and pacman.\n' >&2; exit 1; }
+
+# The virtual dependency accepts either LibreOffice Fresh or Still already installed.
+requirements=(libreoffice mpv sushi gst-plugins-base gst-plugins-good gst-libav)
+packages=(libreoffice-fresh mpv sushi gst-plugins-base gst-plugins-good gst-libav)
+missing=()
+for i in "${!requirements[@]}"; do
+  if pacman -T -- "${requirements[$i]}" >/dev/null; then
+    continue
+  else
+    status=$?
+    # pacman's dependency test returns 127 for unmet dependencies.
+    (( status == 127 )) || exit "$status"
+    missing+=("${packages[$i]}")
+  fi
+done
+if (( ${#missing[@]} == 0 )); then
+  printf 'Westfarthing runtime dependencies are already installed.\n'
+  exit 0
+fi
+printf 'Missing runtime packages: %s\n' "${missing[*]}"
+(( check_only == 0 )) || exit 1
+command -v omarchy >/dev/null || { printf 'Install the listed packages with your Arch package manager.\n' >&2; exit 1; }
+# Omarchy handles privilege elevation and skips packages already installed.
+omarchy pkg add "${missing[@]}"
+pacman -T -- "${requirements[@]}" >/dev/null
+printf 'Westfarthing runtime dependencies are ready.\n'

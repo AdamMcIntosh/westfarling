@@ -92,20 +92,17 @@ All 74 automated tests passed after adding these templates.
 
 ## Preview and thumbnail coverage
 
-Preview rendering and file-manager thumbnails are separate capabilities. Keep an
-explicit record of each provider/version and format before marking coverage done.
+The [2026-12-06 format audit](preview-audit.md) records Strata previews and
+thumbnails separately from Sushi previews across 19 synthetic fixtures. Common
+images, PDF, text, HTML, ODT, and Writer-exported DOCX displayed. Installing
+GStreamer good plugins and libav fixed Sushi's media previews. Markdown renders
+in Strata but remains source in Sushi; a minimal hand-built DOCX failed in Strata
+while the Writer-exported document succeeded.
 
-| Format | Sushi preview evidence | Strata preview / thumbnail evidence |
-| --- | --- | --- |
-| PNG | Temporary fixture displayed | Audit pending |
-| Plain text | Temporary fixture displayed | Audit pending |
-| PDF | One-page temporary fixture displayed | Audit pending |
-| Markdown | Highlighted source displayed; not rendered Markdown | Audit pending |
-| Other images, SVG, Office, audio, video | Not yet verified | Audit pending |
-
-The next audit should test representative fixtures, unsupported/corrupt files,
-and large inputs. Build add-ons only for confirmed gaps using supported extension
-interfaces. Do not replace Strata's own Space preview or use private decoder APIs.
+The audit includes corrupt/unknown inputs and bounded large-text behavior. It
+does not certify all Office formats or media playback. Extend representative
+fixtures before building add-ons; use supported extension interfaces only. Keep
+Strata's own Space preview and avoid private decoder APIs.
 
 ## Contributor validation
 
