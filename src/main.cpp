@@ -1,3 +1,4 @@
+#include "croppreview.h"
 #include "screencapture.h"
 #include "screenruler.h"
 // Westfarthing — small desktop tools, starting with Awake.
@@ -284,7 +285,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--ruler") ? "westfarthing-mantis"
+    app.setDesktopFileName(app.arguments().contains("--crop") ? "westfarthing-hummingbird"
+                            : app.arguments().contains("--ruler") ? "westfarthing-mantis"
                             : app.arguments().contains("--accents") ? "westfarthing-lark"
         : app.arguments().contains("--keyboard") ? "westfarthing-wren"
         : app.arguments().contains("--pinning") ? "westfarthing-porcupine"
@@ -345,6 +347,13 @@ int main(int argc, char *argv[]) {
     WindowSwitcher windowSwitcher;
     WindowPinning windowPinning;
     KeyboardManager keyboardManager;
+    CropPreview cropPreview;
+    ScreenCapture cropCapture;
+    PortalFilePicker cropPicker;
+    QObject::connect(&cropCapture, &ScreenCapture::captured, cropPreview.loader(), &ScreenRuler::load);
+    QObject::connect(&cropCapture, &ScreenCapture::failed, &cropPreview, &CropPreview::reportError);
+    QObject::connect(&cropPicker, &FilePicker::failed, &cropPreview, &CropPreview::reportError);
+    QObject::connect(&cropPicker, &FilePicker::selected, &cropPreview, [&](const QList<QUrl> &urls){if(urls.size()==1)cropPreview.loader()->load(urls.first());});
     ScreenCapture screenCapture;
     ScreenRuler screenRuler;
     PortalFilePicker rulerPicker;
@@ -395,6 +404,11 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("keyboardManager", &keyboardManager);
+    engine.addImageProvider("hummingbird", new RulerImageProvider(cropPreview.fullData()));
+    engine.rootContext()->setContextProperty("cropPreview", &cropPreview);
+    engine.rootContext()->setContextProperty("cropLoader", cropPreview.loader());
+    engine.rootContext()->setContextProperty("cropCapture", &cropCapture);
+    engine.rootContext()->setContextProperty("cropPicker", &cropPicker);
     engine.addImageProvider("ruler", new RulerImageProvider(screenRuler.imageData()));
     engine.rootContext()->setContextProperty("screenCapture", &screenCapture);
     engine.rootContext()->setContextProperty("screenRuler", &screenRuler);
@@ -588,6 +602,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> cropWindow;
+    auto showCrop = [&]() {
+        if (!cropWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/CropPreview.qml"));
+            if (engine.rootObjects().size() > before) cropWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (cropWindow) { cropWindow->show(); cropWindow->raise(); cropWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> rulerWindow;
     auto showRuler = [&]() {
         if (!rulerWindow) {
@@ -662,7 +684,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--crop") || app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -670,6 +692,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::cropRequested, &app, showCrop);
         QObject::connect(&tray, &Tray::rulerRequested, &app, showRuler);
         QObject::connect(&tray, &Tray::accentsRequested, &app, showAccents);
         QObject::connect(&tray, &Tray::keyboardRequested, &app, showKeyboard);
@@ -693,6 +716,7 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
+    if (app.arguments().contains("--crop")) showCrop();
     if (app.arguments().contains("--ruler")) showRuler();
     if (app.arguments().contains("--accents")) showAccents();
     else if (app.arguments().contains("--keyboard")) showKeyboard();

@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
 
-find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Qml Quick QuickControls2 DBus Test)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network Qml Quick QuickControls2 DBus Test Multimedia)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -18,7 +18,7 @@ list(REMOVE_ITEM westfarthing_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(westfarthing_core STATIC ${westfarthing_sources})
 target_include_directories(westfarthing_core PUBLIC src)
 target_link_libraries(westfarthing_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus)
+  Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::Multimedia)
 target_compile_options(westfarthing_core PUBLIC -Wall -Wextra)
 
 add_executable(westfarthing src/main.cpp src/resources.qrc)
@@ -124,3 +124,7 @@ add_executable(screenruler_tests tests/screenruler_tests.cpp src/resources.qrc)
 target_link_libraries(screenruler_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME screenruler_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:screenruler_tests>)
 set_tests_properties(screenruler_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(croppreview_tests tests/croppreview_tests.cpp src/resources.qrc)
+target_link_libraries(croppreview_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME croppreview_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:croppreview_tests>)
+set_tests_properties(croppreview_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

@@ -15,8 +15,8 @@ esac
 command -v pacman >/dev/null || { printf 'This setup requires Arch/Omarchy and pacman.\n' >&2; exit 1; }
 
 # The virtual dependency accepts either LibreOffice Fresh or Still already installed.
-requirements=(libreoffice mpv sushi gst-plugins-base gst-plugins-good gst-libav)
-packages=(libreoffice-fresh mpv sushi gst-plugins-base gst-plugins-good gst-libav)
+requirements=(libreoffice mpv sushi gst-plugins-base gst-plugins-good gst-libav qt6-multimedia)
+packages=(libreoffice-fresh mpv sushi gst-plugins-base gst-plugins-good gst-libav qt6-multimedia)
 missing=()
 for i in "${!requirements[@]}"; do
   if pacman -T -- "${requirements[$i]}" >/dev/null; then

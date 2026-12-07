@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Hummingbird crop selection and a separate frozen/live preview window,
+  explicit sharing controls, late-frame cancellation, and Qt Multimedia support.
 - Add Mantis frozen-image measurements with interactive portal capture, bounded
   image loading, zoom, and explicit copying of pixel dimensions.
 - Add Lark accent search, explicit UTF-8 clipboard copying, favorites, recent

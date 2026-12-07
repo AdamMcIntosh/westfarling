@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Hummingbird** | Cropped frozen images and experimental live screen previews | Qt Multimedia + ScreenCast portal; [crop preview guide](docs/crop-preview.md) |
 | **Mantis** | Measures screenshot/image pixel dimensions with zoom | Screenshot portal; [screen ruler guide](docs/screen-ruler.md) |
 | **Lark** | Finds accents, copies characters and shows Compose hints | Wayland clipboard; [accent picker guide](docs/accent-picker.md) |
 | **Wren** | Saves and tests desktop keyboard profiles with timed revert | Hyprland + XKB; [keyboard guide](docs/keyboard-manager.md) |
@@ -55,7 +56,7 @@ Hyprland/Wayland; automated tests also run offscreen.
 The Arch packages used by CI are:
 
 ```sh
-sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-svg qt6-wayland ttf-dejavu
+sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ttf-dejavu
 ```
 
 Default runtime setup includes **LibreOffice**, **mpv**, **Sushi**, and the

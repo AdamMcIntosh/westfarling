@@ -42,12 +42,12 @@ expect_failure() {
   [[ $status == "$expected" ]] || { cat "$work/output"; printf 'Expected exit %s, got %s\n' "$expected" "$status" >&2; exit 1; }
 }
 # LibreOffice's virtual provides covers either Fresh or Still: no reinstall.
-printf '%s\n' libreoffice mpv sushi gst-plugins-base gst-plugins-good gst-libav > "$WESTFARTHING_TEST_PACKAGES"
+printf '%s\n' libreoffice mpv sushi gst-plugins-base gst-plugins-good gst-libav qt6-multimedia > "$WESTFARTHING_TEST_PACKAGES"
 "$script" --check
 "$script"
 [[ ! -e $WESTFARTHING_TEST_CALLS ]]
 # Missing Office/player installs only those two, in a single provider call.
-printf '%s\n' sushi gst-plugins-base gst-plugins-good gst-libav > "$WESTFARTHING_TEST_PACKAGES"
+printf '%s\n' sushi gst-plugins-base gst-plugins-good gst-libav qt6-multimedia > "$WESTFARTHING_TEST_PACKAGES"
 expect_failure 1 "$script" --check
 [[ ! -e $WESTFARTHING_TEST_CALLS ]]
 "$script"

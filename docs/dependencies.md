@@ -8,6 +8,7 @@ MP4-capable player. Installing either does not change file associations.
 | Requirement | Arch package | Existing installation |
 | --- | --- | --- |
 | Office suite | `libreoffice` virtual dependency; source setup installs `libreoffice-fresh` | Native Fresh or Still satisfies the requirement |
+| Live crop capture and video frames | `qt6-multimedia` (Qt FFmpeg backend); session PipeWire and ScreenCast portal | Hummingbird starts sharing only on request |
 | MP4 player | `mpv` | Reused when installed |
 | Lynx preview provider | `sushi` | Reused when installed |
 | Media demuxers/decoders | `gst-plugins-base`, `gst-plugins-good`, `gst-libav` | Only missing packages installed |
@@ -45,7 +46,9 @@ upstream distribution; this helper does not download Strata binaries.
 The authoritative package recipe is in
 the existing [omarchy-pkgs submission branch](https://github.com/AdamMcIntosh/omarchy-pkgs/tree/add-westfarthing/pkgbuilds/westfarthing).
 The existing [package submission](https://github.com/omacom/omarchy-pkgs/pull/4986)
-includes these requirements. Once published, installing the package
+includes the Office/media requirements. The new development dependency
+`qt6-multimedia` must also be added to that recipe before publishing a release
+containing Hummingbird. Once published, installing the package
 lets pacman resolve missing dependencies automatically. A development commit does
 not publish that package or upgrade an existing release installation.
 
