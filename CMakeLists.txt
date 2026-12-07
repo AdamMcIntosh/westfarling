@@ -51,3 +51,7 @@ add_test(NAME setup_dependencies COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-de
 # Source explicitly in interactive Bash; installing never changes shell startup files.
 install(FILES share/shell/fox.bash DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/shell)
 add_test(NAME command_helper COMMAND bash ${CMAKE_SOURCE_DIR}/tests/command-helper.sh $<TARGET_FILE:westfarthing> ${CMAKE_SOURCE_DIR}/share/shell/fox.bash)
+add_executable(desktopsettings_tests tests/desktopsettings_tests.cpp src/resources.qrc)
+target_link_libraries(desktopsettings_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME desktopsettings_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:desktopsettings_tests>)
+set_tests_properties(desktopsettings_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

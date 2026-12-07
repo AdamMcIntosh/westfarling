@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Add Bowerbird — Desktop Settings: palette editing and user theme copies,
+  desktop controls, default applications with optional package installation,
+  launcher visibility/custom shortcuts, and named configuration profiles.
+- Add change review, persistent restore points, import/export validation,
+  and headless `settings-check` for Bowerbird profiles.
+
 - Add Fox — Command Helper: headless installed-command suggestions, read-only Arch
   package-file lookup, and an opt-in interactive Bash hook that preserves existing
   handlers and exit status 127. See [setup](docs/command-helper.md).

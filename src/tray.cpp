@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_settings = m_menu.addAction(QString(), this, &Tray::settingsRequested);
+    m_settings->setObjectName("desktop-settings");
     m_rename = m_menu.addAction(QString(), this, &Tray::renameRequested);
     m_rename->setObjectName("bulk-rename");
     m_resize = m_menu.addAction(QString(), this, &Tray::resizeRequested);
@@ -66,6 +68,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_settings->setText(tr("Bowerbird — Desktop Settings"));
     m_rename->setText(tr("Otter — Bulk Rename"));
     m_resize->setText(tr("Pufferfish — Image Resizer"));
     m_templates->setText(tr("Beaver — File Templates"));

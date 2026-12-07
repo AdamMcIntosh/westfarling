@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Bowerbird — Desktop Settings
+Name[da]=Bowerbird — Skrivebordsindstillinger
+Name[ar]=Bowerbird — إعدادات سطح المكتب
+Comment=Edit desktop themes, settings, and configuration profiles
+Comment[da]=Rediger skrivebordstemaer, indstillinger og konfigurationsprofiler
+Comment[ar]=حرر سمات سطح المكتب وإعداداته وملفات التكوين
+Exec=westfarthing --settings
+Icon=westfarthing
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=Westfarthing;Bowerbird;theme;configuration;profiles;defaults;
+StartupWMClass=westfarthing-bowerbird

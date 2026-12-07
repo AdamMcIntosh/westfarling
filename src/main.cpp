@@ -17,6 +17,7 @@
 #include <QPointer>
 #include <QFileInfo>
 #include <QJsonObject>
+#include "desktopsettings.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -36,6 +37,16 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "settings-check") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON (the default)"});
+        parser.addPositionalArgument("command", "settings-check"); parser.addPositionalArgument("file", "Local Bowerbird profile JSON"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) { QTextStream(stderr) << "Usage: westfarthing settings-check [--json] -- profile.json\n"; return 2; }
+        const auto result = DesktopSettings::checkProfile(QUrl::fromLocalFile(QFileInfo(parser.positionalArguments()[1]).absoluteFilePath()));
+        QTextStream(stdout) << QJsonDocument(result).toJson();
+        if (result.contains("error")) QTextStream(stderr) << result["error"].toString() << '\n';
+        return result.contains("error") ? 1 : 0;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "command-not-found")
         return commandHelperMain(argc, argv);
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "colors") {
@@ -151,7 +162,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--preview") ? "westfarthing-lynx"
+    app.setDesktopFileName(app.arguments().contains("--settings") ? "westfarthing-bowerbird"
+        : app.arguments().contains("--preview") ? "westfarthing-lynx"
         : app.arguments().contains("--colors") ? "westfarthing-niphredil"
         : app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
         : app.arguments().contains("--inspect") ? "westfarthing-mablung"
@@ -195,6 +207,10 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    DesktopSettings desktopSettings;
+    PortalFilePicker settingsImportPicker, settingsExportPicker;
+    QObject::connect(&settingsImportPicker, &FilePicker::failed, &desktopSettings, &DesktopSettings::reportError);
+    QObject::connect(&settingsExportPicker, &FilePicker::failed, &desktopSettings, &DesktopSettings::reportError);
     QuickPreview quickPreview;
     QObject::connect(&translator, &Translator::changed, &quickPreview, &QuickPreview::retranslate);
     ColorTools colorTools;
@@ -217,6 +233,9 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("desktopSettings", &desktopSettings);
+    engine.rootContext()->setContextProperty("settingsImportPicker", &settingsImportPicker);
+    engine.rootContext()->setContextProperty("settingsExportPicker", &settingsExportPicker);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);
@@ -351,8 +370,18 @@ int main(int argc, char *argv[]) {
     };
     QObject::connect(&previewAction, &QAction::triggered, &app, showPreview);
     engine.rootContext()->setContextProperty("previewAction", &previewAction);
+    QPointer<QQuickWindow> settingsWindow;
+    auto showSettings = [&] {
+        if (!settingsWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/DesktopSettings.qml"));
+            if (engine.rootObjects().size() > before)
+                settingsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (settingsWindow) { settingsWindow->show(); settingsWindow->raise(); settingsWindow->requestActivate(); }
+    };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -360,6 +389,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::settingsRequested, &app, showSettings);
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
         QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
         QObject::connect(&tray, &Tray::templatesRequested, &app, showTemplates);
@@ -370,7 +400,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (previewArgument >= 0) showPreview();
+    if (app.arguments().contains("--settings")) showSettings();
+    else if (previewArgument >= 0) showPreview();
     else if (app.arguments().contains("--colors")) showColors();
     else if (app.arguments().contains("--clipboard")) showClipboard();
     else if (inspectArgument >= 0) showInspector();

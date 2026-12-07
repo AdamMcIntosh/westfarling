@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Strata (Westfarthing)
+Comment=Open folders in the installed Strata file manager
+Exec=strata %f
+TryExec=strata
+Icon=system-file-manager
+Terminal=false
+NoDisplay=true
+MimeType=inode/directory;
+Categories=System;FileTools;FileManager;

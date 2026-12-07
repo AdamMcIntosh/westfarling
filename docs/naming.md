@@ -22,6 +22,9 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Raccoon | Clipboard Tools |
 | Lynx | Quick Preview |
 | Fox | Command Helper |
+| Bowerbird | Desktop Settings |
+
+Bowerbird was approved for the desktop settings and configuration manager.
 
 Fox was approved for Command Helper when the user accepted the implementation proposal.
 
