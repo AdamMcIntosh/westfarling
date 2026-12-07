@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Hermit Crab window layouts with saved zones, drag/resize editing, monitor-aware
+  placement review and guarded previous-window restoration.
 - Add Squirrel workspace profiles with installed-app groups, reviewed existing-window
   reuse, separate placement review, and Omarchy monitor/workspace matching.
 

@@ -100,3 +100,7 @@ add_executable(workspaceprofiles_tests tests/workspaceprofiles_tests.cpp src/res
 target_link_libraries(workspaceprofiles_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME workspaceprofiles_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:workspaceprofiles_tests>)
 set_tests_properties(workspaceprofiles_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(windowlayouts_tests tests/windowlayouts_tests.cpp src/resources.qrc)
+target_link_libraries(windowlayouts_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME windowlayouts_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowlayouts_tests>)
+set_tests_properties(windowlayouts_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

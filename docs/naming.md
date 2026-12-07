@@ -29,7 +29,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Woodpecker | Registry Preview |
 | Cuttlefish | Monitor Profiles |
 | Squirrel | Workspaces |
-| Hermit Crab | Window Layouts (approved, planned) |
+| Hermit Crab | Window Layouts |
 | Swift | Window Switcher (approved, planned) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.

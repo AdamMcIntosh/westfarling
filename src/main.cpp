@@ -26,6 +26,8 @@
 #include "monitorprofiles.h"
 #include "workspaceprofiles.h"
 #include "workspacescene.h"
+#include "windowlayouts.h"
+#include "layoutgeometry.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -45,6 +47,13 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "layout-check") {
+        QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "JSON output"});
+        parser.addPositionalArgument("command", "layout-check"); parser.addPositionalArgument("file", "Layout file"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) return 2;
+        const auto error = LayoutGeometry::check(parser.positionalArguments()[1]);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid",error.isEmpty()},{"error",error}}).toJson(); return error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "workspace-profile-check") {
         QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "JSON output"});
         parser.addPositionalArgument("command", "workspace-profile-check"); parser.addPositionalArgument("file", "Profile file"); parser.process(app);
@@ -233,7 +242,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--workspaces") ? "westfarthing-squirrel"
+    app.setDesktopFileName(app.arguments().contains("--layouts") ? "westfarthing-hermit-crab"
+        : app.arguments().contains("--workspaces") ? "westfarthing-squirrel"
         : app.arguments().contains("--monitors") ? "westfarthing-cuttlefish"
         : app.arguments().contains("--registry") ? "westfarthing-woodpecker"
         : app.arguments().contains("--theme-scheduler") ? "westfarthing-moth"
@@ -284,6 +294,7 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    WindowLayouts windowLayouts;
     WorkspaceProfiles workspaceProfiles;
     MonitorProfiles monitorProfiles;
     RegistryPreview registryPreview;
@@ -321,6 +332,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("windowLayouts", &windowLayouts);
     engine.rootContext()->setContextProperty("workspaceProfiles", &workspaceProfiles);
     engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
     engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
@@ -509,6 +521,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> layoutsWindow;
+    auto showLayouts = [&] {
+        if (!layoutsWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/WindowLayouts.qml"));
+            if (engine.rootObjects().size() > before) layoutsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (layoutsWindow) { layoutsWindow->show(); layoutsWindow->raise(); layoutsWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> workspacesWindow;
     auto showWorkspaces = [&] {
         if (!workspacesWindow) {
@@ -534,7 +554,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -542,6 +562,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::layoutsRequested, &app, showLayouts);
         QObject::connect(&tray, &Tray::workspacesRequested, &app, showWorkspaces);
         QObject::connect(&tray, &Tray::monitorsRequested, &app, showMonitors);
         QObject::connect(&tray, &Tray::registryRequested, &app, showRegistry);
@@ -559,7 +580,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--workspaces")) showWorkspaces();
+    if (app.arguments().contains("--layouts")) showLayouts();
+    else if (app.arguments().contains("--workspaces")) showWorkspaces();
     else if (app.arguments().contains("--monitors")) showMonitors();
     else if (app.arguments().contains("--registry")) showRegistry();
     else if (app.arguments().contains("--theme-scheduler")) showScheduler();
