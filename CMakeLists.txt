@@ -70,3 +70,7 @@ install(CODE [[
   endif()
 ]])
 add_test(NAME setup_desktop COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-desktop.sh ${CMAKE_SOURCE_DIR}/bin/setup-desktop)
+add_executable(environmentprofiles_tests tests/environmentprofiles_tests.cpp src/resources.qrc)
+target_link_libraries(environmentprofiles_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME environmentprofiles_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:environmentprofiles_tests>)
+set_tests_properties(environmentprofiles_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

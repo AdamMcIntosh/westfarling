@@ -23,6 +23,9 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Lynx | Quick Preview |
 | Fox | Command Helper |
 | Bowerbird | Desktop Settings |
+| Gecko | Environment Profiles |
+
+Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 
 Bowerbird was approved for the desktop settings and configuration manager.
 

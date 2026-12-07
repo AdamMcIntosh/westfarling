@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Gecko** | Launches apps or terminals with saved environment-variable profiles | Native; [profile guide](docs/environment-profiles.md) |
 | **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, and saved profiles | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |
 | **Fox** | Suggests installed commands and packages for missing terminal commands | Optional Bash hook + pacman; [setup and usage](docs/command-helper.md) |
 | **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
@@ -30,7 +31,7 @@ names in the menu and are translated; names keep their original spelling.
 See the [naming policy and references](docs/naming.md).
 
 The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The eleven tools above are implemented; roadmap
+integrations and native tools. The tools above are implemented; roadmap
 entries are not promises of completed PowerToys feature parity.
 
 ## Requirements

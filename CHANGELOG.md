@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add Gecko — Environment Profiles: named set/unset profiles, app and terminal
+  launch review, protected saves, import/export, and headless format validation.
+  Profile environments apply only to newly launched processes.
+
 - Fix Firefly dock clicks leaving a “Launching” indicator over the app drawer
   by handling the drawer action through a small Omarchy service plugin.
 

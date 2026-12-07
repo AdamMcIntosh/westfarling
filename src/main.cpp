@@ -19,6 +19,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include "desktopsettings.h"
+#include "environmentprofiles.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -38,6 +39,16 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "environment-check") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
+        parser.addPositionalArgument("command", "environment-check"); parser.addPositionalArgument("file", "Gecko profile JSON"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) { QTextStream(stderr) << "Usage: westfarthing environment-check [--json] -- profile.json\n"; return 2; }
+        const auto error = EnvironmentProfiles::checkFile(parser.positionalArguments()[1]);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}}).toJson();
+        if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
+        return error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "settings-check") {
         QCoreApplication app(argc, argv);
         QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON (the default)"});
@@ -173,7 +184,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--settings") ? "westfarthing-bowerbird"
+    app.setDesktopFileName(app.arguments().contains("--environment") ? "westfarthing-gecko"
+        : app.arguments().contains("--settings") ? "westfarthing-bowerbird"
         : app.arguments().contains("--preview") ? "westfarthing-lynx"
         : app.arguments().contains("--colors") ? "westfarthing-niphredil"
         : app.arguments().contains("--clipboard") ? "westfarthing-raccoon"
@@ -218,6 +230,10 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    EnvironmentProfiles environmentProfiles;
+    PortalFilePicker environmentImportPicker, environmentExportPicker, environmentFolderPicker;
+    for (auto *picker : {&environmentImportPicker, &environmentExportPicker, &environmentFolderPicker})
+        QObject::connect(picker, &FilePicker::failed, &environmentProfiles, &EnvironmentProfiles::reportError);
     DesktopSettings desktopSettings;
     PortalFilePicker settingsImportPicker, settingsExportPicker;
     QObject::connect(&settingsImportPicker, &FilePicker::failed, &desktopSettings, &DesktopSettings::reportError);
@@ -244,6 +260,10 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("environmentProfiles", &environmentProfiles);
+    engine.rootContext()->setContextProperty("environmentImportPicker", &environmentImportPicker);
+    engine.rootContext()->setContextProperty("environmentExportPicker", &environmentExportPicker);
+    engine.rootContext()->setContextProperty("environmentFolderPicker", &environmentFolderPicker);
     engine.rootContext()->setContextProperty("desktopSettings", &desktopSettings);
     engine.rootContext()->setContextProperty("settingsImportPicker", &settingsImportPicker);
     engine.rootContext()->setContextProperty("settingsExportPicker", &settingsExportPicker);
@@ -391,8 +411,18 @@ int main(int argc, char *argv[]) {
         }
         if (settingsWindow) { settingsWindow->show(); settingsWindow->raise(); settingsWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> environmentWindow;
+    auto showEnvironment = [&] {
+        if (!environmentWindow) {
+            const auto before = engine.rootObjects().size();
+            engine.load(QUrl("qrc:/EnvironmentProfiles.qml"));
+            if (engine.rootObjects().size() > before)
+                environmentWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (environmentWindow) { environmentWindow->show(); environmentWindow->raise(); environmentWindow->requestActivate(); }
+    };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -400,6 +430,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::environmentRequested, &app, showEnvironment);
         QObject::connect(&tray, &Tray::settingsRequested, &app, showSettings);
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
         QObject::connect(&tray, &Tray::resizeRequested, &app, showResize);
@@ -411,7 +442,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--settings")) showSettings();
+    if (app.arguments().contains("--environment")) showEnvironment();
+    else if (app.arguments().contains("--settings")) showSettings();
     else if (previewArgument >= 0) showPreview();
     else if (app.arguments().contains("--colors")) showColors();
     else if (app.arguments().contains("--clipboard")) showClipboard();

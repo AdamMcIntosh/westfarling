@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="EnvironmentProfiles.qml">EnvironmentProfiles.qml</file>
         <file alias="DesktopSettings.qml">DesktopSettings.qml</file>
         <file alias="Preview.qml">Preview.qml</file>
         <file alias="Colors.qml">Colors.qml</file>
