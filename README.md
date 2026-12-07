@@ -76,7 +76,7 @@ cmake --install build --prefix ~/.local
 
 Search the app launcher for **Westfarthing**, a tool name, or its function (for
 example, **Pufferfish** or **Image Resizer**). Each listed tool opens directly.
-The app drawer is available from the tray only,
+The app drawer is available from the Firefly dock shortcut and the tray,
 so it cannot reopen itself from its own results. The suite
 itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
 After an update, choose **Quit** in the old tray instance before relaunching it.
@@ -120,6 +120,19 @@ individual tool launchers and icon under `~/.local/share`. **Firefly** opens
 Omarchy's full app drawer, including all installed, visible Omarchy applications
 and Westfarthing tools. It does not filter the drawer to Westfarthing. Its own launcher
 entry is hidden to avoid reopening the drawer and triggering an application loading indicator.
+
+A local installation automatically pins **Firefly** to the Omarchy dock (sidebar).
+System installations do this on each user's first Westfarthing GUI/tray launch.
+Existing pins, dock position, and visibility are preserved. Setup runs once per
+user, so removing Firefly from the dock stays respected across launches/updates.
+The completion marker lives in `$XDG_STATE_HOME/westfarthing/firefly-dock-v1`
+(default `~/.local/state/westfarthing/`). To add it again manually:
+
+```sh
+omarchy dock pin westfarthing-ost-in-edhil
+```
+
+The historical desktop ID remains stable; its displayed name is Firefly.
 
 When running, Westfarthing registers a tray icon that Omarchy's existing tray
 widget displays automatically. To start it at login after a local installation:

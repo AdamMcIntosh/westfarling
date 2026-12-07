@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+helper=$(realpath "$1")
+workspace=$(mktemp -d)
+trap 'rm -rf "$workspace"' EXIT
+export XDG_STATE_HOME="$workspace/state"
+export LOG="$workspace/calls"
+mkdir "$workspace/bin"
+cat > "$workspace/bin/omarchy" <<'MOCK'
+#!/bin/bash
+printf '%s\n' "$*" >> "$LOG"
+exit "${FAIL:-0}"
+MOCK
+chmod +x "$workspace/bin/omarchy"
+export PATH="$workspace/bin:$PATH"
+# Production intentionally skips root (including root-run package builders).
+if (( EUID == 0 )); then
+  bash "$helper"
+  [[ ! -e "$LOG" ]]
+  exit 0
+fi
+export FAIL=1
+if bash "$helper"; then exit 1; fi
+[[ ! -e "$XDG_STATE_HOME/westfarthing/firefly-dock-v1" ]]
+export FAIL=0
+bash "$helper"
+[[ -f "$XDG_STATE_HOME/westfarthing/firefly-dock-v1" ]]
+[[ $(wc -l < "$LOG") == 2 ]]
+[[ $(tail -1 "$LOG") == 'dock pin westfarthing-ost-in-edhil' ]]
+# A subsequent run must not re-pin an entry the user removed.
+bash "$helper"
+[[ $(wc -l < "$LOG") == 2 ]]

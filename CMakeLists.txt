@@ -55,3 +55,17 @@ add_executable(desktopsettings_tests tests/desktopsettings_tests.cpp src/resourc
 target_link_libraries(desktopsettings_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME desktopsettings_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:desktopsettings_tests>)
 set_tests_properties(desktopsettings_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+
+# System packages must not write root's desktop. GUI startup handles each user;
+# a direct ~/.local installation can set up the installing user's dock now.
+install(PROGRAMS bin/setup-desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing)
+install(CODE [[
+  if("$ENV{DESTDIR}" STREQUAL "" AND CMAKE_INSTALL_PREFIX STREQUAL "$ENV{HOME}/.local")
+    execute_process(COMMAND "${CMAKE_INSTALL_PREFIX}/share/westfarthing/setup-desktop"
+      RESULT_VARIABLE desktop_setup_result)
+    if(NOT desktop_setup_result EQUAL 0)
+      message(WARNING "Firefly dock setup will be retried when Westfarthing starts")
+    endif()
+  endif()
+]])
+add_test(NAME setup_desktop COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-desktop.sh ${CMAKE_SOURCE_DIR}/bin/setup-desktop)

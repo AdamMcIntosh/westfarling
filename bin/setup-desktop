@@ -1,0 +1,13 @@
+#!/bin/bash
+# Per-user integration; never run against root's desktop during packaging.
+set -euo pipefail
+(( EUID != 0 )) || exit 0
+command -v omarchy >/dev/null || exit 0
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/westfarthing"
+mkdir -p "$state_dir"
+exec 9>"$state_dir/desktop-setup.lock"
+flock -n 9 || exit 0
+[[ ! -e "$state_dir/firefly-dock-v1" ]] || exit 0
+# Preserve existing pins, position and visibility. Only mark successful setup.
+omarchy dock pin westfarthing-ost-in-edhil
+printf 'Firefly dock setup completed\n' > "$state_dir/firefly-dock-v1"

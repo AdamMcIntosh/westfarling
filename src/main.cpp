@@ -15,6 +15,7 @@
 #include <QPalette>
 #include <QCommandLineParser>
 #include <QPointer>
+#include <QProcess>
 #include <QFileInfo>
 #include <QJsonObject>
 #include "desktopsettings.h"
@@ -158,6 +159,16 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("westfarthing");
     app.setApplicationVersion("0.2.0");
+
+    // Per-user setup also covers system packages. Never customize a desktop
+    // from tests/captures or an uninstalled build-tree binary.
+    if (qEnvironmentVariable("QT_QPA_PLATFORM") != "offscreen"
+        && !qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")) {
+        const QString setup = QDir(QCoreApplication::applicationDirPath())
+            .absoluteFilePath("../share/westfarthing/setup-desktop");
+        if (QFileInfo(setup).isExecutable()) QProcess::startDetached(setup, {});
+    }
+
 
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers

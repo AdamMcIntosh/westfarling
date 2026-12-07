@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Pin Firefly to the Omarchy dock on local installation or first GUI launch,
+  preserving existing dock settings and respecting later manual removal.
+
 - Add Bowerbird — Desktop Settings: palette editing and user theme copies,
   desktop controls, default applications with optional package installation,
   launcher visibility/custom shortcuts, and named configuration profiles.
