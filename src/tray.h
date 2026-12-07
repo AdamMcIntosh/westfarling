@@ -15,6 +15,7 @@ public:
     QMenu &menu() { return m_menu; }
     Utilities &utilities() { return m_utilities; }
 signals:
+    void switcherRequested();
     void layoutsRequested();
     void workspacesRequested();
     void monitorsRequested();
@@ -36,7 +37,7 @@ private:
     Utilities m_utilities;
     QMenu m_menu;
     QSystemTrayIcon m_icon;
-    QAction *m_layouts, *m_workspaces, *m_monitors, *m_registry, *m_scheduler, *m_hosts, *m_environment, *m_settings, *m_rename, *m_resize, *m_templates, *m_inspector, *m_clipboard, *m_preview;
+    QAction *m_switcher, *m_layouts, *m_workspaces, *m_monitors, *m_registry, *m_scheduler, *m_hosts, *m_environment, *m_settings, *m_rename, *m_resize, *m_templates, *m_inspector, *m_clipboard, *m_preview;
     QAction *m_status, *m_end, *m_error, *m_stop, *m_quit;
     QList<QAction *> m_durations;
     QString m_lastError;

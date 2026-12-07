@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Swift same-application window switching with a keyboard-driven picker,
+  direct cycling commands, workspace/monitor scopes and verified focus.
 - Add Hermit Crab window layouts with saved zones, drag/resize editing, monitor-aware
   placement review and guarded previous-window restoration.
 - Add Squirrel workspace profiles with installed-app groups, reviewed existing-window

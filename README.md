@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Swift** | Switches between windows of the same application | Hyprland; [window switching guide](docs/window-switcher.md) |
 | **Hermit Crab** | Designs saved window zones with reviewed placement and restore | Hyprland; [window layout guide](docs/window-layouts.md) |
 | **Squirrel** | Saves app groups, reuses windows and reviews workspace placement | Omarchy + Hyprland; [workspace guide](docs/workspace-profiles.md) |
 | **Cuttlefish** | Supported DDC brightness, contrast, volume and saved monitor profiles | Native, reviewed changes; [monitor guide](docs/monitor-profiles.md) |

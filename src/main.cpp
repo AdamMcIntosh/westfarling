@@ -27,6 +27,7 @@
 #include "workspaceprofiles.h"
 #include "workspacescene.h"
 #include "windowlayouts.h"
+#include "windowswitcher.h"
 #include "layoutgeometry.h"
 #include "commandhelper.h"
 #include "rename.h"
@@ -47,6 +48,17 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "window-cycle") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOptions({{"previous", "Cycle backwards"}, {"scope", "all, workspace, or monitor", "scope", "all"}});
+        parser.addPositionalArgument("command", "window-cycle"); parser.process(app);
+        const QStringList scopes{"all", "workspace", "monitor"};
+        if (parser.positionalArguments().size() != 1 || !scopes.contains(parser.value("scope"))) return 2;
+        const auto result = WindowSwitcher::cycle(WorkspaceProfiles::run, parser.isSet("previous") ? -1 : 1, scopes.indexOf(parser.value("scope")));
+        QTextStream(stdout) << QJsonDocument(QJsonObject::fromVariantMap(result)).toJson();
+        return result.contains("error") ? 1 : 0;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "layout-check") {
         QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "JSON output"});
         parser.addPositionalArgument("command", "layout-check"); parser.addPositionalArgument("file", "Layout file"); parser.process(app);
@@ -242,7 +254,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--layouts") ? "westfarthing-hermit-crab"
+    app.setDesktopFileName(app.arguments().contains("--switcher") ? "westfarthing-swift"
+        : app.arguments().contains("--layouts") ? "westfarthing-hermit-crab"
         : app.arguments().contains("--workspaces") ? "westfarthing-squirrel"
         : app.arguments().contains("--monitors") ? "westfarthing-cuttlefish"
         : app.arguments().contains("--registry") ? "westfarthing-woodpecker"
@@ -295,6 +308,7 @@ int main(int argc, char *argv[]) {
     }
 
     WindowLayouts windowLayouts;
+    WindowSwitcher windowSwitcher;
     WorkspaceProfiles workspaceProfiles;
     MonitorProfiles monitorProfiles;
     RegistryPreview registryPreview;
@@ -333,6 +347,7 @@ int main(int argc, char *argv[]) {
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("windowLayouts", &windowLayouts);
+    engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("workspaceProfiles", &workspaceProfiles);
     engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
     engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
@@ -521,6 +536,15 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> switcherWindow;
+    auto showSwitcher = [&]() {
+        windowSwitcher.beginSession();
+        if (!switcherWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/WindowSwitcher.qml"));
+            if (engine.rootObjects().size() > before) switcherWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else windowSwitcher.refresh();
+        if (switcherWindow) { switcherWindow->show(); switcherWindow->raise(); switcherWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> layoutsWindow;
     auto showLayouts = [&] {
         if (!layoutsWindow) {
@@ -554,7 +578,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -562,6 +586,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::switcherRequested, &app, showSwitcher);
         QObject::connect(&tray, &Tray::layoutsRequested, &app, showLayouts);
         QObject::connect(&tray, &Tray::workspacesRequested, &app, showWorkspaces);
         QObject::connect(&tray, &Tray::monitorsRequested, &app, showMonitors);
@@ -580,7 +605,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--layouts")) showLayouts();
+    if (app.arguments().contains("--switcher")) showSwitcher();
+    else if (app.arguments().contains("--layouts")) showLayouts();
     else if (app.arguments().contains("--workspaces")) showWorkspaces();
     else if (app.arguments().contains("--monitors")) showMonitors();
     else if (app.arguments().contains("--registry")) showRegistry();

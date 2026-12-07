@@ -104,3 +104,7 @@ add_executable(windowlayouts_tests tests/windowlayouts_tests.cpp src/resources.q
 target_link_libraries(windowlayouts_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME windowlayouts_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowlayouts_tests>)
 set_tests_properties(windowlayouts_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(windowswitcher_tests tests/windowswitcher_tests.cpp src/resources.qrc)
+target_link_libraries(windowswitcher_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME windowswitcher_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowswitcher_tests>)
+set_tests_properties(windowswitcher_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

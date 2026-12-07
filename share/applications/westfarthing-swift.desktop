@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Swift — Window Switcher
+Comment=Switch between windows of the same application
+Exec=westfarthing --switcher
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Swift;Window;Switch;Cycle;
+StartupNotify=false

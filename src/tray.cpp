@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_switcher = m_menu.addAction(QString(), this, &Tray::switcherRequested);
+    m_switcher->setObjectName("window-switcher");
     m_layouts = m_menu.addAction(QString(), this, &Tray::layoutsRequested);
     m_layouts->setObjectName("window-layouts");
     m_workspaces = m_menu.addAction(QString(), this, &Tray::workspacesRequested);
@@ -82,6 +84,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_switcher->setText(tr("Swift — Window Switcher"));
     m_layouts->setText(tr("Hermit Crab — Window Layouts"));
     m_workspaces->setText(tr("Squirrel — Workspaces"));
     m_monitors->setText(tr("Cuttlefish — Monitor Profiles"));
