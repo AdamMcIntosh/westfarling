@@ -120,3 +120,7 @@ add_executable(accentpicker_tests tests/accentpicker_tests.cpp src/resources.qrc
 target_link_libraries(accentpicker_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME accentpicker_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:accentpicker_tests>)
 set_tests_properties(accentpicker_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(screenruler_tests tests/screenruler_tests.cpp src/resources.qrc)
+target_link_libraries(screenruler_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME screenruler_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:screenruler_tests>)
+set_tests_properties(screenruler_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

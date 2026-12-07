@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Mantis** | Measures screenshot/image pixel dimensions with zoom | Screenshot portal; [screen ruler guide](docs/screen-ruler.md) |
 | **Lark** | Finds accents, copies characters and shows Compose hints | Wayland clipboard; [accent picker guide](docs/accent-picker.md) |
 | **Wren** | Saves and tests desktop keyboard profiles with timed revert | Hyprland + XKB; [keyboard guide](docs/keyboard-manager.md) |
 | **Porcupine** | Reviews window pinning, unpinning and previous-state restore | Hyprland; [pinning guide](docs/window-pinning.md) |

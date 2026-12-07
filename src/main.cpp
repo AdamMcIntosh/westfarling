@@ -1,3 +1,5 @@
+#include "screencapture.h"
+#include "screenruler.h"
 // Westfarthing — small desktop tools, starting with Awake.
 
 #include <QApplication>
@@ -282,7 +284,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--accents") ? "westfarthing-lark"
+    app.setDesktopFileName(app.arguments().contains("--ruler") ? "westfarthing-mantis"
+                            : app.arguments().contains("--accents") ? "westfarthing-lark"
         : app.arguments().contains("--keyboard") ? "westfarthing-wren"
         : app.arguments().contains("--pinning") ? "westfarthing-porcupine"
         : app.arguments().contains("--switcher") ? "westfarthing-swift"
@@ -342,6 +345,13 @@ int main(int argc, char *argv[]) {
     WindowSwitcher windowSwitcher;
     WindowPinning windowPinning;
     KeyboardManager keyboardManager;
+    ScreenCapture screenCapture;
+    ScreenRuler screenRuler;
+    PortalFilePicker rulerPicker;
+    QObject::connect(&screenCapture, &ScreenCapture::captured, &screenRuler, &ScreenRuler::load);
+    QObject::connect(&screenCapture, &ScreenCapture::failed, &screenRuler, &ScreenRuler::reportError);
+    QObject::connect(&rulerPicker, &FilePicker::failed, &screenRuler, &ScreenRuler::reportError);
+    QObject::connect(&rulerPicker, &FilePicker::selected, &screenRuler, [&](const QList<QUrl> &urls){if(urls.size()==1)screenRuler.load(urls.first());});
     AccentPicker accentPicker;
     QObject::connect(&translator, &Translator::changed, &accentPicker, &AccentPicker::retranslate);
     WorkspaceProfiles workspaceProfiles;
@@ -385,6 +395,10 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("keyboardManager", &keyboardManager);
+    engine.addImageProvider("ruler", new RulerImageProvider(screenRuler.imageData()));
+    engine.rootContext()->setContextProperty("screenCapture", &screenCapture);
+    engine.rootContext()->setContextProperty("screenRuler", &screenRuler);
+    engine.rootContext()->setContextProperty("rulerPicker", &rulerPicker);
     engine.rootContext()->setContextProperty("accentPicker", &accentPicker);
     engine.rootContext()->setContextProperty("workspaceProfiles", &workspaceProfiles);
     engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
@@ -574,6 +588,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> rulerWindow;
+    auto showRuler = [&]() {
+        if (!rulerWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/ScreenRuler.qml"));
+            if (engine.rootObjects().size() > before) rulerWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (rulerWindow) { rulerWindow->show(); rulerWindow->raise(); rulerWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> accentsWindow;
     auto showAccents = [&]() {
         if (!accentsWindow) {
@@ -640,7 +662,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -648,6 +670,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::rulerRequested, &app, showRuler);
         QObject::connect(&tray, &Tray::accentsRequested, &app, showAccents);
         QObject::connect(&tray, &Tray::keyboardRequested, &app, showKeyboard);
         QObject::connect(&tray, &Tray::pinningRequested, &app, showPinning);
@@ -670,6 +693,7 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
+    if (app.arguments().contains("--ruler")) showRuler();
     if (app.arguments().contains("--accents")) showAccents();
     else if (app.arguments().contains("--keyboard")) showKeyboard();
     else if (app.arguments().contains("--pinning")) showPinning();

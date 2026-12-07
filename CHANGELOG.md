@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Mantis frozen-image measurements with interactive portal capture, bounded
+  image loading, zoom, and explicit copying of pixel dimensions.
 - Add Lark accent search, explicit UTF-8 clipboard copying, favorites, recent
   characters and installed Compose-table hints, with keyboard navigation.
 - Add Wren XKB keyboard profiles with Caps Lock presets, compiler validation,
