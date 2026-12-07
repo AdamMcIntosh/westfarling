@@ -108,3 +108,7 @@ add_executable(windowswitcher_tests tests/windowswitcher_tests.cpp src/resources
 target_link_libraries(windowswitcher_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME windowswitcher_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowswitcher_tests>)
 set_tests_properties(windowswitcher_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(windowpinning_tests tests/windowpinning_tests.cpp src/resources.qrc)
+target_link_libraries(windowpinning_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME windowpinning_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:windowpinning_tests>)
+set_tests_properties(windowpinning_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

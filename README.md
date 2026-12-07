@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Porcupine** | Reviews window pinning, unpinning and previous-state restore | Hyprland; [pinning guide](docs/window-pinning.md) |
 | **Swift** | Switches between windows of the same application | Hyprland; [window switching guide](docs/window-switcher.md) |
 | **Hermit Crab** | Designs saved window zones with reviewed placement and restore | Hyprland; [window layout guide](docs/window-layouts.md) |
 | **Squirrel** | Saves app groups, reuses windows and reviews workspace placement | Omarchy + Hyprland; [workspace guide](docs/workspace-profiles.md) |

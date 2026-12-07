@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Porcupine — Window Pinning
+Name[da]=Porcupine — Vinduesfastgørelse
+Name[ar]=Porcupine — تثبيت النوافذ
+Comment=Review window pinning and restore the previous state
+Comment[da]=Gennemse vinduesfastgørelse og gendan den tidligere tilstand
+Comment[ar]=مراجعة تثبيت النوافذ واستعادة الحالة السابقة
+Exec=westfarthing --pinning
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Porcupine;Window;Pin;Float;
+StartupNotify=false

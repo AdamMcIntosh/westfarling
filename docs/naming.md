@@ -31,6 +31,9 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Squirrel | Workspaces |
 | Hermit Crab | Window Layouts |
 | Swift | Window Switcher |
+| Porcupine | Window Pinning |
+| Wren | Keyboard Manager (approved, planned) |
+| Lark | Accent Picker (approved, planned) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

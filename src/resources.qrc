@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="WindowPinning.qml">WindowPinning.qml</file>
         <file alias="WindowSwitcher.qml">WindowSwitcher.qml</file>
         <file alias="WindowLayouts.qml">WindowLayouts.qml</file>
         <file alias="WorkspaceProfiles.qml">WorkspaceProfiles.qml</file>

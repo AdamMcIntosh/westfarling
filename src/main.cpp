@@ -28,6 +28,7 @@
 #include "workspacescene.h"
 #include "windowlayouts.h"
 #include "windowswitcher.h"
+#include "windowpinning.h"
 #include "layoutgeometry.h"
 #include "commandhelper.h"
 #include "rename.h"
@@ -254,7 +255,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--switcher") ? "westfarthing-swift"
+    app.setDesktopFileName(app.arguments().contains("--pinning") ? "westfarthing-porcupine"
+        : app.arguments().contains("--switcher") ? "westfarthing-swift"
         : app.arguments().contains("--layouts") ? "westfarthing-hermit-crab"
         : app.arguments().contains("--workspaces") ? "westfarthing-squirrel"
         : app.arguments().contains("--monitors") ? "westfarthing-cuttlefish"
@@ -309,6 +311,7 @@ int main(int argc, char *argv[]) {
 
     WindowLayouts windowLayouts;
     WindowSwitcher windowSwitcher;
+    WindowPinning windowPinning;
     WorkspaceProfiles workspaceProfiles;
     MonitorProfiles monitorProfiles;
     RegistryPreview registryPreview;
@@ -348,6 +351,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("windowLayouts", &windowLayouts);
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
+    engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("workspaceProfiles", &workspaceProfiles);
     engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
     engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
@@ -536,6 +540,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> pinningWindow;
+    auto showPinning = [&]() {
+        if (!pinningWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/WindowPinning.qml"));
+            if (engine.rootObjects().size() > before) pinningWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else windowPinning.refresh();
+        if (pinningWindow) { pinningWindow->show(); pinningWindow->raise(); pinningWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> switcherWindow;
     auto showSwitcher = [&]() {
         windowSwitcher.beginSession();
@@ -578,7 +590,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -586,6 +598,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::pinningRequested, &app, showPinning);
         QObject::connect(&tray, &Tray::switcherRequested, &app, showSwitcher);
         QObject::connect(&tray, &Tray::layoutsRequested, &app, showLayouts);
         QObject::connect(&tray, &Tray::workspacesRequested, &app, showWorkspaces);
@@ -605,7 +618,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--switcher")) showSwitcher();
+    if (app.arguments().contains("--pinning")) showPinning();
+    else if (app.arguments().contains("--switcher")) showSwitcher();
     else if (app.arguments().contains("--layouts")) showLayouts();
     else if (app.arguments().contains("--workspaces")) showWorkspaces();
     else if (app.arguments().contains("--monitors")) showMonitors();
