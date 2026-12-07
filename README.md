@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Badger** | Reviews and edits hosts mappings with authenticated saves, backups, and restore | Native; [hosts guide](docs/hosts-editor.md) |
 | **Gecko** | Launches apps or terminals with saved environment-variable profiles | Native; [profile guide](docs/environment-profiles.md) |
 | **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, and saved profiles | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |
 | **Fox** | Suggests installed commands and packages for missing terminal commands | Optional Bash hook + pacman; [setup and usage](docs/command-helper.md) |

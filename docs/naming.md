@@ -24,6 +24,10 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Fox | Command Helper |
 | Bowerbird | Desktop Settings |
 | Gecko | Environment Profiles |
+| Badger | Hosts Editor |
+| Moth | Theme Scheduler (approved, planned) |
+| Woodpecker | Registry Preview (approved, planned) |
+| Cuttlefish | Monitor Profiles (approved, planned) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

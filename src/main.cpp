@@ -20,6 +20,7 @@
 #include <QJsonObject>
 #include "desktopsettings.h"
 #include "environmentprofiles.h"
+#include "hostseditor.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -39,6 +40,13 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "hosts-check") {
+        QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
+        parser.addPositionalArgument("command", "hosts-check"); parser.addPositionalArgument("file", "Hosts file"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) { QTextStream(stderr) << "Usage: westfarthing hosts-check [--json] -- file\n"; return 2; }
+        const auto error = HostsEditor::check(parser.positionalArguments()[1]);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}}).toJson(); return error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "environment-check") {
         QCoreApplication app(argc, argv);
         QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
@@ -184,7 +192,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--environment") ? "westfarthing-gecko"
+    app.setDesktopFileName(app.arguments().contains("--hosts") ? "westfarthing-badger"
+        : app.arguments().contains("--environment") ? "westfarthing-gecko"
         : app.arguments().contains("--settings") ? "westfarthing-bowerbird"
         : app.arguments().contains("--preview") ? "westfarthing-lynx"
         : app.arguments().contains("--colors") ? "westfarthing-niphredil"
@@ -230,6 +239,7 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    HostsEditor hostsEditor;
     EnvironmentProfiles environmentProfiles;
     PortalFilePicker environmentImportPicker, environmentExportPicker, environmentFolderPicker;
     for (auto *picker : {&environmentImportPicker, &environmentExportPicker, &environmentFolderPicker})
@@ -260,6 +270,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("hostsEditor", &hostsEditor);
     engine.rootContext()->setContextProperty("environmentProfiles", &environmentProfiles);
     engine.rootContext()->setContextProperty("environmentImportPicker", &environmentImportPicker);
     engine.rootContext()->setContextProperty("environmentExportPicker", &environmentExportPicker);
@@ -421,8 +432,16 @@ int main(int argc, char *argv[]) {
         }
         if (environmentWindow) { environmentWindow->show(); environmentWindow->raise(); environmentWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> hostsWindow;
+    auto showHosts = [&] {
+        if (!hostsWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/HostsEditor.qml"));
+            if (engine.rootObjects().size() > before) hostsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (hostsWindow) { hostsWindow->show(); hostsWindow->raise(); hostsWindow->requestActivate(); }
+    };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -430,6 +449,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::hostsRequested, &app, showHosts);
         QObject::connect(&tray, &Tray::environmentRequested, &app, showEnvironment);
         QObject::connect(&tray, &Tray::settingsRequested, &app, showSettings);
         QObject::connect(&tray, &Tray::renameRequested, &app, showRename);
@@ -442,7 +462,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--environment")) showEnvironment();
+    if (app.arguments().contains("--hosts")) showHosts();
+    else if (app.arguments().contains("--environment")) showEnvironment();
     else if (app.arguments().contains("--settings")) showSettings();
     else if (previewArgument >= 0) showPreview();
     else if (app.arguments().contains("--colors")) showColors();

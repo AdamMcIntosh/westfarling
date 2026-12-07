@@ -74,3 +74,13 @@ add_executable(environmentprofiles_tests tests/environmentprofiles_tests.cpp src
 target_link_libraries(environmentprofiles_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME environmentprofiles_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:environmentprofiles_tests>)
 set_tests_properties(environmentprofiles_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+# A small fixed-target helper; it never accepts arbitrary privileged file paths.
+add_executable(westfarthing-hosts-save helpers/hosts-save.cpp src/hostsfile.cpp)
+target_include_directories(westfarthing-hosts-save PRIVATE src)
+target_link_libraries(westfarthing-hosts-save PRIVATE Qt6::Core)
+target_compile_options(westfarthing-hosts-save PRIVATE -Wall -Wextra)
+install(TARGETS westfarthing-hosts-save RUNTIME DESTINATION libexec)
+add_executable(hosts_tests tests/hosts_tests.cpp src/resources.qrc)
+target_link_libraries(hosts_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME hosts_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:hosts_tests>)
+set_tests_properties(hosts_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

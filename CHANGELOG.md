@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Badger — Hosts Editor with syntax validation, save review, a fixed-target
+  authenticated helper, metadata-preserving backups, conflict checks and restore.
+
 - Add Gecko — Environment Profiles: named set/unset profiles, app and terminal
   launch review, protected saves, import/export, and headless format validation.
   Profile environments apply only to newly launched processes.

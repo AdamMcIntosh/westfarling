@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_hosts = m_menu.addAction(QString(), this, &Tray::hostsRequested);
+    m_hosts->setObjectName("hosts-editor");
     m_environment = m_menu.addAction(QString(), this, &Tray::environmentRequested);
     m_environment->setObjectName("environment-profiles");
     m_settings = m_menu.addAction(QString(), this, &Tray::settingsRequested);
@@ -70,6 +72,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_hosts->setText(tr("Badger — Hosts Editor"));
     m_environment->setText(tr("Gecko — Environment Profiles"));
     m_settings->setText(tr("Bowerbird — Desktop Settings"));
     m_rename->setText(tr("Otter — Bulk Rename"));
