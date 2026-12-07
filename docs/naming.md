@@ -28,7 +28,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Moth | Theme Scheduler |
 | Woodpecker | Registry Preview |
 | Cuttlefish | Monitor Profiles |
-| Squirrel | Workspaces (approved, planned) |
+| Squirrel | Workspaces |
 | Hermit Crab | Window Layouts (approved, planned) |
 | Swift | Window Switcher (approved, planned) |
 

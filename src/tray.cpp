@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_workspaces = m_menu.addAction(QString(), this, &Tray::workspacesRequested);
+    m_workspaces->setObjectName("workspace-profiles");
     m_monitors = m_menu.addAction(QString(), this, &Tray::monitorsRequested);
     m_monitors->setObjectName("monitor-profiles");
     m_registry = m_menu.addAction(QString(), this, &Tray::registryRequested);
@@ -78,6 +80,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_workspaces->setText(tr("Squirrel — Workspaces"));
     m_monitors->setText(tr("Cuttlefish — Monitor Profiles"));
     m_registry->setText(tr("Woodpecker — Registry Preview"));
     m_scheduler->setText(tr("Moth — Theme Scheduler"));

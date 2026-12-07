@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Squirrel workspace profiles with installed-app groups, reviewed existing-window
+  reuse, separate placement review, and Omarchy monitor/workspace matching.
+
 - Add Cuttlefish monitor profiles with discovered DDC controls, linked brightness,
   saved drafts, reviewed applies, previous-value recovery and hotplug invalidation.
 

@@ -96,3 +96,7 @@ add_executable(monitorprofiles_tests tests/monitorprofiles_tests.cpp src/resourc
 target_link_libraries(monitorprofiles_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME monitorprofiles_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:monitorprofiles_tests>)
 set_tests_properties(monitorprofiles_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(workspaceprofiles_tests tests/workspaceprofiles_tests.cpp src/resources.qrc)
+target_link_libraries(workspaceprofiles_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME workspaceprofiles_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:workspaceprofiles_tests>)
+set_tests_properties(workspaceprofiles_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
