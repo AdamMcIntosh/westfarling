@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_scheduler = m_menu.addAction(QString(), this, &Tray::schedulerRequested);
+    m_scheduler->setObjectName("theme-scheduler");
     m_hosts = m_menu.addAction(QString(), this, &Tray::hostsRequested);
     m_hosts->setObjectName("hosts-editor");
     m_environment = m_menu.addAction(QString(), this, &Tray::environmentRequested);
@@ -72,6 +74,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_scheduler->setText(tr("Moth — Theme Scheduler"));
     m_hosts->setText(tr("Badger — Hosts Editor"));
     m_environment->setText(tr("Gecko — Environment Profiles"));
     m_settings->setText(tr("Bowerbird — Desktop Settings"));

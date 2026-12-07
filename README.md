@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Moth** | Schedules light/dark theme switches with a temporary pause | Omarchy + user systemd timer; [schedule guide](docs/theme-scheduler.md) |
 | **Badger** | Reviews and edits hosts mappings with authenticated saves, backups, and restore | Native; [hosts guide](docs/hosts-editor.md) |
 | **Gecko** | Launches apps or terminals with saved environment-variable profiles | Native; [profile guide](docs/environment-profiles.md) |
 | **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, and saved profiles | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |

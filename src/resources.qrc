@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="ThemeScheduler.qml">ThemeScheduler.qml</file>
         <file alias="HostsEditor.qml">HostsEditor.qml</file>
         <file alias="EnvironmentProfiles.qml">EnvironmentProfiles.qml</file>
         <file alias="DesktopSettings.qml">DesktopSettings.qml</file>

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Moth — Theme Scheduler
+Name[da]=Moth — Temaplanlægning
+Name[ar]=Moth — مجدول السمات
+Comment=Schedule light and dark desktop themes
+Comment[da]=Planlæg lyse og mørke skrivebordstemaer
+Comment[ar]=جدولة سمات سطح المكتب الفاتحة والداكنة
+Exec=westfarthing --theme-scheduler
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Moth;theme;light;dark;schedule;

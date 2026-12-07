@@ -25,7 +25,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Bowerbird | Desktop Settings |
 | Gecko | Environment Profiles |
 | Badger | Hosts Editor |
-| Moth | Theme Scheduler (approved, planned) |
+| Moth | Theme Scheduler |
 | Woodpecker | Registry Preview (approved, planned) |
 | Cuttlefish | Monitor Profiles (approved, planned) |
 

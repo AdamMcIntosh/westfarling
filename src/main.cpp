@@ -21,6 +21,7 @@
 #include "desktopsettings.h"
 #include "environmentprofiles.h"
 #include "hostseditor.h"
+#include "themescheduler.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -40,6 +41,20 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "theme-tick") {
+        QCoreApplication app(argc, argv);
+        if (argc != 2) { QTextStream(stderr) << "Usage: westfarthing theme-tick\n"; return 2; }
+        Translator translator; app.installTranslator(&translator);
+        const auto result = ThemeScheduler::tick(ThemeScheduler::paths(), ThemeScheduler::run);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"ok",result.ok},{"message",result.text}}).toJson(); return result.ok ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "theme-schedule-check") {
+        QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
+        parser.addPositionalArgument("command", "theme-schedule-check"); parser.addPositionalArgument("file", "Moth schedule JSON"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) return 2;
+        const auto error = ThemeScheduler::check(parser.positionalArguments()[1]);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid",error.isEmpty()},{"error",error}}).toJson(); return error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "hosts-check") {
         QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
         parser.addPositionalArgument("command", "hosts-check"); parser.addPositionalArgument("file", "Hosts file"); parser.process(app);
@@ -192,7 +207,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--hosts") ? "westfarthing-badger"
+    app.setDesktopFileName(app.arguments().contains("--theme-scheduler") ? "westfarthing-moth"
+        : app.arguments().contains("--hosts") ? "westfarthing-badger"
         : app.arguments().contains("--environment") ? "westfarthing-gecko"
         : app.arguments().contains("--settings") ? "westfarthing-bowerbird"
         : app.arguments().contains("--preview") ? "westfarthing-lynx"
@@ -239,6 +255,7 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    ThemeScheduler themeScheduler;
     HostsEditor hostsEditor;
     EnvironmentProfiles environmentProfiles;
     PortalFilePicker environmentImportPicker, environmentExportPicker, environmentFolderPicker;
@@ -270,6 +287,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("themeScheduler", &themeScheduler);
     engine.rootContext()->setContextProperty("hostsEditor", &hostsEditor);
     engine.rootContext()->setContextProperty("environmentProfiles", &environmentProfiles);
     engine.rootContext()->setContextProperty("environmentImportPicker", &environmentImportPicker);
@@ -440,8 +458,16 @@ int main(int argc, char *argv[]) {
         }
         if (hostsWindow) { hostsWindow->show(); hostsWindow->raise(); hostsWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> schedulerWindow;
+    auto showScheduler = [&] {
+        if (!schedulerWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/ThemeScheduler.qml"));
+            if (engine.rootObjects().size() > before) schedulerWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
+    };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -449,6 +475,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::schedulerRequested, &app, showScheduler);
         QObject::connect(&tray, &Tray::hostsRequested, &app, showHosts);
         QObject::connect(&tray, &Tray::environmentRequested, &app, showEnvironment);
         QObject::connect(&tray, &Tray::settingsRequested, &app, showSettings);
@@ -462,7 +489,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--hosts")) showHosts();
+    if (app.arguments().contains("--theme-scheduler")) showScheduler();
+    else if (app.arguments().contains("--hosts")) showHosts();
     else if (app.arguments().contains("--environment")) showEnvironment();
     else if (app.arguments().contains("--settings")) showSettings();
     else if (previewArgument >= 0) showPreview();

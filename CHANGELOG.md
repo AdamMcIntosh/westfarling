@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Moth — Theme Scheduler with daily theme pairs, a one-hour pause, reviewed
+  per-user calendar timer setup, missed-event handling and setup rollback.
+
 - Add Badger — Hosts Editor with syntax validation, save review, a fixed-target
   authenticated helper, metadata-preserving backups, conflict checks and restore.
 
