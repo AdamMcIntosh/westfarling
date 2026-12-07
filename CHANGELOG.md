@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add Beaver's Strata folder action and optional destination argument; preview
+  and confirmation remain required before creation.
+- Extend preview fixtures to spreadsheets, presentations, multipage PDF, and
+  longer video; document Lynx as the presentation-preview route from Strata.
+
 - Correct the GitHub repository name to `AdamMcIntosh/westfarthing` and update
   clone, release, contribution, and package source links.
 

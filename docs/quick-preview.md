@@ -35,6 +35,8 @@ provider error. The [format audit](preview-audit.md) records image, document,
 media, corrupt-file, and large-text results. Markdown is highlighted source in
 Sushi but rendered in Strata. Office and media previews need the dependencies
 above; fixture results do not guarantee support for every document or codec.
+For ODP/PPTX presentations that Strata cannot preview inline, use its
+**Actions → Lynx — Quick Preview** menu entry.
 Lynx's theme and language follow Omarchy; Sushi and
 Strata control their own appearance and localization.
 
@@ -51,7 +53,7 @@ Select local files, then choose **Actions → Lynx — Quick Preview**. Strata p
 individual absolute paths as arguments, without shell expansion. The action
 stays running while its Lynx controller is open; close Lynx after previewing to
 finish the action. Strata's own Space preview remains its built-in preview. Otter, Pufferfish, and
-Falcon also have selection actions; see the [integration guide](strata-integration.md)
+Falcon and Beaver also have selection actions; see the [integration guide](strata-integration.md)
 for filters, updates, and removal.
 
 ## Boundaries and troubleshooting

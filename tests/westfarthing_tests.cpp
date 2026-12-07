@@ -568,11 +568,13 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("templates", &templates);
         engine.rootContext()->setContextProperty("templatePicker", &picker);
+        engine.rootContext()->setContextProperty("initialTemplateFolder", QUrl::fromLocalFile(dir.path()));
         engine.load(QUrl("qrc:/Templates.qml")); QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first()); QVERIFY(window);
         QVERIFY(QTest::qWaitForWindowExposed(window)); window->requestActivate(); QVERIFY(QTest::qWaitForWindowActive(window));
         QTRY_VERIFY(!templates.busy());
-        window->setProperty("folder", QUrl::fromLocalFile(dir.path()));
+        QCOMPARE(window->property("folder").toUrl(), QUrl::fromLocalFile(dir.path()));
+        QVERIFY(!templates.canCreate()); QVERIFY(templates.rows().isEmpty());
         auto *name = item(window->contentItem(), "templateName"); QVERIFY(name); name->setProperty("text", "notes.txt");
         QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
         QTRY_VERIFY(templates.canCreate()); QCOMPARE(templates.rows().size(), 1);

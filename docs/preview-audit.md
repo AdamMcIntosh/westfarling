@@ -9,7 +9,8 @@ LibreOffice Fresh 26.8.3, mpv 0.42.0, and GStreamer 1.28.9 were installed.
 
 “Content” means a visible thumbnail derived from file contents; “icon” means a
 generic file/type icon. Media rows verify visible frames, duration, and controls,
-not seeking, audio output, or full playback. GIF animation was not certified.
+not seeking, audio output, or full playback. The extended playback check below
+adds evidence of time progression. GIF animation was not certified.
 
 | Fixture | Strata Space preview | Strata thumbnail | Sushi through Lynx |
 | --- | --- | --- | --- |
@@ -50,7 +51,7 @@ python3 tests/manual/preview-fixtures.py /tmp/westfarthing-preview-audit
 
 The [generator](../tests/manual/preview-fixtures.py) uses Python's standard library.
 Optional ImageMagick and FFmpeg add image/video fixtures; LibreOffice produces a
-second DOCX using a disposable profile. With all three available it creates 19
+second DOCX using a disposable profile. With all three available it creates 25
 fixtures and a SHA-256/size manifest. Audio/video are silent; user documents are
 never read. This is a manual diagnostic tool, not a CI viewer test.
 
@@ -65,10 +66,39 @@ One initial Sushi service run ended with SIGKILL, without a core dump or an
 established cause. Subsequent shorter batches completed. This is not evidence of
 a decoder segfault or a verified fix for that termination.
 
+## Extended Office and playback checks
+
+The same provider versions were checked with six additional fixtures: two-sheet
+ODS/XLSX files, two-slide ODP/PPTX files, a two-page PDF, and a 15-second silent
+H.264 MP4. LibreOffice exports the documents from disposable flat ODF inputs;
+explicit import filters avoid treating the presentation as a drawing. The sheets
+contain numeric values 7 and 21, with 21 cached from a formula. Formula editing or
+recalculation is not part of a read-only preview.
+
+| Fixture | Strata Space preview / thumbnail | Sushi through Lynx |
+| --- | --- | --- |
+| ODS and XLSX | First-sheet cells and values; generic icon. Second-sheet navigation not verified. | Converted first sheet with values and a two-page count |
+| ODP and PPTX | “No preview for this selection”; generic presentation icon | Rendered first slide with a two-page count |
+| Two-page PDF | Both distinct page markers displayed; content thumbnail | Both pages displayed, with Page Down reaching PAGE-2 |
+| 15-second MP4 | Changing video frame and elapsed time after activating Play; content thumbnail | Automatic playback with frame counter progressing from 8.000 to 9.375 seconds |
+
+**Presentation workaround:** select the file in Strata and use **Actions → Lynx —
+Quick Preview**. Sushi/LibreOffice supplies the preview that Strata's inline pane
+lacks. This uses the existing public action; it does not install an unsupported
+Strata renderer or replace its Space behavior. For further spreadsheet sheets,
+use Lynx's converted document or explicitly open the file in LibreOffice.
+
+Timeline interaction in Strata showed a hover preview, but seeking was not
+conclusively established. Audio output, seeking, and hardware decoding remain
+unverified; the fixtures are silent. All 25 fixture hashes were unchanged after
+viewing. A Python accessibility probe aborted because the accessibility bus was
+unavailable; that diagnostic failure was separate from the providers and
+Westfarthing. Subsequent checks used direct window controls.
+
 ## Remaining coverage
 
-Spreadsheets, presentations, legacy Office formats, complex document layout,
-RAW/HEIC/AVIF, animated WebP, multipage/encrypted PDF, network files, seeking,
+Legacy Office formats, complex document layout, spreadsheet navigation and
+recalculation, RAW/HEIC/AVIF, animated WebP, encrypted PDF, network files, seeking,
 hardware decoding, and audible output remain untested. Extend fixtures for these
 before choosing a new preview handler. Common formats already have providers;
 this audit does not justify duplicating their decoders. Strata already supplies

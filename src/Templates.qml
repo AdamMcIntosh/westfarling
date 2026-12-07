@@ -15,7 +15,7 @@ ApplicationWindow {
     Material.background: theme.background
     Material.foreground: theme.foreground
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
-    property url folder: ""
+    property url folder: typeof initialTemplateFolder !== "undefined" ? initialTemplateFolder : ""
     function preview() { templates.preview(choice.currentIndex, folder, outputName.text) }
     onClosing: function(close) { if (templates.busy) { close.accepted = false; templates.cancel() } }
     Component.onCompleted: templates.reload()

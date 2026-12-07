@@ -224,6 +224,12 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("outputPicker", &outputPicker);
     engine.rootContext()->setContextProperty("templates", &templates);
     engine.rootContext()->setContextProperty("templatePicker", &templatePicker);
+    const int templatesArgument = app.arguments().indexOf("--templates");
+    auto templatePaths = templatesArgument >= 0 ? app.arguments().mid(templatesArgument + 1) : QStringList();
+    if (!templatePaths.isEmpty() && templatePaths.first() == "--") templatePaths.removeFirst();
+    const QUrl templateFolder = templatePaths.size() == 1
+        ? QUrl::fromLocalFile(QDir::current().absoluteFilePath(templatePaths.first())) : QUrl();
+    engine.rootContext()->setContextProperty("initialTemplateFolder", templateFolder);
     engine.rootContext()->setContextProperty("colorTools", &colorTools);
     engine.rootContext()->setContextProperty("clipboardTools", &clipboardTools);
     engine.rootContext()->setContextProperty("inspector", &inspector);

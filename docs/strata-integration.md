@@ -13,15 +13,15 @@ file/folder dialogs; choosing Strata for Westfarthing has not replaced those dia
 - Lynx accepts local paths, dropped files, and `westfarthing --preview -- FILE…`.
 - Sushi previews the selection and sends arrow-navigation events to Lynx.
 - Lynx's **Browse in Strata** opens home or reveals the selected file.
-- Installation ships four Strata action templates under
+- Installation ships five Strata action templates under
   `share/westfarthing/strata/westfarthing-*/action.toml`. Importing or copying
   it is a separate user setup step; installing Westfarthing does not modify
   Strata's configuration automatically.
-- The development machine has Sushi 51.2, Strata 1.2.2, and all four actions
+- The development machine has Sushi 51.2, Strata 1.2.2, and all five actions
   installed. This local setup is not an Omarchy package publication.
 
 See the [Lynx guide](quick-preview.md) for setup, controls, and shared-service limits.
-All four actions were launched from Strata’s real selection menu with temporary
+The original four actions were launched from Strata’s real selection menu with temporary
 fixtures. Closing each tool completed its Strata job; opening Otter/Pufferfish
 did not apply any file changes.
 
@@ -32,11 +32,19 @@ did not apply any file changes.
 | Otter | 1–500 local files → Bulk Rename | Opens rename settings; preview and confirmation are still required. Symlinks and hard-linked files are rejected by Otter. |
 | Pufferfish | 1–500 PNG/JPG/JPEG/BMP files → Image Resizer | Opens resize settings; output folder, preview, and confirmation are still required. The backend validates actual image contents and rejects animation/symlinks. |
 | Falcon | One local file or folder → File Inspector | Starts read-only inspection; hidden for multiple selections. Also offered for a folder background. |
+| Beaver | One local folder → File Templates | Preselects that destination; template, output name, preview, and confirmation are still required. Also offered for a folder background. |
 | Lynx | 1–200 local files → Quick Preview | Opens a Sushi preview; keeps one active Lynx navigation session. |
 
-These actions are included in source builds on `dev`. Beaver's
-folder-destination action is a later candidate requiring an explicit destination
-handoff; do not imply support from the existing templates window alone.
+These actions are included in source builds on `dev`. Beaver accepts an optional
+single destination via `westfarthing --templates -- /path/to/folder`. Without it,
+the existing destination picker remains available. Invalid/nonexistent folders
+are rejected at preview; no creation occurs just by opening the tool.
+
+Beaver's real Strata action was checked with a folder containing spaces, Unicode,
+`$()`, and a semicolon: the path arrived as one literal argument, the destination
+was preselected, and the directory stayed empty. Its window test covers preview,
+cancelled confirmation, and confirmed creation with a preselected destination.
+Closing the window finishes the Strata job.
 
 Acceptance checklist:
 
@@ -93,14 +101,15 @@ All 74 automated tests passed after adding these templates.
 ## Preview and thumbnail coverage
 
 The [2026-12-06 format audit](preview-audit.md) records Strata previews and
-thumbnails separately from Sushi previews across 19 synthetic fixtures. Common
+thumbnails separately from Sushi previews across 25 synthetic fixtures. Common
 images, PDF, text, HTML, ODT, and Writer-exported DOCX displayed. Installing
 GStreamer good plugins and libav fixed Sushi's media previews. Markdown renders
 in Strata but remains source in Sushi; a minimal hand-built DOCX failed in Strata
 while the Writer-exported document succeeded.
 
-The audit includes corrupt/unknown inputs and bounded large-text behavior. It
-does not certify all Office formats or media playback. Extend representative
+The extended audit adds spreadsheet/slide fixtures, both PDF pages, and visible
+video playback. Slides lack inline previews in Strata but work through Lynx.
+Seeking, audible output, and broad Office fidelity remain unverified. Extend representative
 fixtures before building add-ons; use supported extension interfaces only. Keep
 Strata's own Space preview and avoid private decoder APIs.
 

@@ -99,8 +99,15 @@ its bootstrap dependencies directly. Use the source installation above meanwhile
 ### Strata selection actions
 
 Source builds on `dev` ship optional Strata menu actions for **Lynx**, **Otter**,
-**Pufferfish**, and **Falcon**. They pass the selected files to each tool; rename
-and resize still require preview and confirmation. See the
+**Pufferfish**, **Falcon**, and **Beaver**. File tools receive the selected files;
+Beaver receives one destination folder. Rename, resize, and template creation
+still require preview and confirmation. You can also preselect Beaver's folder:
+
+```sh
+westfarthing --templates -- '/path/to/destination'
+```
+
+See the
 [setup and removal guide](docs/strata-integration.md). Desktop defaults and
 file-selection dialogs remain unchanged.
 

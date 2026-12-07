@@ -3,7 +3,8 @@
 
 Usage: python tests/manual/preview-fixtures.py /tmp/westfarthing-preview-audit
 Optional ImageMagick and FFmpeg add image/video fixtures. LibreOffice adds a
-Writer-exported DOCX for comparison with the minimal hand-built package. No user files are read.
+Writer-exported DOCX, two-sheet ODS/XLSX, two-slide ODP/PPTX, and a two-page PDF.
+The minimal hand-built DOCX remains for comparison. No user files are read.
 """
 import argparse
 import hashlib
@@ -78,6 +79,63 @@ if shutil.which('libreoffice'):
                         '--headless', '--convert-to', 'docx', '--outdir', str(work),
                         str(root / '14-document.odt')], check=True, timeout=60)
         shutil.copyfile(work / '14-document.docx', root / '19-writer-document.docx')
+
+# Real-suite exports distinguish parser gaps from incomplete hand-built packages.
+# Flat ODF inputs stay in the disposable profile directory, outside the manifest.
+if shutil.which('libreoffice'):
+    with tempfile.TemporaryDirectory(prefix='westfarthing-office-extended-') as temp:
+        work = Path(temp)
+        namespaces = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" '
+                      'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
+                      'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" '
+                      'xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" '
+                      'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" '
+                      'xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
+                      'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" '
+                      'xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2"')
+        sheet = ('<office:document ' + namespaces + ' office:version="1.2" '
+                 'office:mimetype="application/vnd.oasis.opendocument.spreadsheet">'
+                 '<office:body><office:spreadsheet>')
+        for name in ('First sheet', 'Second sheet'):
+            sheet += (f'<table:table table:name="{name}"><table:table-row>'
+                      f'<table:table-cell office:value-type="string"><text:p>{name}</text:p></table:table-cell>'
+                      '<table:table-cell office:value-type="float" office:value="7"><text:p>7</text:p></table:table-cell>'
+                      '<table:table-cell table:formula="of:=[.B1]*3" office:value-type="float" office:value="21"><text:p>21</text:p></table:table-cell>'
+                      '</table:table-row></table:table>')
+        sheet += '</office:spreadsheet></office:body></office:document>'
+        (work / 'sheets.fods').write_text(sheet, encoding='utf-8')
+        slides = ('<office:document ' + namespaces + ' office:version="1.2" '
+                  'office:mimetype="application/vnd.oasis.opendocument.presentation">'
+                  '<office:automatic-styles><style:page-layout style:name="Layout">'
+                  '<style:page-layout-properties fo:page-width="28cm" fo:page-height="21cm" style:print-orientation="landscape"/>'
+                  '</style:page-layout></office:automatic-styles>'
+                  '<office:master-styles><style:master-page style:name="Default" style:page-layout-name="Layout"/></office:master-styles>'
+                  '<office:body><office:presentation>')
+        for number in (1, 2):
+            slides += (f'<draw:page draw:name="Slide {number}" draw:master-page-name="Default">'
+                       '<draw:frame svg:x="2cm" svg:y="2cm" svg:width="24cm" svg:height="12cm">'
+                       f'<draw:text-box><text:p>Westfarthing slide {number}</text:p>'
+                       f'<text:p>Distinct page marker: PAGE-{number}</text:p></draw:text-box>'
+                       '</draw:frame></draw:page>')
+        slides += '</office:presentation></office:body></office:document>'
+        (work / 'slides.fodp').write_text(slides, encoding='utf-8')
+        for source, extension, target in (
+            ('sheets.fods', 'ods', '20-spreadsheet.ods'),
+            ('sheets.fods', 'xlsx', '21-spreadsheet.xlsx'),
+            ('slides.fodp', 'odp', '22-presentation.odp'),
+            ('slides.fodp', 'pptx', '23-presentation.pptx'),
+            ('slides.fodp', 'pdf', '24-multipage.pdf'),
+        ):
+            subprocess.run(['libreoffice', '-env:UserInstallation=' + (work / 'profile').as_uri(),
+                            '--headless', '--infilter=' + ('OpenDocument Presentation Flat XML' if source.endswith('.fodp') else 'OpenDocument Spreadsheet Flat XML'),
+                            '--convert-to', extension, '--outdir', str(work),
+                            str(work / source)], check=True, timeout=60)
+            shutil.copyfile((work / source).with_suffix('.' + extension), root / target)
+if shutil.which('ffmpeg'):
+    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'lavfi',
+                    '-i', 'testsrc2=size=480x300:rate=24', '-t', '15', '-an',
+                    '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+                    str(root / '25-playback.mp4')], check=True, timeout=60)
 
 manifest = {p.name: {'bytes': p.stat().st_size, 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(root.iterdir())}
 (root / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
