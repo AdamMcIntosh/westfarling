@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="AccentPicker.qml">AccentPicker.qml</file>
         <file alias="KeyboardManager.qml">KeyboardManager.qml</file>
         <file alias="WindowPinning.qml">WindowPinning.qml</file>
         <file alias="WindowSwitcher.qml">WindowSwitcher.qml</file>

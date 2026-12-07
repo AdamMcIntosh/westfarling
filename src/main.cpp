@@ -30,6 +30,8 @@
 #include "windowswitcher.h"
 #include "windowpinning.h"
 #include "keyboardmanager.h"
+#include "accentpicker.h"
+#include "accentcatalog.h"
 #include "layoutgeometry.h"
 #include "commandhelper.h"
 #include "rename.h"
@@ -50,6 +52,14 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "accents") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON (the default)"});
+        parser.addOption({"query", "Search characters", "query"}); parser.addPositionalArgument("command", "accents"); parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 2;
+        QTextStream(stdout) << QJsonDocument(QJsonArray::fromVariantList(AccentCatalog::search(AccentCatalog::entries(), parser.value("query")))).toJson();
+        return 0;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "keyboard-check") {
         QCoreApplication app(argc, argv);
         QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON (the default)"});
@@ -272,7 +282,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--keyboard") ? "westfarthing-wren"
+    app.setDesktopFileName(app.arguments().contains("--accents") ? "westfarthing-lark"
+        : app.arguments().contains("--keyboard") ? "westfarthing-wren"
         : app.arguments().contains("--pinning") ? "westfarthing-porcupine"
         : app.arguments().contains("--switcher") ? "westfarthing-swift"
         : app.arguments().contains("--layouts") ? "westfarthing-hermit-crab"
@@ -331,6 +342,8 @@ int main(int argc, char *argv[]) {
     WindowSwitcher windowSwitcher;
     WindowPinning windowPinning;
     KeyboardManager keyboardManager;
+    AccentPicker accentPicker;
+    QObject::connect(&translator, &Translator::changed, &accentPicker, &AccentPicker::retranslate);
     WorkspaceProfiles workspaceProfiles;
     MonitorProfiles monitorProfiles;
     RegistryPreview registryPreview;
@@ -372,6 +385,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("keyboardManager", &keyboardManager);
+    engine.rootContext()->setContextProperty("accentPicker", &accentPicker);
     engine.rootContext()->setContextProperty("workspaceProfiles", &workspaceProfiles);
     engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
     engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
@@ -560,6 +574,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> accentsWindow;
+    auto showAccents = [&]() {
+        if (!accentsWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/AccentPicker.qml"));
+            if (engine.rootObjects().size() > before) accentsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else accentPicker.reload();
+        if (accentsWindow) { accentsWindow->show(); accentsWindow->raise(); accentsWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> keyboardWindow;
     auto showKeyboard = [&]() {
         if (!keyboardWindow) {
@@ -618,7 +640,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -626,6 +648,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::accentsRequested, &app, showAccents);
         QObject::connect(&tray, &Tray::keyboardRequested, &app, showKeyboard);
         QObject::connect(&tray, &Tray::pinningRequested, &app, showPinning);
         QObject::connect(&tray, &Tray::switcherRequested, &app, showSwitcher);
@@ -647,7 +670,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--keyboard")) showKeyboard();
+    if (app.arguments().contains("--accents")) showAccents();
+    else if (app.arguments().contains("--keyboard")) showKeyboard();
     else if (app.arguments().contains("--pinning")) showPinning();
     else if (app.arguments().contains("--switcher")) showSwitcher();
     else if (app.arguments().contains("--layouts")) showLayouts();

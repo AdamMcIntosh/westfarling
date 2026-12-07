@@ -33,7 +33,10 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Swift | Window Switcher |
 | Porcupine | Window Pinning |
 | Wren | Keyboard Manager |
-| Lark | Accent Picker (approved, planned) |
+| Lark | Accent Picker |
+| Mantis | Screen Ruler (approved, planned) |
+| Hummingbird | Crop Preview (approved, planned) |
+| Dragonfly | Presentation Tools (approved, planned) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

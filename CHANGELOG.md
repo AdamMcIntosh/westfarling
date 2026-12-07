@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Lark accent search, explicit UTF-8 clipboard copying, favorites, recent
+  characters and installed Compose-table hints, with keyboard navigation.
 - Add Wren XKB keyboard profiles with Caps Lock presets, compiler validation,
   temporary tests, timed revert, persistent saves and guarded recovery.
 - Add Porcupine window pinning with explicit cross-workspace behavior, review,

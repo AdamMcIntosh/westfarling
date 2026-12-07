@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Lark — Accent Picker
+Name[da]=Lark — Accentvælger
+Name[ar]=Lark — منتقي الأحرف المشكّلة
+Comment=Find accented characters and Compose hints
+Comment[da]=Find bogstaver med accenter og Compose-hjælp
+Comment[ar]=البحث عن أحرف مشكّلة وتلميحات Compose
+Exec=westfarthing --accents
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Lark;Accent;Character;Compose;Unicode;
+StartupNotify=false
