@@ -27,7 +27,10 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Badger | Hosts Editor |
 | Moth | Theme Scheduler |
 | Woodpecker | Registry Preview |
-| Cuttlefish | Monitor Profiles (approved, planned) |
+| Cuttlefish | Monitor Profiles |
+| Squirrel | Workspaces (approved, planned) |
+| Hermit Crab | Window Layouts (approved, planned) |
+| Swift | Window Switcher (approved, planned) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

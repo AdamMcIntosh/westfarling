@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="MonitorProfiles.qml">MonitorProfiles.qml</file>
         <file alias="RegistryPreview.qml">RegistryPreview.qml</file>
         <file alias="ThemeScheduler.qml">ThemeScheduler.qml</file>
         <file alias="HostsEditor.qml">HostsEditor.qml</file>

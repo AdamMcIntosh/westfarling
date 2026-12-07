@@ -23,6 +23,7 @@
 #include "hostseditor.h"
 #include "themescheduler.h"
 #include "registrypreview.h"
+#include "monitorprofiles.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -42,6 +43,13 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "monitor-profile-check") {
+        QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addOption({"json", "JSON output"});
+        parser.addPositionalArgument("command", "monitor-profile-check"); parser.addPositionalArgument("file", "Profile file"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) return 2;
+        const auto error = MonitorProfiles::check(parser.positionalArguments()[1]);
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid",error.isEmpty()},{"error",error}}).toJson(); return error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "registry-check") {
         QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
         parser.addPositionalArgument("command", "registry-check"); parser.addPositionalArgument("file", "Registry file"); parser.process(app);
@@ -216,7 +224,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--registry") ? "westfarthing-woodpecker"
+    app.setDesktopFileName(app.arguments().contains("--monitors") ? "westfarthing-cuttlefish"
+        : app.arguments().contains("--registry") ? "westfarthing-woodpecker"
         : app.arguments().contains("--theme-scheduler") ? "westfarthing-moth"
         : app.arguments().contains("--hosts") ? "westfarthing-badger"
         : app.arguments().contains("--environment") ? "westfarthing-gecko"
@@ -265,6 +274,7 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    MonitorProfiles monitorProfiles;
     RegistryPreview registryPreview;
     PortalFilePicker registryPicker, registryExportPicker;
     for (auto *picker : {&registryPicker, &registryExportPicker}) QObject::connect(picker, &FilePicker::failed, &registryPreview, &RegistryPreview::reportError);
@@ -300,6 +310,7 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("monitorProfiles", &monitorProfiles);
     engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
     engine.rootContext()->setContextProperty("registryPicker", &registryPicker);
     engine.rootContext()->setContextProperty("registryExportPicker", &registryExportPicker);
@@ -486,6 +497,14 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> monitorsWindow;
+    auto showMonitors = [&] {
+        if (!monitorsWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/MonitorProfiles.qml"));
+            if (engine.rootObjects().size() > before) monitorsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (monitorsWindow) { monitorsWindow->show(); monitorsWindow->raise(); monitorsWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> registryWindow;
     auto showRegistry = [&] {
         if (!registryWindow) {
@@ -495,7 +514,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -503,6 +522,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::monitorsRequested, &app, showMonitors);
         QObject::connect(&tray, &Tray::registryRequested, &app, showRegistry);
         QObject::connect(&tray, &Tray::schedulerRequested, &app, showScheduler);
         QObject::connect(&tray, &Tray::hostsRequested, &app, showHosts);
@@ -518,7 +538,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--registry")) showRegistry();
+    if (app.arguments().contains("--monitors")) showMonitors();
+    else if (app.arguments().contains("--registry")) showRegistry();
     else if (app.arguments().contains("--theme-scheduler")) showScheduler();
     else if (app.arguments().contains("--hosts")) showHosts();
     else if (app.arguments().contains("--environment")) showEnvironment();

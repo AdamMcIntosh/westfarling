@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Cuttlefish monitor profiles with discovered DDC controls, linked brightness,
+  saved drafts, reviewed applies, previous-value recovery and hotplug invalidation.
+
 - Add Woodpecker — Registry Preview with bounded .reg parsing, key trees, typed
   value/deletion previews, diagnostics, and exact snapshot/JSON exports.
 
