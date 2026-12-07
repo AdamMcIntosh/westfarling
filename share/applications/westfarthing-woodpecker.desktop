@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Woodpecker — Registry Preview
+Name[da]=Woodpecker — Registreringsdatabasevisning
+Name[ar]=Woodpecker — معاينة السجل
+Comment=Inspect Windows registry files without importing them
+Comment[da]=Undersøg Windows-registreringsfiler uden at importere dem
+Comment[ar]=فحص ملفات سجل Windows دون استيرادها
+Exec=westfarthing --registry %f
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Woodpecker;registry;reg;Windows;preview;

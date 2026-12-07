@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Woodpecker — Registry Preview with bounded .reg parsing, key trees, typed
+  value/deletion previews, diagnostics, and exact snapshot/JSON exports.
+
 - Add Moth — Theme Scheduler with daily theme pairs, a one-hour pause, reviewed
   per-user calendar timer setup, missed-event handling and setup rollback.
 

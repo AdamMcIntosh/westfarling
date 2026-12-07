@@ -22,6 +22,7 @@
 #include "environmentprofiles.h"
 #include "hostseditor.h"
 #include "themescheduler.h"
+#include "registrypreview.h"
 #include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
@@ -41,6 +42,14 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "registry-check") {
+        QCoreApplication app(argc, argv); QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON"});
+        parser.addPositionalArgument("command", "registry-check"); parser.addPositionalArgument("file", "Registry file"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) return 2;
+        QString error; const auto bytes = RegistryFile::read(parser.positionalArguments()[1], &error);
+        auto document = RegistryFile::parse(bytes); if (!error.isEmpty()) document.error = error;
+        QTextStream(stdout) << QJsonDocument(document.json()).toJson(); return document.error.isEmpty() ? 0 : 1;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "theme-tick") {
         QCoreApplication app(argc, argv);
         if (argc != 2) { QTextStream(stderr) << "Usage: westfarthing theme-tick\n"; return 2; }
@@ -207,7 +216,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--theme-scheduler") ? "westfarthing-moth"
+    app.setDesktopFileName(app.arguments().contains("--registry") ? "westfarthing-woodpecker"
+        : app.arguments().contains("--theme-scheduler") ? "westfarthing-moth"
         : app.arguments().contains("--hosts") ? "westfarthing-badger"
         : app.arguments().contains("--environment") ? "westfarthing-gecko"
         : app.arguments().contains("--settings") ? "westfarthing-bowerbird"
@@ -255,6 +265,9 @@ int main(int argc, char *argv[]) {
         return app.exec();
     }
 
+    RegistryPreview registryPreview;
+    PortalFilePicker registryPicker, registryExportPicker;
+    for (auto *picker : {&registryPicker, &registryExportPicker}) QObject::connect(picker, &FilePicker::failed, &registryPreview, &RegistryPreview::reportError);
     ThemeScheduler themeScheduler;
     HostsEditor hostsEditor;
     EnvironmentProfiles environmentProfiles;
@@ -287,6 +300,13 @@ int main(int argc, char *argv[]) {
     QObject::connect(&filePicker, &FilePicker::failed, &renamer, &Rename::reportError);
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    engine.rootContext()->setContextProperty("registryPreview", &registryPreview);
+    engine.rootContext()->setContextProperty("registryPicker", &registryPicker);
+    engine.rootContext()->setContextProperty("registryExportPicker", &registryExportPicker);
+    const int registryArgument = app.arguments().indexOf("--registry");
+    auto registryPaths = registryArgument >= 0 ? app.arguments().mid(registryArgument + 1) : QStringList();
+    if (!registryPaths.isEmpty() && registryPaths.first() == "--") registryPaths.removeFirst();
+    engine.rootContext()->setContextProperty("initialRegistryFile", registryPaths.size() == 1 ? QUrl::fromLocalFile(QFileInfo(registryPaths.first()).absoluteFilePath()) : QUrl());
     engine.rootContext()->setContextProperty("themeScheduler", &themeScheduler);
     engine.rootContext()->setContextProperty("hostsEditor", &hostsEditor);
     engine.rootContext()->setContextProperty("environmentProfiles", &environmentProfiles);
@@ -466,8 +486,16 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> registryWindow;
+    auto showRegistry = [&] {
+        if (!registryWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/RegistryPreview.qml"));
+            if (engine.rootObjects().size() > before) registryWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        }
+        if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
+    };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -475,6 +503,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::registryRequested, &app, showRegistry);
         QObject::connect(&tray, &Tray::schedulerRequested, &app, showScheduler);
         QObject::connect(&tray, &Tray::hostsRequested, &app, showHosts);
         QObject::connect(&tray, &Tray::environmentRequested, &app, showEnvironment);
@@ -489,7 +518,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--theme-scheduler")) showScheduler();
+    if (app.arguments().contains("--registry")) showRegistry();
+    else if (app.arguments().contains("--theme-scheduler")) showScheduler();
     else if (app.arguments().contains("--hosts")) showHosts();
     else if (app.arguments().contains("--environment")) showEnvironment();
     else if (app.arguments().contains("--settings")) showSettings();

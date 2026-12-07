@@ -88,3 +88,7 @@ add_executable(themescheduler_tests tests/themescheduler_tests.cpp src/resources
 target_link_libraries(themescheduler_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME themescheduler_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:themescheduler_tests>)
 set_tests_properties(themescheduler_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(registry_tests tests/registry_tests.cpp src/resources.qrc)
+target_link_libraries(registry_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME registry_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:registry_tests>)
+set_tests_properties(registry_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
