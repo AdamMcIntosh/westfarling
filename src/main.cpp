@@ -17,6 +17,7 @@
 #include <QPointer>
 #include <QFileInfo>
 #include <QJsonObject>
+#include "commandhelper.h"
 #include "rename.h"
 #include "imageresizer.h"
 #include "filetemplates.h"
@@ -35,6 +36,8 @@
 #include "tray.h"
 
 int main(int argc, char *argv[]) {
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "command-not-found")
+        return commandHelperMain(argc, argv);
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "colors") {
         QCoreApplication app(argc, argv);
         QCommandLineParser parser; parser.addHelpOption();

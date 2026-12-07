@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add Fox — Command Helper: headless installed-command suggestions, read-only Arch
+  package-file lookup, and an opt-in interactive Bash hook that preserves existing
+  handlers and exit status 127. See [setup](docs/command-helper.md).
+
 - Add Beaver's Strata folder action and optional destination argument; preview
   and confirmation remain required before creation.
 - Extend preview fixtures to spreadsheets, presentations, multipage PDF, and

@@ -21,6 +21,9 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Falcon | File Inspector |
 | Raccoon | Clipboard Tools |
 | Lynx | Quick Preview |
+| Fox | Command Helper |
+
+Fox was approved for Command Helper when the user accepted the implementation proposal.
 
 Raccoon was subsequently approved for the Advanced Paste utility; Lynx was approved for quick file previews.
 

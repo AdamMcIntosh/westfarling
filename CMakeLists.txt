@@ -48,3 +48,6 @@ install(FILES share/autostart/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_D
 install(DIRECTORY share/strata/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/strata)
 # Exercise the source bootstrap with fake managers; never install packages in CI.
 add_test(NAME setup_dependencies COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-dependencies.sh ${CMAKE_SOURCE_DIR}/bin/setup-dependencies)
+# Source explicitly in interactive Bash; installing never changes shell startup files.
+install(FILES share/shell/fox.bash DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/shell)
+add_test(NAME command_helper COMMAND bash ${CMAKE_SOURCE_DIR}/tests/command-helper.sh $<TARGET_FILE:westfarthing> ${CMAKE_SOURCE_DIR}/share/shell/fox.bash)
