@@ -5,116 +5,460 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1100; height: 820; minimumWidth: 850; minimumHeight: 650
-    visible: true; title: qsTr("Cuttlefish — Monitor Profiles"); color: theme.background
+    width: 1080
+    height: 780
+    minimumWidth: 820
+    minimumHeight: 600
+    visible: true
+    title: qsTr("Cuttlefish — Monitor Profiles")
+    color: theme.background
+
     Material.theme: theme.light ? Material.Light : Material.Dark
-    Material.roundedScale: theme.radius
-    Material.accent: theme.accent; Material.background: theme.background; Material.foreground: theme.foreground
-    LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
+    readonly property bool rtl: Qt.application.layoutDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: rtl
     LayoutMirroring.childrenInherit: true
-    onClosing: function(close) { if (monitorProfiles.busy) close.accepted = false; else if (monitorProfiles.dirty && !discardClose) { close.accepted = false; closeDialog.open() } }
-    property bool discardClose: false
-    property string pendingProfile: ""
-    component PlainLabel: Label { color: theme.foreground; textFormat: Text.PlainText; wrapMode: Text.WordWrap }
-    component ActionButton: Button { id: action; contentItem: Label { text: action.text; color: theme.foreground; textFormat: Text.PlainText; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; opacity: action.enabled ? 1 : 0.4 } }
-    component PanelDialog: Dialog {
-        id: panel
-        anchors.centerIn: Overlay.overlay
-        background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
-        footer: DialogButtonBox {
-            standardButtons: panel.standardButtons
-            onAccepted: panel.accept()
-            onRejected: panel.reject()
-            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
-            LayoutMirroring.childrenInherit: true
+
+    onClosing: function(close) {
+        if (monitorProfiles.busy)
+            close.accepted = false
+        else if (monitorProfiles.dirty && !discardClose) {
+            close.accepted = false
+            closeDialog.open()
         }
     }
-    function refresh() { if (monitorProfiles.dirty) refreshDialog.open(); else monitorProfiles.refresh() }
+
+    property bool discardClose: false
+    property string pendingProfile: ""
+
+    function refresh() {
+        if (monitorProfiles.dirty)
+            refreshDialog.open()
+        else
+            monitorProfiles.refresh()
+    }
+
     ColumnLayout {
-        anchors.fill: parent; anchors.margins: 24; spacing: 12
-        RowLayout {
-            PlainLabel { text: win.title; font.pixelSize: 24; font.bold: true; Layout.fillWidth: true }
-            ActionButton { text: qsTr("Refresh"); enabled: !monitorProfiles.busy; onClicked: win.refresh() }
-            ActionButton { text: qsTr("Help"); onClicked: help.open() }
-        }
-        PlainLabel { Layout.fillWidth: true; text: qsTr("Set supported DDC monitor controls. Changes remain in a draft until you review and apply them.") }
-        PlainLabel { Layout.fillWidth: true; visible: monitorProfiles.stale; text: qsTr("Refresh required before editing or applying. Profiles never apply automatically on login or reconnect.") }
-        RowLayout {
-            Layout.fillWidth: true
-            ComboBox { id: profiles; Layout.fillWidth: true; model: monitorProfiles.profiles; textRole: "name"; valueRole: "file"; enabled: !monitorProfiles.busy }
-            ActionButton { text: qsTr("Load draft"); enabled: !monitorProfiles.busy && !monitorProfiles.stale && profiles.currentIndex >= 0; onClicked: { win.pendingProfile = profiles.currentValue; if (monitorProfiles.dirty) loadDialog.open(); else monitorProfiles.loadProfile(win.pendingProfile) } }
-            TextField { id: profileName; Layout.preferredWidth: 210; placeholderText: qsTr("New profile name"); maximumLength: 80; enabled: !monitorProfiles.busy }
-            ActionButton { text: qsTr("Save draft"); enabled: !monitorProfiles.busy && !monitorProfiles.stale && profileName.text.trim().length > 0; onClicked: monitorProfiles.saveProfile(profileName.text) }
-        }
-        RowLayout {
-            PlainLabel { text: qsTr("Linked brightness (%)") }
-            SpinBox { id: linked; from: 0; to: 100; value: 50; editable: true; enabled: !monitorProfiles.busy && !monitorProfiles.stale }
-            ActionButton { text: qsTr("Set all drafts"); enabled: linked.enabled; onClicked: monitorProfiles.linkBrightness(linked.value) }
+        anchors.fill: parent
+        spacing: 0
+
+        WfTopBar {
+            iconName: "monitor"
+            title: qsTr("Cuttlefish")
+
+            WfComboBox {
+                id: profiles
+                Layout.preferredWidth: 180
+                model: monitorProfiles.profiles
+                textRole: "name"
+                valueRole: "file"
+                enabled: !monitorProfiles.busy
+            }
+
+            WfButton {
+                compact: true
+                text: qsTr("Load draft")
+                enabled: !monitorProfiles.busy && !monitorProfiles.stale && profiles.currentIndex >= 0
+                onClicked: {
+                    win.pendingProfile = profiles.currentValue
+                    if (monitorProfiles.dirty)
+                        loadDialog.open()
+                    else
+                        monitorProfiles.loadProfile(win.pendingProfile)
+                }
+            }
+
+            WfTextField {
+                id: profileName
+                Layout.preferredWidth: 180
+                implicitHeight: 32
+                placeholderText: qsTr("New profile name")
+                maximumLength: 80
+                enabled: !monitorProfiles.busy
+            }
+
+            WfButton {
+                iconName: "save"
+                compact: true
+                text: qsTr("Save draft")
+                enabled: !monitorProfiles.busy && !monitorProfiles.stale && profileName.text.trim().length > 0
+                onClicked: monitorProfiles.saveProfile(profileName.text)
+            }
+
             Item { Layout.fillWidth: true }
-            BusyIndicator { running: monitorProfiles.busy; visible: running; Layout.preferredWidth: 32; Layout.preferredHeight: 32 }
-            ActionButton { text: qsTr("Cancel operation"); visible: monitorProfiles.busy; onClicked: monitorProfiles.cancel() }
+
+            WfButton {
+                iconName: "refresh"
+                subtle: true
+                compact: true
+                tooltipText: qsTr("Refresh")
+                shortcutHint: "Ctrl+R"
+                enabled: !monitorProfiles.busy
+                onClicked: win.refresh()
+            }
+
+            WfButton {
+                iconName: "help"
+                subtle: true
+                compact: true
+                tooltipText: qsTr("Keyboard shortcuts")
+                shortcutHint: "F1"
+                onClicked: help.opened ? help.close() : help.open()
+            }
         }
-        ScrollView {
-            Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: availableWidth
-            ColumnLayout {
-                width: parent.width; spacing: 12
-                Repeater {
-                    model: monitorProfiles.monitors
-                    delegate: Frame {
-                        id: monitorCard
-                        required property var modelData
-                        required property int index
-                        Layout.fillWidth: true
-                        ColumnLayout {
-                            anchors.fill: parent
-                            PlainLabel { Layout.fillWidth: true; font.bold: true; text: monitorCard.modelData.connector + " · " + monitorCard.modelData.name }
-                            PlainLabel { Layout.fillWidth: true; visible: monitorCard.modelData.features.length === 0; text: qsTr("No supported DDC controls were readable. Built-in panels may not support DDC/CI; check the monitor menu and device permissions.") }
-                            Repeater {
-                                model: monitorCard.modelData.features
-                                delegate: RowLayout {
-                                    id: controlRow
-                                    required property var modelData
+
+        // Linked brightness & stale notice strip.
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: linkRow.implicitHeight + 16
+            color: theme.background
+
+            RowLayout {
+                id: linkRow
+                anchors.fill: parent
+                anchors.margins: 8
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
+                spacing: 10
+
+                Label {
+                    text: qsTr("Linked brightness (%)")
+                    textFormat: Text.PlainText
+                    font.pixelSize: 12
+                    font.weight: Font.DemiBold
+                    color: theme.foreground
+                }
+
+                WfSpinBox {
+                    id: linked
+                    from: 0
+                    to: 100
+                    value: 50
+                    enabled: !monitorProfiles.busy && !monitorProfiles.stale
+                }
+
+                WfButton {
+                    compact: true
+                    text: qsTr("Set all drafts")
+                    enabled: linked.enabled
+                    onClicked: monitorProfiles.linkBrightness(linked.value)
+                }
+
+                Label {
+                    visible: monitorProfiles.stale
+                    Layout.fillWidth: true
+                    text: qsTr("Refresh required before editing or applying. Profiles never apply automatically on login or reconnect.")
+                    textFormat: Text.PlainText
+                    font.pixelSize: 12
+                    color: theme.colors.yellow || "#e0af68"
+                    elide: Text.ElideRight
+                }
+
+                Item { Layout.fillWidth: true; visible: !monitorProfiles.stale }
+            }
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.08)
+            }
+        }
+
+        WfStageBackdrop {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            ScrollView {
+                id: monScroll
+                anchors.fill: parent
+                anchors.margins: 16
+                clip: true
+                contentWidth: availableWidth
+                visible: monitorProfiles.monitors.length > 0
+
+                ColumnLayout {
+                    width: monScroll.availableWidth
+                    spacing: 12
+
+                    Repeater {
+                        model: monitorProfiles.monitors
+                        delegate: WfCard {
+                            id: monitorCard
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            implicitHeight: cardCol.implicitHeight + 28
+                            color: theme.background
+
+                            ColumnLayout {
+                                id: cardCol
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 10
+
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    PlainLabel { Layout.preferredWidth: 180; text: controlRow.modelData.code === "10" ? qsTr("Brightness") : controlRow.modelData.code === "12" ? qsTr("Contrast") : qsTr("Monitor volume") }
-                                    PlainLabel { Layout.fillWidth: true; text: qsTr("Current %1 · maximum %2").arg(controlRow.modelData.current).arg(controlRow.modelData.maximum) }
-                                    SpinBox { objectName: "monitorValue"; from: 0; to: controlRow.modelData.maximum; value: controlRow.modelData.target; editable: true; enabled: !monitorProfiles.busy && !monitorProfiles.stale; onValueModified: monitorProfiles.setTarget(monitorCard.index, controlRow.modelData.code, value) }
+                                    spacing: 10
+
+                                    WfIcon {
+                                        name: "monitor"
+                                        size: 16
+                                        color: theme.accent
+                                    }
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: monitorCard.modelData.connector + " · " + monitorCard.modelData.name
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        color: theme.foreground
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    visible: monitorCard.modelData.features.length === 0
+                                    text: qsTr("No supported DDC controls were readable. Built-in panels may not support DDC/CI; check the monitor menu and device permissions.")
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                    opacity: 0.65
+                                    wrapMode: Text.Wrap
+                                }
+
+                                Repeater {
+                                    model: monitorCard.modelData.features
+                                    delegate: RowLayout {
+                                        id: controlRow
+                                        required property var modelData
+                                        Layout.fillWidth: true
+                                        spacing: 12
+
+                                        Label {
+                                            Layout.preferredWidth: 160
+                                            text: controlRow.modelData.code === "10"
+                                                ? qsTr("Brightness")
+                                                : (controlRow.modelData.code === "12" ? qsTr("Contrast") : qsTr("Monitor volume"))
+                                            textFormat: Text.PlainText
+                                            font.pixelSize: 13
+                                            color: theme.foreground
+                                        }
+
+                                        Label {
+                                            Layout.fillWidth: true
+                                            text: qsTr("Current %1 · maximum %2")
+                                                .arg(controlRow.modelData.current)
+                                                .arg(controlRow.modelData.maximum)
+                                            textFormat: Text.PlainText
+                                            font.pixelSize: 12
+                                            color: theme.foreground
+                                            opacity: 0.62
+                                        }
+
+                                        WfSpinBox {
+                                            objectName: "monitorValue"
+                                            from: 0
+                                            to: controlRow.modelData.maximum
+                                            value: controlRow.modelData.target
+                                            enabled: !monitorProfiles.busy && !monitorProfiles.stale
+                                            onValueModified: monitorProfiles.setTarget(monitorCard.index, controlRow.modelData.code, value)
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
-                PlainLabel { Layout.fillWidth: true; visible: monitorProfiles.monitors.length === 0 && !monitorProfiles.busy; text: qsTr("No monitors loaded. Refresh to discover DDC displays.") }
+            }
+
+            Item {
+                anchors.fill: parent
+                visible: monitorProfiles.monitors.length === 0 && !monitorProfiles.busy
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(460, parent.width - 48)
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 48
+                        Layout.preferredHeight: 48
+                        radius: Math.min(6, theme.radius)
+                        color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.14)
+                        border.width: 1
+                        border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.32)
+
+                        WfIcon {
+                            anchors.centerIn: parent
+                            name: "monitor"
+                            size: 22
+                            color: theme.accent
+                        }
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: qsTr("No monitors loaded. Refresh to discover DDC displays.")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                        color: theme.foreground
+                        wrapMode: Text.Wrap
+                    }
+
+                    WfButton {
+                        Layout.alignment: Qt.AlignHCenter
+                        iconName: "refresh"
+                        primary: true
+                        text: qsTr("Refresh")
+                        onClicked: win.refresh()
+                    }
+                }
             }
         }
-        ScrollView { Layout.fillWidth: true; Layout.preferredHeight: Math.min(status.implicitHeight + 8, 110); visible: status.text.length > 0; clip: true; contentWidth: availableWidth
-            TextArea { id: status; text: monitorProfiles.message; readOnly: true; textFormat: TextEdit.PlainText; wrapMode: TextEdit.Wrap; color: theme.foreground; background: null }
-        }
-        RowLayout {
-            PlainLabel { Layout.fillWidth: true; text: qsTr("Profiles are tied to monitor EDID and connector. Applying saves previous values for manual recovery.") }
-            ActionButton { objectName: "monitorReview"; text: qsTr("Review changes"); enabled: monitorProfiles.dirty && !monitorProfiles.busy && !monitorProfiles.stale; onClicked: if (monitorProfiles.preview()) reviewDialog.open() }
+
+        WfStatusBar {
+            statusText: monitorProfiles.busy ? qsTr("Working…") : (monitorProfiles.dirty ? qsTr("Review changes") : qsTr("Ready"))
+            statusTone: monitorProfiles.dirty ? "warning" : (monitorProfiles.monitors.length > 0 ? "active" : "idle")
+            message: monitorProfiles.message
+
+            WfButton {
+                visible: monitorProfiles.busy
+                iconName: "stop"
+                compact: true
+                danger: true
+                text: qsTr("Cancel operation")
+                onClicked: monitorProfiles.cancel()
+            }
+
+            WfButton {
+                objectName: "monitorReview"
+                iconName: "check"
+                compact: true
+                primary: true
+                text: qsTr("Review changes")
+                shortcutHint: "Ctrl+Enter"
+                enabled: monitorProfiles.dirty && !monitorProfiles.busy && !monitorProfiles.stale
+                onClicked: {
+                    if (monitorProfiles.preview())
+                        reviewDialog.open()
+                }
+            }
         }
     }
-    PanelDialog {
-        id: reviewDialog; objectName: "monitorReviewDialog"; anchors.centerIn: parent; width: Math.min(760, win.width - 60); modal: true; focus: true; title: qsTr("Apply monitor changes?")
+
+    WfDialog {
+        id: reviewDialog
+        objectName: "monitorReviewDialog"
+        title: qsTr("Apply monitor changes?")
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: ColumnLayout {
-            LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft; LayoutMirroring.childrenInherit: true
-            PlainLabel { Layout.fillWidth: true; text: qsTr("Controls are applied one at a time. If a monitor disconnects or rejects a value, earlier changes may remain. Refresh before loading the previous-values profile.") }
-            ScrollView { Layout.fillWidth: true; Layout.preferredHeight: 240; clip: true; contentWidth: availableWidth; TextArea { text: monitorProfiles.review; readOnly: true; textFormat: TextEdit.PlainText; wrapMode: TextEdit.Wrap; color: theme.foreground } }
+            LayoutMirroring.enabled: win.rtl
+            LayoutMirroring.childrenInherit: true
+            spacing: 10
+
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Controls are applied one at a time. If a monitor disconnects or rejects a value, earlier changes may remain. Refresh before loading the previous-values profile.")
+                textFormat: Text.PlainText
+                font.pixelSize: 12
+                color: theme.foreground
+                opacity: 0.72
+                wrapMode: Text.Wrap
+            }
+
+            WfCard {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 220
+                recessed: true
+
+                ScrollView {
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    clip: true
+                    contentWidth: availableWidth
+
+                    TextArea {
+                        text: monitorProfiles.review
+                        readOnly: true
+                        textFormat: TextEdit.PlainText
+                        wrapMode: TextEdit.Wrap
+                        color: theme.foreground
+                        font.pixelSize: 12
+                        background: null
+                    }
+                }
+            }
         }
         onAccepted: monitorProfiles.apply()
+        Component.onCompleted: {
+            footer.LayoutMirroring.enabled = win.rtl
+            footer.LayoutMirroring.childrenInherit = true
+        }
     }
-    PanelDialog { id: refreshDialog; anchors.centerIn: parent; modal: true; focus: true; title: qsTr("Discard draft and refresh?"); standardButtons: Dialog.Ok | Dialog.Cancel; onAccepted: monitorProfiles.refresh() }
-    PanelDialog { id: loadDialog; anchors.centerIn: parent; modal: true; focus: true; title: qsTr("Replace draft with profile values?"); standardButtons: Dialog.Ok | Dialog.Cancel; onAccepted: monitorProfiles.loadProfile(win.pendingProfile) }
-    PanelDialog { id: closeDialog; anchors.centerIn: parent; modal: true; focus: true; title: qsTr("Close and discard draft changes?"); standardButtons: Dialog.Ok | Dialog.Cancel; onAccepted: { win.discardClose = true; win.close() } }
-    PanelDialog {
-        id: help; objectName: "monitorHelp"; anchors.centerIn: parent; width: Math.min(760, win.width - 60); modal: true; focus: true; title: qsTr("Cuttlefish shortcuts"); standardButtons: Dialog.Close
-        contentItem: PlainLabel { text: qsTr("Ctrl+R: refresh\nCtrl+Return: review changes\nCtrl+W / Ctrl+Q: close\nF1 / Ctrl+?: help\n\nRead supported brightness, contrast and monitor volume through ddcutil. Values use each monitor's native range. Save creates a new profile; loading changes only the draft. Linked brightness sets the same percentage across supported displays. Input switching, power, rotation and laptop backlight controls are not included."); LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft }
+
+    WfDialog {
+        id: refreshDialog
+        title: qsTr("Discard draft and refresh?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: monitorProfiles.refresh()
+        Component.onCompleted: {
+            footer.LayoutMirroring.enabled = win.rtl
+            footer.LayoutMirroring.childrenInherit = true
+        }
     }
+
+    WfDialog {
+        id: loadDialog
+        title: qsTr("Replace draft with profile values?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: monitorProfiles.loadProfile(win.pendingProfile)
+        Component.onCompleted: {
+            footer.LayoutMirroring.enabled = win.rtl
+            footer.LayoutMirroring.childrenInherit = true
+        }
+    }
+
+    WfDialog {
+        id: closeDialog
+        title: qsTr("Close and discard draft changes?")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: {
+            win.discardClose = true
+            win.close()
+        }
+        Component.onCompleted: {
+            footer.LayoutMirroring.enabled = win.rtl
+            footer.LayoutMirroring.childrenInherit = true
+        }
+    }
+
+    WfHelpOverlay {
+        id: help
+        objectName: "monitorHelp"
+        rtl: win.rtl
+        heading: qsTr("Cuttlefish shortcuts")
+        summary: qsTr("Inspect and stage DDC/CI brightness, contrast, and monitor volume controls via ddcutil, link brightness across displays, and review changes before applying.")
+        shortcuts: [
+            { keys: "Ctrl+R", action: qsTr("Refresh") },
+            { keys: "Ctrl+Enter", action: qsTr("Review changes") },
+            { keys: "F1 / Ctrl+?", action: qsTr("Show or hide keyboard shortcuts") },
+            { keys: "Ctrl+W / Ctrl+Q", action: qsTr("Close") }
+        ]
+    }
+
     Shortcut { sequence: "Ctrl+R"; enabled: !monitorProfiles.busy; onActivated: win.refresh() }
-    Shortcut { sequence: "Ctrl+Return"; enabled: !monitorProfiles.busy; onActivated: if (monitorProfiles.preview()) reviewDialog.open() }
+    Shortcut { sequence: "Ctrl+Return"; enabled: !monitorProfiles.busy; onActivated: { if (monitorProfiles.preview()) reviewDialog.open() } }
     Shortcut { sequences: ["Ctrl+W", "Ctrl+Q"]; onActivated: win.close() }
-    Shortcut { sequence: "F1"; onActivated: help.open() }
-    Shortcut { sequence: "Ctrl+?"; onActivated: help.open() }
+    Shortcut { sequence: "F1"; onActivated: help.opened ? help.close() : help.open() }
+    Shortcut { sequence: "Ctrl+?"; onActivated: help.opened ? help.close() : help.open() }
     Component.onCompleted: monitorProfiles.refresh()
 }

@@ -5,89 +5,316 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 920; height: 740; minimumWidth: 780; minimumHeight: 650
-    visible: true; title: qsTr("Moth — Theme Scheduler"); color: theme.background
+    width: 880
+    height: 660
+    minimumWidth: 700
+    minimumHeight: 540
+    visible: true
+    title: qsTr("Moth — Theme Scheduler")
+    color: theme.background
+
     Material.theme: theme.light ? Material.Light : Material.Dark
-    Material.accent: theme.accent; Material.background: theme.background; Material.foreground: theme.foreground
+    Material.accent: theme.accent
+    Material.background: theme.background
+    Material.foreground: theme.foreground
+
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     property bool allowClose: false
     property bool reloadPending: false
-    function requestReload() { if (themeScheduler.dirty) { reloadPending = true; discard.open() } else themeScheduler.reload() }
-    function review() { if (themeScheduler.preview()) confirmation.open() }
-    onClosing: function(event) {
-        if (themeScheduler.busy) event.accepted = false
-        else if (themeScheduler.dirty && !allowClose) { event.accepted = false; reloadPending = false; discard.open() }
+
+    function requestReload() {
+        if (themeScheduler.dirty) {
+            reloadPending = true
+            discard.open()
+        } else {
+            themeScheduler.reload()
+        }
     }
+    function review() {
+        if (themeScheduler.preview())
+            confirmation.open()
+    }
+
+    onClosing: function(event) {
+        if (themeScheduler.busy)
+            event.accepted = false
+        else if (themeScheduler.dirty && !allowClose) {
+            event.accepted = false
+            reloadPending = false
+            discard.open()
+        }
+    }
+
     Shortcut { sequence: "Ctrl+S"; enabled: !themeScheduler.busy; onActivated: win.review() }
     Shortcut { sequence: "Ctrl+R"; enabled: !themeScheduler.busy; onActivated: win.requestReload() }
     Shortcut { sequence: "Ctrl+Q"; onActivated: win.close() }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "F1"; onActivated: help.open() }
-    Shortcut { sequence: "Ctrl+?"; onActivated: help.open() }
-    component ActionButton: Button { Material.roundedScale: theme.radius }
-    component PlainLabel: Label { textFormat: Text.PlainText; wrapMode: Text.Wrap }
-    component PanelDialog: Dialog {
-        anchors.centerIn: Overlay.overlay; width: Math.min(720, win.width - 48)
-        modal: true; focus: true; Material.roundedScale: theme.radius
-        background: Rectangle { color: theme.background; border.color: theme.accent; radius: theme.radius }
-    }
+    Shortcut { sequence: "F1"; onActivated: help.opened ? help.close() : help.open() }
+    Shortcut { sequence: "Ctrl+?"; onActivated: help.opened ? help.close() : help.open() }
+
     Item {
-        anchors.fill: parent; LayoutMirroring.enabled: win.rightToLeft; LayoutMirroring.childrenInherit: true
+        anchors.fill: parent
+        LayoutMirroring.enabled: win.rightToLeft
+        LayoutMirroring.childrenInherit: true
+
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 24; spacing: 16
-            RowLayout {
-                PlainLabel { Layout.fillWidth: true; text: qsTr("Moth — Theme Scheduler"); font.pixelSize: 24; font.bold: true }
-                ActionButton { text: qsTr("Help"); onClicked: help.open() }
-            }
-            PlainLabel { Layout.fillWidth: true; text: qsTr("Choose two daily theme switches. The schedule runs while your graphical session is active, even after you close this window.") }
-            ScrollView {
-                id: scroller; Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
-                ColumnLayout {
-                    width: scroller.availableWidth; spacing: 16; enabled: !themeScheduler.busy
-                    Switch { objectName: "mothEnabled"; text: qsTr("Enable automatic theme switching"); checked: themeScheduler.draft.enabled; onToggled: themeScheduler.setField("enabled", checked) }
-                    GridLayout {
-                        Layout.fillWidth: true; columns: 2; columnSpacing: 24; rowSpacing: 12
-                        PlainLabel { text: qsTr("Light theme"); Layout.fillWidth: true }
-                        PlainLabel { text: qsTr("Switch time (24-hour)"); Layout.preferredWidth: 220 }
-                        ComboBox { objectName: "mothLight"; Layout.fillWidth: true; model: themeScheduler.themes; currentIndex: model.indexOf(themeScheduler.draft.lightTheme); onActivated: themeScheduler.setField("lightTheme", currentText); Material.roundedScale: theme.radius }
-                        TextField { objectName: "mothLightAt"; text: themeScheduler.draft.lightAt; placeholderText: "07:00"; onTextEdited: themeScheduler.setField("lightAt", text); Material.roundedScale: theme.radius }
-                        PlainLabel { text: qsTr("Dark theme"); Layout.fillWidth: true }
-                        PlainLabel { text: qsTr("Switch time (24-hour)"); Layout.preferredWidth: 220 }
-                        ComboBox { objectName: "mothDark"; Layout.fillWidth: true; model: themeScheduler.themes; currentIndex: model.indexOf(themeScheduler.draft.darkTheme); onActivated: themeScheduler.setField("darkTheme", currentText); Material.roundedScale: theme.radius }
-                        TextField { objectName: "mothDarkAt"; text: themeScheduler.draft.darkAt; placeholderText: "19:00"; onTextEdited: themeScheduler.setField("darkAt", text); Material.roundedScale: theme.radius }
-                    }
-                    PlainLabel { Layout.fillWidth: true; text: qsTr("Times follow the local timezone. Missed calendar switches are checked after login or resume; the computer is not woken for a theme change.") }
-                    RowLayout {
-                        ActionButton { text: qsTr("Pause for one hour"); enabled: themeScheduler.draft.enabled; onClicked: { themeScheduler.pauseHour(); win.review() } }
-                        ActionButton { text: qsTr("Resume schedule"); enabled: themeScheduler.draft.enabled; onClicked: { themeScheduler.resume(); win.review() } }
-                    }
-                    PlainLabel { Layout.fillWidth: true; text: themeScheduler.draft.pauseUntil > 0 ? qsTr("Pause ends: %1").arg(new Date(themeScheduler.draft.pauseUntil * 1000).toLocaleString(Qt.locale())) : qsTr("Not paused") }
-                    PlainLabel { text: qsTr("Last scheduled operation"); font.bold: true }
-                    PlainLabel { Layout.fillWidth: true; text: themeScheduler.status }
+            anchors.fill: parent
+            spacing: 0
+
+            WfTopBar {
+                iconName: "sun"
+                title: qsTr("Moth")
+
+                Item { Layout.fillWidth: true }
+
+                WfButton {
+                    iconName: "refresh"
+                    subtle: true
+                    compact: true
+                    tooltipText: qsTr("Reload")
+                    shortcutHint: "Ctrl+R"
+                    enabled: !themeScheduler.busy
+                    onClicked: win.requestReload()
+                }
+
+                WfButton {
+                    iconName: "help"
+                    subtle: true
+                    compact: true
+                    tooltipText: qsTr("Keyboard shortcuts")
+                    shortcutHint: "F1"
+                    onClicked: help.opened ? help.close() : help.open()
                 }
             }
-            PlainLabel { Layout.fillWidth: true; text: themeScheduler.message; visible: text.length > 0 }
-            RowLayout {
-                PlainLabel { Layout.fillWidth: true; text: themeScheduler.dirty ? qsTr("Unsaved changes") : qsTr("No unsaved changes") }
-                BusyIndicator { visible: themeScheduler.busy; running: visible; Layout.preferredWidth: 32; Layout.preferredHeight: 32 }
-                ActionButton { text: qsTr("Reload"); enabled: !themeScheduler.busy; onClicked: win.requestReload() }
-                ActionButton { text: qsTr("Review schedule"); enabled: !themeScheduler.busy; onClicked: win.review() }
+
+            WfStageBackdrop {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ScrollView {
+                    id: scroller
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    contentWidth: availableWidth
+                    clip: true
+
+                    ColumnLayout {
+                        width: Math.min(620, scroller.availableWidth)
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 14
+                        enabled: !themeScheduler.busy
+
+                        WfCard {
+                            Layout.fillWidth: true
+                            implicitHeight: schedCol.implicitHeight + 36
+                            color: theme.background
+                            accented: themeScheduler.draft.enabled
+
+                            ColumnLayout {
+                                id: schedCol
+                                anchors.fill: parent
+                                anchors.margins: 18
+                                spacing: 14
+
+                                Switch {
+                                    objectName: "mothEnabled"
+                                    text: qsTr("Enable automatic theme switching")
+                                    checked: themeScheduler.draft.enabled
+                                    onToggled: themeScheduler.setField("enabled", checked)
+                                }
+
+                                GridLayout {
+                                    Layout.fillWidth: true
+                                    columns: 2
+                                    columnSpacing: 16
+                                    rowSpacing: 8
+
+                                    RowLayout {
+                                        spacing: 6
+                                        WfIcon { name: "sun"; size: 14; color: theme.accent }
+                                        Label { text: qsTr("Light theme"); textFormat: Text.PlainText; font.pixelSize: 12; font.weight: Font.DemiBold; color: theme.foreground }
+                                    }
+                                    Label { text: qsTr("Switch time (24-hour)"); textFormat: Text.PlainText; font.pixelSize: 12; color: theme.foreground; opacity: 0.75; Layout.preferredWidth: 180 }
+
+                                    WfComboBox {
+                                        objectName: "mothLight"
+                                        Layout.fillWidth: true
+                                        model: themeScheduler.themes
+                                        currentIndex: model.indexOf(themeScheduler.draft.lightTheme)
+                                        onActivated: themeScheduler.setField("lightTheme", currentText)
+                                    }
+                                    WfTextField {
+                                        objectName: "mothLightAt"
+                                        Layout.preferredWidth: 180
+                                        text: themeScheduler.draft.lightAt
+                                        placeholderText: "07:00"
+                                        onTextEdited: themeScheduler.setField("lightAt", text)
+                                    }
+
+                                    RowLayout {
+                                        spacing: 6
+                                        Layout.topMargin: 6
+                                        WfIcon { name: "moon"; size: 14; color: theme.accent }
+                                        Label { text: qsTr("Dark theme"); textFormat: Text.PlainText; font.pixelSize: 12; font.weight: Font.DemiBold; color: theme.foreground }
+                                    }
+                                    Label { text: qsTr("Switch time (24-hour)"); textFormat: Text.PlainText; font.pixelSize: 12; color: theme.foreground; opacity: 0.75; Layout.preferredWidth: 180; Layout.topMargin: 6 }
+
+                                    WfComboBox {
+                                        objectName: "mothDark"
+                                        Layout.fillWidth: true
+                                        model: themeScheduler.themes
+                                        currentIndex: model.indexOf(themeScheduler.draft.darkTheme)
+                                        onActivated: themeScheduler.setField("darkTheme", currentText)
+                                    }
+                                    WfTextField {
+                                        objectName: "mothDarkAt"
+                                        Layout.preferredWidth: 180
+                                        text: themeScheduler.draft.darkAt
+                                        placeholderText: "19:00"
+                                        onTextEdited: themeScheduler.setField("darkAt", text)
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: qsTr("Times follow the local timezone. Missed calendar switches are checked after login or resume; the computer is not woken for a theme change.")
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                    opacity: 0.62
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+
+                        WfCard {
+                            Layout.fillWidth: true
+                            implicitHeight: pauseCol.implicitHeight + 28
+                            color: theme.background
+
+                            ColumnLayout {
+                                id: pauseCol
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 10
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: themeScheduler.draft.pauseUntil > 0
+                                            ? qsTr("Pause ends: %1").arg(new Date(themeScheduler.draft.pauseUntil * 1000).toLocaleString(Qt.locale()))
+                                            : qsTr("Not paused")
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 13
+                                        font.weight: Font.DemiBold
+                                        color: theme.foreground
+                                    }
+
+                                    WfButton {
+                                        iconName: "freeze"
+                                        compact: true
+                                        text: qsTr("Pause for one hour")
+                                        enabled: themeScheduler.draft.enabled
+                                        onClicked: {
+                                            themeScheduler.pauseHour()
+                                            win.review()
+                                        }
+                                    }
+
+                                    WfButton {
+                                        iconName: "play"
+                                        compact: true
+                                        text: qsTr("Resume schedule")
+                                        enabled: themeScheduler.draft.enabled
+                                        onClicked: {
+                                            themeScheduler.resume()
+                                            win.review()
+                                        }
+                                    }
+                                }
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    text: themeScheduler.status
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                    opacity: 0.68
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            WfStatusBar {
+                statusText: themeScheduler.busy ? qsTr("Working…") : (themeScheduler.dirty ? qsTr("Unsaved changes") : qsTr("No unsaved changes"))
+                statusTone: themeScheduler.dirty ? "warning" : (themeScheduler.draft.enabled ? "active" : "idle")
+                message: themeScheduler.message
+
+                WfButton {
+                    iconName: "check"
+                    compact: true
+                    primary: true
+                    text: qsTr("Review schedule")
+                    shortcutHint: "Ctrl+S"
+                    enabled: !themeScheduler.busy
+                    onClicked: win.review()
+                }
             }
         }
     }
-    PanelDialog {
-        id: confirmation; objectName: "mothConfirmation"; title: qsTr("Review schedule")
+
+    WfDialog {
+        id: confirmation
+        objectName: "mothConfirmation"
+        title: qsTr("Review schedule")
         standardButtons: Dialog.Save | Dialog.Cancel
         onAccepted: themeScheduler.apply()
-        contentItem: PlainLabel { text: themeScheduler.review }
+        contentItem: Label {
+            text: themeScheduler.review
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: theme.foreground
+            LayoutMirroring.enabled: win.rightToLeft
+        }
     }
-    PanelDialog {
-        id: discard; title: qsTr("Discard unsaved changes?"); standardButtons: Dialog.Discard | Dialog.Cancel
-        onDiscarded: { if (win.reloadPending) themeScheduler.reload(); else { win.allowClose = true; win.close() } }
-        contentItem: PlainLabel { text: qsTr("Your draft has not been saved.") }
+
+    WfDialog {
+        id: discard
+        title: qsTr("Discard unsaved changes?")
+        standardButtons: Dialog.Discard | Dialog.Cancel
+        onDiscarded: {
+            if (win.reloadPending)
+                themeScheduler.reload()
+            else {
+                win.allowClose = true
+                win.close()
+            }
+        }
+        contentItem: Label {
+            text: qsTr("Your draft has not been saved.")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: theme.foreground
+            LayoutMirroring.enabled: win.rightToLeft
+        }
     }
-    PanelDialog {
-        id: help; title: qsTr("Moth shortcuts"); standardButtons: Dialog.Close
-        contentItem: PlainLabel { text: qsTr("Ctrl+S: review schedule\nCtrl+R: reload\nCtrl+W / Ctrl+Q: close\nF1 / Ctrl+?: help\n\nSave installs a per-user systemd timer. Turn off automatic switching and save to disable it. A one-hour pause keeps your chosen theme until the pause expires. Manual theme changes otherwise last until the next scheduled event. Use Bowerbird to edit themes.") }
+
+    WfHelpOverlay {
+        id: help
+        rtl: win.rightToLeft
+        heading: qsTr("Moth shortcuts")
+        summary: qsTr("Schedule two daily Omarchy theme switches via a per-user systemd timer. Manual theme changes last until the next scheduled event; pause holds your choice for one hour.")
+        shortcuts: [
+            { keys: "Ctrl+S", action: qsTr("Review schedule") },
+            { keys: "Ctrl+R", action: qsTr("Reload") },
+            { keys: "F1 / Ctrl+?", action: qsTr("Show or hide keyboard shortcuts") },
+            { keys: "Ctrl+W / Ctrl+Q", action: qsTr("Close") }
+        ]
     }
 }

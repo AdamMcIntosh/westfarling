@@ -6,6 +6,13 @@
         <file alias="WfLaunchCard.qml">WfLaunchCard.qml</file>
         <file alias="WfStageBackdrop.qml">WfStageBackdrop.qml</file>
         <file alias="WfHelpOverlay.qml">WfHelpOverlay.qml</file>
+        <file alias="WfTopBar.qml">WfTopBar.qml</file>
+        <file alias="WfStatusBar.qml">WfStatusBar.qml</file>
+        <file alias="WfCard.qml">WfCard.qml</file>
+        <file alias="WfTextField.qml">WfTextField.qml</file>
+        <file alias="WfComboBox.qml">WfComboBox.qml</file>
+        <file alias="WfSpinBox.qml">WfSpinBox.qml</file>
+        <file alias="WfDialog.qml">WfDialog.qml</file>
         <file alias="MouseUtilities.qml">MouseUtilities.qml</file>
         <file alias="CommandPalette.qml">CommandPalette.qml</file>
         <file alias="TextExtractor.qml">TextExtractor.qml</file>

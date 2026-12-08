@@ -5,121 +5,506 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 1080; height: 820
-    minimumWidth: 860; minimumHeight: 740
+    width: 1080
+    height: 780
+    minimumWidth: 820
+    minimumHeight: 620
     visible: true
     title: qsTr("Pufferfish — Image Resizer")
     color: theme.background
+
     Material.theme: theme.light ? Material.Light : Material.Dark
     Material.accent: theme.accent
     Material.background: theme.background
     Material.foreground: theme.foreground
+
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
     property var files: initialResizeFiles
     property url folder: ""
-    function preview() { resizer.preview(files, folder, targetWidth.value, targetHeight.value, mode.currentIndex === 1, format.currentIndex === 0 ? "png" : "jpeg", quality.value) }
-    function selectFiles(urls) { files = urls; resizer.invalidate() }
-    function selectFolder(urls) { if (urls.length) { folder = urls[0]; resizer.invalidate() } }
-    onClosing: function(close) { if (resizer.busy) { close.accepted = false; resizer.cancel() } }
+
+    function preview() {
+        resizer.preview(files, folder, targetWidth.value, targetHeight.value, mode.currentIndex === 1, format.currentIndex === 0 ? "png" : "jpeg", quality.value)
+    }
+    function selectFiles(urls) {
+        files = urls
+        resizer.invalidate()
+    }
+    function selectFolder(urls) {
+        if (urls.length) {
+            folder = urls[0]
+            resizer.invalidate()
+        }
+    }
+
+    onClosing: function(close) {
+        if (resizer.busy) {
+            close.accepted = false
+            resizer.cancel()
+        }
+    }
+
     Connections { target: imagePicker; function onSelected(urls) { win.selectFiles(urls) } }
     Connections { target: outputPicker; function onSelected(urls) { win.selectFolder(urls) } }
-    Shortcut { sequence: "Ctrl+O"; enabled: !resizer.busy; onActivated: imagePicker.openImages() }
-    Shortcut { sequence: "Ctrl+Return"; enabled: !resizer.busy; onActivated: win.preview() }
-    Shortcut { sequence: "Ctrl+S"; enabled: resizer.canExport; onActivated: exportDialog.open() }
+
+    Shortcut { sequence: "Ctrl+O"; enabled: !resizer.busy && !exportDialog.opened && !help.opened; onActivated: imagePicker.openImages() }
+    Shortcut { sequence: "Ctrl+Return"; enabled: !resizer.busy && !exportDialog.opened && !help.opened; onActivated: win.preview() }
+    Shortcut { sequence: "Ctrl+S"; enabled: resizer.canExport && !exportDialog.opened && !help.opened; onActivated: exportDialog.open() }
     Shortcut { sequence: "Ctrl+W"; onActivated: win.close() }
-    Shortcut { sequence: "F1"; onActivated: help.open() }
-    Shortcut { sequence: "Ctrl+?"; onActivated: help.open() }
-    DropArea { anchors.fill: parent; enabled: !resizer.busy; onDropped: function(drop) { if (drop.hasUrls) win.selectFiles(drop.urls) } }
+    Shortcut { sequence: "F1"; onActivated: help.opened ? help.close() : help.open() }
+    Shortcut { sequence: "Ctrl+?"; onActivated: help.opened ? help.close() : help.open() }
+
+    DropArea {
+        anchors.fill: parent
+        enabled: !resizer.busy
+        onDropped: function(drop) {
+            if (drop.hasUrls)
+                win.selectFiles(drop.urls)
+        }
+    }
+
     Item {
         anchors.fill: parent
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
+
         ColumnLayout {
-            anchors.fill: parent; anchors.margins: 24; spacing: 10
-            Label { text: qsTr("Pufferfish — Image Resizer"); font.pixelSize: 24; font.bold: true }
-            Label { text: qsTr("Resize copies of your images. Original files are never replaced."); Layout.fillWidth: true; wrapMode: Text.Wrap }
+            anchors.fill: parent
+            spacing: 0
+
+            WfTopBar {
+                iconName: "image"
+                title: qsTr("Pufferfish")
+
+                WfButton {
+                    iconName: "image"
+                    text: qsTr("Select images…")
+                    shortcutHint: "Ctrl+O"
+                    primary: win.files.length === 0
+                    enabled: !resizer.busy
+                    onClicked: imagePicker.openImages()
+                }
+
+                WfButton {
+                    iconName: "folder"
+                    text: qsTr("Output folder…")
+                    enabled: !resizer.busy
+                    onClicked: outputPicker.openFolder()
+                }
+
+                Item { Layout.fillWidth: true }
+
+                WfButton {
+                    objectName: "resizePreview"
+                    iconName: "eye"
+                    text: qsTr("Preview")
+                    shortcutHint: "Ctrl+Enter"
+                    primary: win.files.length > 0 && !resizer.canExport
+                    enabled: !resizer.busy
+                    onClicked: win.preview()
+                }
+
+                WfButton {
+                    objectName: "resizeExport"
+                    iconName: "save"
+                    text: qsTr("Export copies…")
+                    shortcutHint: "Ctrl+S"
+                    primary: resizer.canExport
+                    enabled: resizer.canExport
+                    onClicked: exportDialog.open()
+                }
+
+                WfButton {
+                    visible: resizer.busy
+                    iconName: "stop"
+                    danger: true
+                    text: qsTr("Cancel")
+                    onClicked: resizer.cancel()
+                }
+
+                WfButton {
+                    iconName: "help"
+                    subtle: true
+                    tooltipText: qsTr("Keyboard shortcuts")
+                    shortcutHint: "F1"
+                    onClicked: help.opened ? help.close() : help.open()
+                }
+            }
+
             RowLayout {
-                Button { text: qsTr("Select images…"); enabled: !resizer.busy; onClicked: imagePicker.openImages(); Material.roundedScale: theme.radius }
-                Label { text: qsTr("Selected: %1 — or drop images here").arg(win.files.length); Layout.fillWidth: true; wrapMode: Text.Wrap }
-                Button { text: qsTr("Output folder…"); enabled: !resizer.busy; onClicked: outputPicker.openFolder(); Material.roundedScale: theme.radius }
-            }
-            Label { text: win.folder.toString() || qsTr("Choose an output folder before previewing."); textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; opacity: 0.7 }
-            GridLayout {
-                columns: 4; Layout.fillWidth: true; enabled: !resizer.busy
-                Label { text: qsTr("Width (px)") }
-                Label { text: qsTr("Height (px)") }
-                Label { text: qsTr("Resize mode") }
-                Label { text: qsTr("Output format") }
-                SpinBox { id: targetWidth; objectName: "resizeWidth"; from: 1; to: 16384; value: 1280; editable: true; Layout.fillWidth: true; onValueChanged: resizer.invalidate(); Material.roundedScale: theme.radius }
-                SpinBox { id: targetHeight; objectName: "resizeHeight"; from: 1; to: 16384; value: 720; editable: true; Layout.fillWidth: true; onValueChanged: resizer.invalidate(); Material.roundedScale: theme.radius }
-                ComboBox { id: mode; objectName: "resizeMode"; model: [qsTr("Fit inside"), qsTr("Fill / center crop")]; Layout.fillWidth: true; onCurrentIndexChanged: resizer.invalidate(); Material.roundedScale: theme.radius }
-                ComboBox { id: format; objectName: "resizeFormat"; model: ["PNG", "JPEG"]; Layout.fillWidth: true; onCurrentIndexChanged: resizer.invalidate(); Material.roundedScale: theme.radius }
-            }
-            RowLayout {
-                visible: format.currentIndex === 1; enabled: !resizer.busy
-                Label { text: qsTr("JPEG quality") }
-                SpinBox { id: quality; from: 1; to: 100; value: 90; editable: true; onValueChanged: resizer.invalidate(); Material.roundedScale: theme.radius }
-                Label { text: qsTr("Transparency becomes white in JPEG."); Layout.fillWidth: true; wrapMode: Text.Wrap }
-            }
-            Label { text: mode.currentIndex === 0 ? qsTr("Fit keeps the whole image within these bounds. Smaller images are enlarged.") : qsTr("Fill crops the center to exactly these dimensions. Smaller images are enlarged."); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.7 }
-            RowLayout {
-                Button { objectName: "resizePreview"; text: qsTr("Preview"); enabled: !resizer.busy; onClicked: win.preview(); Material.roundedScale: theme.radius }
-                Button { objectName: "resizeExport"; text: qsTr("Export copies…"); enabled: resizer.canExport; onClicked: exportDialog.open(); Material.roundedScale: theme.radius }
-                Button { text: qsTr("Cancel"); visible: resizer.busy; onClicked: resizer.cancel(); Material.roundedScale: theme.radius }
-                ProgressBar { visible: resizer.busy; Layout.fillWidth: true; from: 0; to: Math.max(1, win.files.length); value: resizer.progress }
-                Label { visible: resizer.busy; text: qsTr("Processed: %1").arg(resizer.progress) }
-            }
-            Rectangle {
-                Layout.fillWidth: true; Layout.fillHeight: true
-                color: theme.colors.lighter_background || theme.background
-                border.color: theme.colors.selection; radius: theme.radius
-                ListView {
-                    id: list; objectName: "resizeList"; anchors.fill: parent; anchors.margins: 12
-                    clip: true; spacing: 16; model: resizer.rows
-                    ScrollBar.vertical: ScrollBar {}
-                    delegate: RowLayout {
-                        required property var modelData
-                        width: ListView.view.width - 16; spacing: 20
-                        Rectangle {
-                            Layout.preferredWidth: 220; Layout.preferredHeight: 160
-                            color: "#808080"
-                            Image { anchors.fill: parent; anchors.margins: 6; source: modelData.thumbnail; fillMode: Image.PreserveAspectFit; asynchronous: true }
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 0
+
+                // Left studio configuration rail.
+                Rectangle {
+                    Layout.preferredWidth: 300
+                    Layout.fillHeight: true
+                    color: theme.background
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        spacing: 12
+
+                        WfCard {
+                            Layout.fillWidth: true
+                            implicitHeight: destCol.implicitHeight + 22
+
+                            ColumnLayout {
+                                id: destCol
+                                anchors.fill: parent
+                                anchors.margins: 11
+                                spacing: 4
+
+                                Label {
+                                    text: qsTr("Selected: %1 — or drop images here").arg(win.files.length)
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                    color: theme.foreground
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                }
+
+                                Label {
+                                    text: win.folder.toString() || qsTr("Choose an output folder before previewing.")
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                    opacity: 0.65
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.WrapAnywhere
+                                }
+                            }
                         }
+
+                        GridLayout {
+                            columns: 2
+                            columnSpacing: 10
+                            rowSpacing: 6
+                            Layout.fillWidth: true
+                            enabled: !resizer.busy
+
+                            Label { text: qsTr("Width (px)"); textFormat: Text.PlainText; font.pixelSize: 12; opacity: 0.75; color: theme.foreground }
+                            Label { text: qsTr("Height (px)"); textFormat: Text.PlainText; font.pixelSize: 12; opacity: 0.75; color: theme.foreground }
+
+                            WfSpinBox {
+                                id: targetWidth
+                                objectName: "resizeWidth"
+                                from: 1
+                                to: 16384
+                                value: 1280
+                                Layout.fillWidth: true
+                                onValueChanged: resizer.invalidate()
+                            }
+
+                            WfSpinBox {
+                                id: targetHeight
+                                objectName: "resizeHeight"
+                                from: 1
+                                to: 16384
+                                value: 720
+                                Layout.fillWidth: true
+                                onValueChanged: resizer.invalidate()
+                            }
+                        }
+
                         ColumnLayout {
                             Layout.fillWidth: true
-                            Label { text: modelData.input; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; opacity: 0.7 }
-                            Label { text: qsTr("%1 × %2 → %3 × %4 px").arg(modelData.sourceWidth).arg(modelData.sourceHeight).arg(modelData.width).arg(modelData.height); font.bold: true }
-                            Label { text: modelData.output; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
-                            Label { visible: text.length > 0; text: modelData.issue; color: theme.colors.red; Layout.fillWidth: true; wrapMode: Text.Wrap }
-                            Label { visible: modelData.saved; text: qsTr("Saved"); color: theme.accent }
+                            spacing: 6
+                            enabled: !resizer.busy
+
+                            Label { text: qsTr("Resize mode"); textFormat: Text.PlainText; font.pixelSize: 12; opacity: 0.75; color: theme.foreground }
+                            WfComboBox {
+                                id: mode
+                                objectName: "resizeMode"
+                                model: [qsTr("Fit inside"), qsTr("Fill / center crop")]
+                                Layout.fillWidth: true
+                                onCurrentIndexChanged: resizer.invalidate()
+                            }
+
+                            Label {
+                                text: mode.currentIndex === 0
+                                    ? qsTr("Fit keeps the whole image within these bounds. Smaller images are enlarged.")
+                                    : qsTr("Fill crops the center to exactly these dimensions. Smaller images are enlarged.")
+                                textFormat: Text.PlainText
+                                font.pixelSize: 12
+                                color: theme.foreground
+                                opacity: 0.62
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                            }
+
+                            Label { text: qsTr("Output format"); textFormat: Text.PlainText; font.pixelSize: 12; opacity: 0.75; color: theme.foreground; Layout.topMargin: 4 }
+                            WfComboBox {
+                                id: format
+                                objectName: "resizeFormat"
+                                model: ["PNG", "JPEG"]
+                                Layout.fillWidth: true
+                                onCurrentIndexChanged: resizer.invalidate()
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+                            visible: format.currentIndex === 1
+                            enabled: !resizer.busy
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Label { text: qsTr("JPEG quality"); textFormat: Text.PlainText; font.pixelSize: 12; opacity: 0.75; color: theme.foreground; Layout.fillWidth: true }
+                                WfSpinBox {
+                                    id: quality
+                                    from: 1
+                                    to: 100
+                                    value: 90
+                                    onValueChanged: resizer.invalidate()
+                                }
+                            }
+
+                            Label {
+                                text: qsTr("Transparency becomes white in JPEG.")
+                                textFormat: Text.PlainText
+                                font.pixelSize: 12
+                                color: theme.foreground
+                                opacity: 0.6
+                                Layout.fillWidth: true
+                                wrapMode: Text.Wrap
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        width: 1
+                        color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.09)
+                    }
+                }
+
+                // Right preview stage.
+                WfStageBackdrop {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: list
+                        objectName: "resizeList"
+                        anchors.fill: parent
+                        anchors.margins: 16
+                        clip: true
+                        spacing: 10
+                        visible: list.count > 0
+                        model: resizer.rows
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                        delegate: WfCard {
+                            id: rowCard
+                            required property var modelData
+                            width: ListView.view.width
+                            implicitHeight: Math.max(118, metaCol.implicitHeight + 24)
+                            accented: !!rowCard.modelData.saved
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 12
+                                spacing: 16
+
+                                Rectangle {
+                                    Layout.preferredWidth: 148
+                                    Layout.preferredHeight: 96
+                                    radius: Math.min(4, theme.radius)
+                                    color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.06)
+                                    border.width: 1
+                                    border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.12)
+
+                                    Image {
+                                        anchors.fill: parent
+                                        anchors.margins: 4
+                                        source: rowCard.modelData.thumbnail
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    id: metaCol
+                                    Layout.fillWidth: true
+                                    spacing: 4
+
+                                    Label {
+                                        text: qsTr("%1 × %2 → %3 × %4 px")
+                                            .arg(rowCard.modelData.sourceWidth)
+                                            .arg(rowCard.modelData.sourceHeight)
+                                            .arg(rowCard.modelData.width)
+                                            .arg(rowCard.modelData.height)
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        color: theme.foreground
+                                    }
+
+                                    Label {
+                                        text: rowCard.modelData.input
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 12
+                                        color: theme.foreground
+                                        opacity: 0.62
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WrapAnywhere
+                                    }
+
+                                    Label {
+                                        text: rowCard.modelData.output
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 12
+                                        color: theme.foreground
+                                        opacity: 0.88
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WrapAnywhere
+                                    }
+
+                                    Label {
+                                        visible: text.length > 0
+                                        text: rowCard.modelData.issue
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 12
+                                        color: theme.colors.red || "#ef4444"
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.Wrap
+                                    }
+
+                                    Label {
+                                        visible: !!rowCard.modelData.saved
+                                        text: qsTr("Saved")
+                                        textFormat: Text.PlainText
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                        color: theme.accent
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        visible: list.count === 0
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            width: Math.min(480, parent.width - 48)
+                            spacing: 12
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: 48
+                                Layout.preferredHeight: 48
+                                radius: Math.min(6, theme.radius)
+                                color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.14)
+                                border.width: 1
+                                border.color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.32)
+
+                                WfIcon {
+                                    anchors.centerIn: parent
+                                    name: "image"
+                                    size: 22
+                                    color: theme.accent
+                                }
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: qsTr("Batch resize image copies")
+                                textFormat: Text.PlainText
+                                font.pixelSize: 20
+                                font.weight: Font.DemiBold
+                                color: theme.foreground
+                                wrapMode: Text.Wrap
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: qsTr("Select images and an output folder, then preview the resized copies. Originals are never overwritten.")
+                                textFormat: Text.PlainText
+                                font.pixelSize: 13
+                                lineHeight: 1.25
+                                color: theme.foreground
+                                opacity: 0.66
+                                wrapMode: Text.Wrap
+                            }
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.topMargin: 4
+                                spacing: 10
+
+                                WfButton {
+                                    iconName: "image"
+                                    text: qsTr("Select images…")
+                                    primary: true
+                                    enabled: !resizer.busy
+                                    onClicked: imagePicker.openImages()
+                                }
+
+                                WfButton {
+                                    iconName: "folder"
+                                    text: qsTr("Output folder…")
+                                    enabled: !resizer.busy
+                                    onClicked: outputPicker.openFolder()
+                                }
+                            }
                         }
                     }
                 }
-                Label { anchors.centerIn: parent; width: parent.width - 48; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; visible: list.count === 0; text: qsTr("Select images and an output folder, then preview the resized copies.") }
             }
-            Label { objectName: "resizeMessage"; text: resizer.message; visible: text.length > 0; textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap }
-            Label { text: qsTr("Static PNG, JPEG, BMP input · PNG or JPEG output · Ctrl+O: select · Ctrl+Enter: preview · Ctrl+S: export · F1: help"); Layout.fillWidth: true; wrapMode: Text.Wrap; opacity: 0.6 }
+
+            WfStatusBar {
+                statusText: resizer.busy ? qsTr("Processed: %1").arg(resizer.progress) : (resizer.canExport ? qsTr("Ready") : qsTr("Idle"))
+                statusTone: resizer.canExport ? "active" : "idle"
+                messageObjectName: "resizeMessage"
+                message: resizer.message
+            }
         }
     }
-    component ResizeDialog: Dialog {
-        id: dialog
-        anchors.centerIn: Overlay.overlay; modal: true; focus: true
-        width: Math.min(win.width - 48, 600)
-        standardButtons: Dialog.Ok | Dialog.Cancel
-        Material.roundedScale: theme.radius
-        background: Rectangle { color: theme.background; border.color: theme.colors.selection; radius: theme.radius }
-        property string explanation
-        contentItem: Label { text: dialog.explanation; wrapMode: Text.Wrap; LayoutMirroring.enabled: win.rightToLeft }
-    }
-    ResizeDialog {
-        id: exportDialog; objectName: "resizeConfirm"
+
+    WfDialog {
+        id: exportDialog
+        objectName: "resizeConfirm"
         title: qsTr("Export these copies?")
-        explanation: qsTr("Write new files to the previewed paths. Existing files are never overwritten. If canceled or interrupted, completed copies remain in the output folder.")
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: Label {
+            text: qsTr("Write new files to the previewed paths. Existing files are never overwritten. If canceled or interrupted, completed copies remain in the output folder.")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            color: theme.foreground
+            LayoutMirroring.enabled: win.rightToLeft
+        }
         onAccepted: resizer.exportImages()
+        Component.onCompleted: {
+            footer.LayoutMirroring.enabled = win.rightToLeft
+            footer.LayoutMirroring.childrenInherit = true
+        }
     }
-    ResizeDialog {
-        id: help; objectName: "resizeHelp"; title: qsTr("Keyboard shortcuts")
-        standardButtons: Dialog.Ok
-        explanation: qsTr("Ctrl+O: select images\nCtrl+Enter: preview\nCtrl+S: confirm export\nCtrl+W: close this window\nF1 or Ctrl+?: help\n\nFit preserves the full image. Fill crops the center. EXIF orientation is applied. Metadata preservation is not guaranteed. PNG keeps transparency; JPEG uses a white background. Limits: 500 images, 32 megapixels, 256 MiB per input. Animated images are excluded.")
+
+    WfHelpOverlay {
+        id: help
+        objectName: "resizeHelp"
+        rtl: win.rightToLeft
+        heading: qsTr("Pufferfish shortcuts")
+        summary: qsTr("Batch resize up to 500 static PNG, JPEG, or BMP images (up to 32 MP / 256 MiB each) into a target folder without touching originals. Fit preserves the full image; Fill center-crops.")
+        shortcuts: [
+            { keys: "Ctrl+O", action: qsTr("Select images…") },
+            { keys: "Ctrl+Enter", action: qsTr("Preview") },
+            { keys: "Ctrl+S", action: qsTr("Export copies…") },
+            { keys: "F1 / Ctrl+?", action: qsTr("Show or hide keyboard shortcuts") },
+            { keys: "Ctrl+W", action: qsTr("Close") }
+        ]
     }
 }

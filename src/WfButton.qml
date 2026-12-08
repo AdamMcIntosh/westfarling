@@ -58,6 +58,7 @@ AbstractButton {
     }
 
     contentItem: Item {
+        readonly property color color: btn.activeFg
         implicitWidth: contentRow.implicitWidth
         implicitHeight: contentRow.implicitHeight
 

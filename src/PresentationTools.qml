@@ -7,7 +7,7 @@ ApplicationWindow {
     id: win
     width: 1120
     height: 780
-    minimumWidth: 820
+    minimumWidth: 640
     minimumHeight: 560
     visible: true
     title: qsTr("Dragonfly — Presentation Tools")
@@ -20,6 +20,7 @@ ApplicationWindow {
 
     readonly property bool rtl: Qt.application.layoutDirection === Qt.RightToLeft
     readonly property bool compactBar: win.width < 980
+    readonly property bool tightBar: win.width < 740
     readonly property bool busy: presentationLoader.busy || presentationCapture.busy || presentationTools.starting
 
     property int zoomIndex: 0
@@ -53,302 +54,293 @@ ApplicationWindow {
 
         // Single compact studio bar: source actions on the leading edge,
         // grouped annotation instruments in the center, shortcuts on the end.
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 52
-            color: theme.background
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
-                spacing: 10
-
-                Row {
-                    spacing: 6
-
-                    WfButton {
-                        objectName: "startShareButton"
-                        visible: !presentationTools.live
-                        iconName: "cast"
-                        text: win.compactBar ? "" : qsTr("Live share")
-                        tooltipText: qsTr("Start live sharing")
-                        primary: presentationTools.imageWidth === 0
-                        enabled: !win.busy
-                        onClicked: presentationTools.start()
-                    }
-
-                    WfButton {
-                        objectName: "captureButton"
-                        visible: !presentationTools.live
-                        iconName: "capture"
-                        text: win.compactBar ? "" : qsTr("Capture")
-                        tooltipText: qsTr("Capture image")
-                        enabled: !win.busy
-                        onClicked: presentationCapture.capture()
-                    }
-
-                    WfButton {
-                        objectName: "openButton"
-                        visible: !presentationTools.live
-                        iconName: "image"
-                        text: win.compactBar ? "" : qsTr("Open")
-                        tooltipText: qsTr("Open image")
-                        shortcutHint: "Ctrl+O"
-                        enabled: !win.busy
-                        onClicked: presentationPicker.openFile()
-                    }
-
-                    WfButton {
-                        objectName: "freezeButton"
-                        visible: presentationTools.live
-                        iconName: "freeze"
-                        text: qsTr("Freeze")
-                        shortcutHint: "Space"
-                        primary: true
-                        onClicked: presentationTools.freeze()
-                    }
-
-                    WfButton {
-                        objectName: "stopButton"
-                        visible: presentationTools.live || win.busy || presentationTools.imageWidth > 0
-                        iconName: presentationTools.live ? "stop" : "close"
-                        text: presentationTools.live && !win.compactBar ? qsTr("Stop") : ""
-                        tooltipText: qsTr("Stop and clear")
-                        danger: true
-                        onClicked: {
-                            presentationCapture.cancel()
-                            presentationLoader.cancel()
-                            presentationTools.stop()
-                        }
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                Row {
-                    spacing: 8
-
-                    WfToolGroup {
-                        WfButton {
-                            objectName: "tool_pen"
-                            iconName: "pen"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "pen"
-                            tooltipText: qsTr("Pen")
-                            shortcutHint: "P"
-                            onClicked: presentationTools.tool = "pen"
-                        }
-                        WfButton {
-                            objectName: "tool_highlighter"
-                            iconName: "highlighter"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "highlighter"
-                            tooltipText: qsTr("Highlighter")
-                            shortcutHint: "H"
-                            onClicked: presentationTools.tool = "highlighter"
-                        }
-                        WfButton {
-                            objectName: "tool_arrow"
-                            iconName: "arrow"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "arrow"
-                            tooltipText: qsTr("Arrow")
-                            shortcutHint: "A"
-                            onClicked: presentationTools.tool = "arrow"
-                        }
-                        WfButton {
-                            objectName: "tool_line"
-                            iconName: "line"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "line"
-                            tooltipText: qsTr("Line")
-                            shortcutHint: "L"
-                            onClicked: presentationTools.tool = "line"
-                        }
-                        WfButton {
-                            objectName: "tool_rectangle"
-                            iconName: "rectangle"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "rectangle"
-                            tooltipText: qsTr("Rectangle")
-                            shortcutHint: "R"
-                            onClicked: presentationTools.tool = "rectangle"
-                        }
-                        WfButton {
-                            objectName: "tool_pan"
-                            iconName: "pan"
-                            subtle: true
-                            compact: true
-                            selected: presentationTools.tool === "pan"
-                            tooltipText: qsTr("Pan")
-                            shortcutHint: "M"
-                            onClicked: presentationTools.tool = "pan"
-                        }
-                    }
-
-                    WfToolGroup {
-                        spacing: 3
-                        padding: 3
-
-                        Repeater {
-                            model: win.paletteColors
-                            Item {
-                                id: swatch
-                                required property string modelData
-                                required property int index
-                                readonly property bool active: presentationTools.color === swatch.modelData
-                                width: 26
-                                height: 28
-
-                                // True circles retain a circular radius per Omarchy's corner rule.
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: 22
-                                    height: 22
-                                    radius: 11
-                                    color: "transparent"
-                                    border.width: swatch.active ? 1.5 : 0
-                                    border.color: theme.foreground
-                                }
-
-                                Rectangle {
-                                    anchors.centerIn: parent
-                                    width: swatch.active ? 14 : (swatchMouse.containsMouse ? 17 : 15)
-                                    height: width
-                                    radius: width / 2
-                                    color: swatch.modelData
-                                    border.width: 1
-                                    border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b,
-                                                          swatch.modelData === "#ffffff" && theme.light ? 0.35 : 0.18)
-                                    Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                                }
-
-                                MouseArea {
-                                    id: swatchMouse
-                                    objectName: "color_" + swatch.index
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: presentationTools.color = swatch.modelData
-                                }
-                            }
-                        }
-                    }
-
-                    WfToolGroup {
-                        Repeater {
-                            model: win.widthValues
-                            AbstractButton {
-                                id: nibBtn
-                                required property int modelData
-                                required property int index
-                                readonly property bool active: presentationTools.strokeWidth === nibBtn.modelData
-                                objectName: "stroke_" + nibBtn.index
-                                implicitWidth: 28
-                                implicitHeight: 28
-                                hoverEnabled: true
-                                focusPolicy: Qt.NoFocus
-                                onClicked: presentationTools.strokeWidth = nibBtn.modelData
-
-                                background: Rectangle {
-                                    radius: Math.min(4, theme.radius)
-                                    color: nibBtn.active
-                                        ? theme.accent
-                                        : Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b,
-                                                  nibBtn.down ? 0.15 : (nibBtn.hovered ? 0.08 : 0.0))
-                                }
-
-                                contentItem: Item {
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: win.widthVisuals[nibBtn.index]
-                                        height: width
-                                        radius: width / 2
-                                        color: nibBtn.active ? theme.accentForeground : theme.foreground
-                                        opacity: nibBtn.active || nibBtn.hovered ? 1.0 : 0.75
-                                    }
-                                }
-
-                                ToolTip {
-                                    visible: nibBtn.hovered
-                                    delay: 350
-                                    padding: 7
-                                    background: Rectangle {
-                                        color: theme.background
-                                        border.width: 1
-                                        border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.2)
-                                        radius: Math.min(4, theme.radius)
-                                    }
-                                    contentItem: Label {
-                                        text: win.widthLabels[nibBtn.index]
-                                        textFormat: Text.PlainText
-                                        font.pixelSize: 12
-                                        color: theme.foreground
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    WfToolGroup {
-                        WfButton {
-                            objectName: "undoButton"
-                            iconName: "undo"
-                            subtle: true
-                            compact: true
-                            enabled: presentationTools.canUndo
-                            tooltipText: qsTr("Undo")
-                            shortcutHint: "Ctrl+Z"
-                            onClicked: presentationTools.undo()
-                        }
-                        WfButton {
-                            objectName: "redoButton"
-                            iconName: "redo"
-                            subtle: true
-                            compact: true
-                            enabled: presentationTools.canRedo
-                            tooltipText: qsTr("Redo")
-                            shortcutHint: "Ctrl+Shift+Z"
-                            onClicked: presentationTools.redo()
-                        }
-                        WfButton {
-                            objectName: "clearDrawingsButton"
-                            iconName: "clear"
-                            subtle: true
-                            compact: true
-                            danger: true
-                            enabled: presentationTools.hasAnnotations
-                            tooltipText: qsTr("Clear drawings")
-                            shortcutHint: "Ctrl+L"
-                            onClicked: presentationTools.clearAnnotations()
-                        }
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
+        WfTopBar {
+            Row {
+                spacing: win.tightBar ? 4 : 6
 
                 WfButton {
-                    objectName: "helpButton"
-                    iconName: "help"
-                    subtle: true
-                    tooltipText: qsTr("Keyboard shortcuts")
-                    shortcutHint: "?"
-                    onClicked: help.opened ? help.close() : help.open()
+                    objectName: "startShareButton"
+                    visible: !presentationTools.live
+                    iconName: "cast"
+                    compact: win.tightBar
+                    text: win.compactBar ? "" : qsTr("Live share")
+                    tooltipText: qsTr("Start live sharing")
+                    primary: presentationTools.imageWidth === 0
+                    enabled: !win.busy
+                    onClicked: presentationTools.start()
+                }
+
+                WfButton {
+                    objectName: "captureButton"
+                    visible: !presentationTools.live
+                    iconName: "capture"
+                    compact: win.tightBar
+                    text: win.compactBar ? "" : qsTr("Capture")
+                    tooltipText: qsTr("Capture image")
+                    enabled: !win.busy
+                    onClicked: presentationCapture.capture()
+                }
+
+                WfButton {
+                    objectName: "openButton"
+                    visible: !presentationTools.live
+                    iconName: "image"
+                    compact: win.tightBar
+                    text: win.compactBar ? "" : qsTr("Open")
+                    tooltipText: qsTr("Open image")
+                    shortcutHint: "Ctrl+O"
+                    enabled: !win.busy
+                    onClicked: presentationPicker.openFile()
+                }
+
+                WfButton {
+                    objectName: "freezeButton"
+                    visible: presentationTools.live
+                    iconName: "freeze"
+                    compact: win.tightBar
+                    text: win.tightBar ? "" : qsTr("Freeze")
+                    tooltipText: qsTr("Freeze")
+                    shortcutHint: "Space"
+                    primary: true
+                    onClicked: presentationTools.freeze()
+                }
+
+                WfButton {
+                    objectName: "stopButton"
+                    visible: presentationTools.live || win.busy || presentationTools.imageWidth > 0
+                    iconName: presentationTools.live ? "stop" : "close"
+                    compact: win.tightBar
+                    text: presentationTools.live && !win.compactBar ? qsTr("Stop") : ""
+                    tooltipText: qsTr("Stop and clear")
+                    danger: true
+                    onClicked: {
+                        presentationCapture.cancel()
+                        presentationLoader.cancel()
+                        presentationTools.stop()
+                    }
                 }
             }
 
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.09)
+            Item { Layout.fillWidth: true }
+
+            Row {
+                spacing: win.tightBar ? 4 : 8
+
+                WfToolGroup {
+                    spacing: win.tightBar ? 1 : 2
+                    WfButton {
+                        objectName: "tool_pen"
+                        iconName: "pen"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "pen"
+                        tooltipText: qsTr("Pen")
+                        shortcutHint: "P"
+                        onClicked: presentationTools.tool = "pen"
+                    }
+                    WfButton {
+                        objectName: "tool_highlighter"
+                        iconName: "highlighter"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "highlighter"
+                        tooltipText: qsTr("Highlighter")
+                        shortcutHint: "H"
+                        onClicked: presentationTools.tool = "highlighter"
+                    }
+                    WfButton {
+                        objectName: "tool_arrow"
+                        iconName: "arrow"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "arrow"
+                        tooltipText: qsTr("Arrow")
+                        shortcutHint: "A"
+                        onClicked: presentationTools.tool = "arrow"
+                    }
+                    WfButton {
+                        objectName: "tool_line"
+                        iconName: "line"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "line"
+                        tooltipText: qsTr("Line")
+                        shortcutHint: "L"
+                        onClicked: presentationTools.tool = "line"
+                    }
+                    WfButton {
+                        objectName: "tool_rectangle"
+                        iconName: "rectangle"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "rectangle"
+                        tooltipText: qsTr("Rectangle")
+                        shortcutHint: "R"
+                        onClicked: presentationTools.tool = "rectangle"
+                    }
+                    WfButton {
+                        objectName: "tool_pan"
+                        iconName: "pan"
+                        subtle: true
+                        compact: true
+                        selected: presentationTools.tool === "pan"
+                        tooltipText: qsTr("Pan")
+                        shortcutHint: "M"
+                        onClicked: presentationTools.tool = "pan"
+                    }
+                }
+
+                WfToolGroup {
+                    spacing: win.tightBar ? 2 : 3
+                    padding: 3
+
+                    Repeater {
+                        model: win.paletteColors
+                        Item {
+                            id: swatch
+                            required property string modelData
+                            required property int index
+                            readonly property bool active: presentationTools.color === swatch.modelData
+                            width: win.tightBar ? 18 : 26
+                            height: 28
+
+                            // True circles retain a circular radius per Omarchy's corner rule.
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: win.tightBar ? 17 : 22
+                                height: width
+                                radius: width / 2
+                                color: "transparent"
+                                border.width: swatch.active ? 1.5 : 0
+                                border.color: theme.foreground
+                            }
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: swatch.active ? (win.tightBar ? 11 : 14) : (swatchMouse.containsMouse ? 15 : (win.tightBar ? 12 : 15))
+                                height: width
+                                radius: width / 2
+                                color: swatch.modelData
+                                border.width: 1
+                                border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b,
+                                                      swatch.modelData === "#ffffff" && theme.light ? 0.35 : 0.18)
+                                Behavior on width { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            }
+
+                            MouseArea {
+                                id: swatchMouse
+                                objectName: "color_" + swatch.index
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: presentationTools.color = swatch.modelData
+                            }
+                        }
+                    }
+                }
+
+                WfToolGroup {
+                    spacing: win.tightBar ? 1 : 2
+                    Repeater {
+                        model: win.widthValues
+                        AbstractButton {
+                            id: nibBtn
+                            required property int modelData
+                            required property int index
+                            readonly property bool active: presentationTools.strokeWidth === nibBtn.modelData
+                            objectName: "stroke_" + nibBtn.index
+                            implicitWidth: win.tightBar ? 21 : 28
+                            implicitHeight: 28
+                            hoverEnabled: true
+                            focusPolicy: Qt.NoFocus
+                            onClicked: presentationTools.strokeWidth = nibBtn.modelData
+
+                            background: Rectangle {
+                                radius: Math.min(4, theme.radius)
+                                color: nibBtn.active
+                                    ? theme.accent
+                                    : Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b,
+                                              nibBtn.down ? 0.15 : (nibBtn.hovered ? 0.08 : 0.0))
+                            }
+
+                            contentItem: Item {
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: win.widthVisuals[nibBtn.index]
+                                    height: width
+                                    radius: width / 2
+                                    color: nibBtn.active ? theme.accentForeground : theme.foreground
+                                    opacity: nibBtn.active || nibBtn.hovered ? 1.0 : 0.75
+                                }
+                            }
+
+                            ToolTip {
+                                visible: nibBtn.hovered
+                                delay: 350
+                                padding: 7
+                                background: Rectangle {
+                                    color: theme.background
+                                    border.width: 1
+                                    border.color: Qt.rgba(theme.foreground.r, theme.foreground.g, theme.foreground.b, 0.2)
+                                    radius: Math.min(4, theme.radius)
+                                }
+                                contentItem: Label {
+                                    text: win.widthLabels[nibBtn.index]
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                }
+                            }
+                        }
+                    }
+                }
+
+                WfToolGroup {
+                    spacing: win.tightBar ? 1 : 2
+                    WfButton {
+                        objectName: "undoButton"
+                        iconName: "undo"
+                        subtle: true
+                        compact: true
+                        enabled: presentationTools.canUndo
+                        tooltipText: qsTr("Undo")
+                        shortcutHint: "Ctrl+Z"
+                        onClicked: presentationTools.undo()
+                    }
+                    WfButton {
+                        objectName: "redoButton"
+                        iconName: "redo"
+                        subtle: true
+                        compact: true
+                        enabled: presentationTools.canRedo
+                        tooltipText: qsTr("Redo")
+                        shortcutHint: "Ctrl+Shift+Z"
+                        onClicked: presentationTools.redo()
+                    }
+                    WfButton {
+                        objectName: "clearDrawingsButton"
+                        iconName: "clear"
+                        subtle: true
+                        compact: true
+                        danger: true
+                        enabled: presentationTools.hasAnnotations
+                        tooltipText: qsTr("Clear drawings")
+                        shortcutHint: "Ctrl+L"
+                        onClicked: presentationTools.clearAnnotations()
+                    }
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            WfButton {
+                objectName: "helpButton"
+                iconName: "help"
+                subtle: true
+                compact: win.tightBar
+                tooltipText: qsTr("Keyboard shortcuts")
+                shortcutHint: "?"
+                onClicked: help.opened ? help.close() : help.open()
             }
         }
 
