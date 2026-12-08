@@ -8,6 +8,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     m_icon.setIcon(QApplication::windowIcon());
     m_icon.setContextMenu(&m_menu);
     m_toolsHeading = m_menu.addSection(QString());
+    m_palette = m_menu.addAction(QString(), this, &Tray::paletteRequested);
+    m_palette->setObjectName("command-palette");
     m_clipboardMenu = m_menu.addMenu(QString());
     m_clipboardMenu->setObjectName("menu-clipboard-text");
     m_filesMenu = m_menu.addMenu(QString());
@@ -125,6 +127,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_palette->setText(tr("Magpie — Command Palette"));
     m_clipboardMenu->setTitle(tr("Clipboard & Text").replace("&", "&&"));
     m_filesMenu->setTitle(tr("Files"));
     m_windowsMenu->setTitle(tr("Windows"));

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Magpie command palette (`--palette` and headless `commands`) searching
+  Westfarthing's shared action registry, direct tool actions, Omarchy menu/app
+  drawer entry points, favorites/recents, arithmetic expressions, and HEX colors.
 - Expand Raven with an OCR workspace (`--ocr`), Tesseract language-pack checks,
   screenshot/file extraction into an editable buffer, explicit copying, and
   headless `ocr-check` / `ocr` commands.

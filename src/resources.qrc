@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="CommandPalette.qml">CommandPalette.qml</file>
         <file alias="TextExtractor.qml">TextExtractor.qml</file>
         <file alias="ShortcutGuide.qml">ShortcutGuide.qml</file>
         <file alias="PresentationTools.qml">PresentationTools.qml</file>

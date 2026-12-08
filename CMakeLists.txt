@@ -144,3 +144,7 @@ add_executable(shortcutguide_tests tests/shortcutguide_tests.cpp src/resources.q
 target_link_libraries(shortcutguide_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME shortcutguide_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:shortcutguide_tests>)
 set_tests_properties(shortcutguide_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(commandpalette_tests tests/commandpalette_tests.cpp src/resources.qrc)
+target_link_libraries(commandpalette_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME commandpalette_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:commandpalette_tests>)
+set_tests_properties(commandpalette_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

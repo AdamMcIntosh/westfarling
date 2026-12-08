@@ -37,7 +37,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Mantis | Screen Ruler |
 | Hummingbird | Crop Preview |
 | Dragonfly | Presentation Tools |
-| Magpie | Command Palette (approved, planned) |
+| Magpie | Command Palette |
 | Jerboa | Mouse Utilities (approved, planned) |
 | Albatross | Cross-Computer Input (approved, deferred) |
 

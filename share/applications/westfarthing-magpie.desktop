@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Magpie — Command Palette
+Name[da]=Magpie — Kommandopalet
+Name[ar]=Magpie — لوحة الأوامر
+Comment=Search and run Westfarthing tools, desktop actions, quick math, and color lookups
+Comment[da]=Søg og kør Westfarthing-værktøjer, skrivebordshandlinger, hurtig matematik og farveopslag
+Comment[ar]=البحث وتشغيل أدوات Westfarthing وإجراءات سطح المكتب والحسابات السريعة والألوان
+Exec=westfarthing --palette
+Icon=westfarthing
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Magpie;command;palette;run;search;calculator;actions;
+StartupNotify=false
