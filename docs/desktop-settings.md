@@ -1,5 +1,7 @@
 # Bowerbird — Desktop Settings
 
+![Bowerbird theme and desktop preview](desktop-settings.png)
+
 Open **Bowerbird — Desktop Settings** from the app launcher, the Westfarthing
 tray, or `westfarthing --settings`. It configures the **whole Omarchy desktop**.
 The UI follows Omarchy's current theme; the palette preview is separate.

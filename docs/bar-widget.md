@@ -1,5 +1,7 @@
 # Native Omarchy Bar Widget (`westfarthing.bar`)
 
+![Westfarthing bar widget on Omarchy](bar-widget.png)
+
 Westfarthing ships an opt-in native Quickshell bar widget plugin
 (`westfarthing.bar`) installed under `~/.config/omarchy/plugins/westfarthing.bar/`
 by `bin/setup-desktop` (run automatically during `~/.local` installation or on

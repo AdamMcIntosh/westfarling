@@ -9,6 +9,16 @@ widget (`westfarthing.bar`), which also provides **Owl** keep-awake controls
 with zero idle overhead. No dashboard opens at startup. English, Danish, and
 Arabic (RTL) are included, with live Omarchy theme and language switching.
 
+## Screenshots
+
+| Native Omarchy Bar Widget (`westfarthing.bar`) | Bowerbird — Desktop Settings |
+| --- | --- |
+| ![Westfarthing bar widget](docs/bar-widget.png) | ![Bowerbird desktop settings](docs/desktop-settings.png) |
+| **Chameleon — Color Picker** | **Raccoon — Clipboard Tools** |
+| ![Chameleon color picker](docs/colors.png) | ![Raccoon clipboard tools](docs/clipboard.png) |
+| **Otter — Bulk Rename** | **Pufferfish — Image Resizer** |
+| ![Otter bulk rename](docs/rename.png) | ![Pufferfish image resizer](docs/resize.png) |
+
 ## Tools
 
 | Name | What it does | Provider |
