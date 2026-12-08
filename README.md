@@ -30,8 +30,8 @@ and language support.
 | **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
 | **Lynx** | Quick file previews, selection navigation, and Strata browsing | Sushi + Strata; [preview guide](docs/quick-preview.md) |
 | **Chameleon** | Picks colors, copies HEX/RGB/HSL, and saves history and named palettes | Native workspace + hyprpicker; [color guide](docs/color-picker.md) |
-| **Raven** | Extracts text from a selected screen region | Omarchy capture and Tesseract |
-| **Meerkat** | Shows searchable desktop keyboard shortcuts | Omarchy bindings menu |
+| **Raven** | Extracts text via OCR with language checks, editable preview, and region capture | Native workspace + Omarchy capture + Tesseract; [OCR guide](docs/text-extractor.md) |
+| **Meerkat** | Inspects live Hyprland bindings, Grab & Move drag controls, zoom, and app manifests | Native workspace + Omarchy bindings menu; [shortcut guide](docs/shortcut-guide.md) |
 | **Firefly** | Opens the application drawer | Omarchy shell |
 | **Otter** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
 | **Falcon** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |

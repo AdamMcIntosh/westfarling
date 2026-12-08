@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Expand Raven with an OCR workspace (`--ocr`), Tesseract language-pack checks,
+  screenshot/file extraction into an editable buffer, explicit copying, and
+  headless `ocr-check` / `ocr` commands.
+- Expand Meerkat with a searchable shortcut workspace (`--shortcuts`) inspecting
+  live Hyprland bindings, configured Grab & Move drag controls, compositor zoom,
+  Westfarthing commands, and optional per-app JSON shortcut manifests.
 - Group the tray menu into Clipboard & Text, Files, Windows, Input, Displays,
   and System & Settings submenus, and add `westfarthing tools [--json]` with
   per-tool executable and desktop-session readiness checks while keeping

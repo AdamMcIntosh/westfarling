@@ -15,6 +15,8 @@ public:
     QMenu &menu() { return m_menu; }
     Utilities &utilities() { return m_utilities; }
 signals:
+    void ocrRequested();
+    void shortcutsRequested();
     void presentRequested();
     void cropRequested();
     void rulerRequested();

@@ -199,7 +199,7 @@ QList<SuiteToolInfo> SuiteRegistry::definitions() {
   return {
       {"awake", "Owl", "system-settings", "westfarthing-dunhere", "--window", {}, {"westfarthing"}, {}, false, false, true, false, false, false, false},
       {"color-picker", "Chameleon", "clipboard-text", "westfarthing-niphredil", "--colors", {"colors"}, {"westfarthing"}, {"hyprpicker"}, true, false, false, false, false, false, false},
-      {"text-extractor", "Raven", "clipboard-text", "westfarthing-angerthas", "", {}, {"omarchy", "omarchy-capture-text", "hyprpicker", "slurp", "grim", "tesseract", "wl-copy"}, {}, true, false, false, false, false, true, false},
+      {"text-extractor", "Raven", "clipboard-text", "westfarthing-angerthas", "--ocr", {"ocr-check", "ocr"}, {"westfarthing", "tesseract"}, {"omarchy", "omarchy-capture-text", "hyprpicker", "slurp", "grim", "wl-copy"}, false, false, false, false, false, true, false},
       {"clipboard-tools", "Raccoon", "clipboard-text", "westfarthing-raccoon", "--clipboard", {"transform"}, {"westfarthing"}, {}, true, false, false, false, false, false, false},
       {"accent-picker", "Lark", "clipboard-text", "westfarthing-lark", "--accents", {"accents"}, {"westfarthing"}, {}, true, false, false, false, false, false, false},
       {"quick-preview", "Lynx", "files", "westfarthing-lynx", "--preview", {}, {"westfarthing", "sushi"}, {"strata"}, true, false, true, true, false, false, false},
@@ -213,7 +213,7 @@ QList<SuiteToolInfo> SuiteRegistry::definitions() {
       {"window-layouts", "Hermit Crab", "windows", "westfarthing-hermit-crab", "--layouts", {"layout-check"}, {"westfarthing", "hyprctl"}, {}, true, true, false, false, false, false, false},
       {"window-switcher", "Swift", "windows", "westfarthing-swift", "--switcher", {"window-cycle"}, {"westfarthing", "hyprctl"}, {}, true, true, false, false, false, false, false},
       {"window-pinning", "Porcupine", "windows", "westfarthing-porcupine", "--pinning", {}, {"westfarthing", "hyprctl"}, {}, true, true, false, false, false, false, false},
-      {"shortcut-guide", "Meerkat", "input", "westfarthing-pengolodh", "", {}, {"omarchy", "omarchy-menu-keybindings", "omarchy-shell", "hyprctl", "jq"}, {}, true, true, false, false, false, false, false},
+      {"shortcut-guide", "Meerkat", "input", "westfarthing-pengolodh", "--shortcuts", {"shortcuts"}, {"westfarthing"}, {"omarchy", "omarchy-menu-keybindings", "hyprctl"}, true, true, false, false, false, false, false},
       {"keyboard-manager", "Wren", "input", "westfarthing-wren", "--keyboard", {"keyboard-check"}, {"westfarthing", "hyprctl", "xkbcomp"}, {}, true, true, false, false, false, false, false},
       {"command-helper", "Fox", "input", "", "", {"command-not-found"}, {"westfarthing"}, {"pacman"}, false, false, false, false, false, false, false},
       {"presentation-tools", "Dragonfly", "displays", "westfarthing-dragonfly", "--present", {}, {"westfarthing"}, {}, true, false, true, true, true, false, false},

@@ -1,3 +1,5 @@
+#include "textextractor.h"
+#include "shortcutguide.h"
 #include "suiteregistry.h"
 #include "presentationtools.h"
 #include "croppreview.h"
@@ -198,6 +200,58 @@ int main(int argc, char *argv[]) {
         if (!result["valid"].toBool()) QTextStream(stderr) << result["error"].toString() << '\n';
         return result["valid"].toBool() ? 0 : 1;
     }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "ocr-check") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOptions({{"json", "Print JSON (the default)"},
+                           {"lang", "Tesseract language spec (e.g. eng or eng+dan)", "lang"}});
+        parser.addPositionalArgument("command", "ocr-check");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 2;
+        const auto res = TextExtractor::inspectEnvironment(nullptr, parser.value("lang"));
+        QTextStream(stdout) << QJsonDocument(res).toJson();
+        if (!res["valid"].toBool()) QTextStream(stderr) << res["error"].toString() << '\n';
+        return res["valid"].toBool() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "ocr") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOptions({{"json", "Print JSON result envelope"},
+                           {"lang", "Tesseract language spec (default OMARCHY_OCR_LANGS or eng)", "lang"}});
+        parser.addPositionalArgument("command", "ocr");
+        parser.addPositionalArgument("file", "Local PNG, JPEG, or BMP file");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 2) {
+            QTextStream(stderr) << "Usage: westfarthing ocr [--lang eng] [--json] -- image.png\n";
+            return 2;
+        }
+        Translator translator;
+        app.installTranslator(&translator);
+        std::atomic_bool cancel{false};
+        const QString lang = parser.isSet("lang") ? parser.value("lang") : qEnvironmentVariable("OMARCHY_OCR_LANGS");
+        const auto res = TextExtractor::extractFile(parser.positionalArguments()[1], lang, nullptr, cancel);
+        if (parser.isSet("json")) QTextStream(stdout) << QJsonDocument(res).toJson();
+        else if (res["valid"].toBool()) QTextStream(stdout) << res["text"].toString() << '\n';
+        if (!res["valid"].toBool()) QTextStream(stderr) << res["error"].toString() << '\n';
+        return res["valid"].toBool() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "shortcuts") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOptions({{"json", "Print JSON (the default)"},
+                           {"query", "Filter shortcuts by keyword", "query"}});
+        parser.addPositionalArgument("command", "shortcuts");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 2;
+        Translator translator;
+        app.installTranslator(&translator);
+        const auto snap = ShortcutGuide::collectSnapshot(nullptr, QString(), parser.value("query"));
+        QTextStream(stdout) << QJsonDocument(snap).toJson();
+        return 0;
+    }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "tools") {
         QCoreApplication app(argc, argv);
         QCommandLineParser parser;
@@ -323,7 +377,9 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--present") ? "westfarthing-dragonfly"
+    app.setDesktopFileName(app.arguments().contains("--ocr") ? "westfarthing-angerthas"
+                            : app.arguments().contains("--shortcuts") ? "westfarthing-pengolodh"
+                            : app.arguments().contains("--present") ? "westfarthing-dragonfly"
                             : app.arguments().contains("--crop") ? "westfarthing-hummingbird"
                             : app.arguments().contains("--ruler") ? "westfarthing-mantis"
                             : app.arguments().contains("--accents") ? "westfarthing-lark"
@@ -386,6 +442,14 @@ int main(int argc, char *argv[]) {
     WindowSwitcher windowSwitcher;
     WindowPinning windowPinning;
     KeyboardManager keyboardManager;
+    TextExtractor textExtractor;
+    ScreenCapture ocrCapture;
+    PortalFilePicker ocrPicker;
+    QObject::connect(&ocrCapture, &ScreenCapture::captured, &textExtractor, &TextExtractor::extractFromUrl);
+    QObject::connect(&ocrCapture, &ScreenCapture::failed, &textExtractor, &TextExtractor::reportError);
+    QObject::connect(&ocrPicker, &FilePicker::failed, &textExtractor, &TextExtractor::reportError);
+    QObject::connect(&ocrPicker, &FilePicker::selected, &textExtractor, [&](const QList<QUrl> &urls){if(urls.size()==1)textExtractor.extractFromUrl(urls.first());});
+    ShortcutGuide shortcutGuide;
     PresentationTools presentationTools;
     ScreenCapture presentationCapture;
     PortalFilePicker presentationPicker;
@@ -450,6 +514,14 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("keyboardManager", &keyboardManager);
+    engine.rootContext()->setContextProperty("textExtractor", &textExtractor);
+    engine.rootContext()->setContextProperty("ocrCapture", &ocrCapture);
+    engine.rootContext()->setContextProperty("ocrPicker", &ocrPicker);
+    const int ocrArgument = app.arguments().indexOf("--ocr");
+    auto ocrPaths = ocrArgument >= 0 ? app.arguments().mid(ocrArgument + 1) : QStringList();
+    if (!ocrPaths.isEmpty() && ocrPaths.first() == "--") ocrPaths.removeFirst();
+    engine.rootContext()->setContextProperty("initialOcrFile", ocrPaths.size() == 1 ? QUrl::fromLocalFile(QFileInfo(ocrPaths.first()).absoluteFilePath()) : QUrl());
+    engine.rootContext()->setContextProperty("shortcutGuide", &shortcutGuide);
     engine.addImageProvider("dragonfly", new RulerImageProvider(presentationTools.fullData()));
     engine.addImageProvider("dragonfly-ink", new PresentationInkProvider(&presentationTools));
     engine.rootContext()->setContextProperty("presentationTools", &presentationTools);
@@ -654,6 +726,26 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> ocrWindow;
+    auto showOcr = [&]() {
+        if (!ocrWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/TextExtractor.qml"));
+            if (engine.rootObjects().size() > before) ocrWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else if (textExtractor.installedLanguages().isEmpty() && !textExtractor.busy()) {
+            textExtractor.refreshLanguages();
+        }
+        if (ocrWindow) { ocrWindow->show(); ocrWindow->raise(); ocrWindow->requestActivate(); }
+    };
+    QPointer<QQuickWindow> shortcutsWindow;
+    auto showShortcuts = [&]() {
+        if (!shortcutsWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/ShortcutGuide.qml"));
+            if (engine.rootObjects().size() > before) shortcutsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else {
+            shortcutGuide.refresh();
+        }
+        if (shortcutsWindow) { shortcutsWindow->show(); shortcutsWindow->raise(); shortcutsWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> presentWindow;
     auto showPresent = [&]() {
         if (!presentWindow) {
@@ -744,7 +836,7 @@ int main(int argc, char *argv[]) {
         if (registryWindow) { registryWindow->show(); registryWindow->raise(); registryWindow->requestActivate(); }
     };
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--present") || app.arguments().contains("--crop") || app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (ocrArgument >= 0 || app.arguments().contains("--shortcuts") || app.arguments().contains("--present") || app.arguments().contains("--crop") || app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -752,6 +844,8 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::ocrRequested, &app, showOcr);
+        QObject::connect(&tray, &Tray::shortcutsRequested, &app, showShortcuts);
         QObject::connect(&tray, &Tray::presentRequested, &app, showPresent);
         QObject::connect(&tray, &Tray::cropRequested, &app, showCrop);
         QObject::connect(&tray, &Tray::rulerRequested, &app, showRuler);
@@ -777,7 +871,9 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--present")) showPresent();
+    if (ocrArgument >= 0) showOcr();
+    else if (app.arguments().contains("--shortcuts")) showShortcuts();
+    else if (app.arguments().contains("--present")) showPresent();
     else if (app.arguments().contains("--crop")) showCrop();
     else if (app.arguments().contains("--ruler")) showRuler();
     else if (app.arguments().contains("--accents")) showAccents();

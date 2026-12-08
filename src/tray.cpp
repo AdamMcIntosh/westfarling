@@ -30,7 +30,12 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     for (const auto &entry : m_utilities.entries()) {
         auto *action = menuForProvider(entry.id)->addAction(QString());
         action->setObjectName(entry.id);
-        connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
+        connect(action, &QAction::triggered, this, [this, id = entry.id] {
+            if (id == "color-picker") emit colorsRequested();
+            else if (id == "text-extractor") emit ocrRequested();
+            else if (id == "shortcut-guide") emit shortcutsRequested();
+            else m_utilities.launch(id);
+        });
         m_tools.append(action);
     }
     m_clipboard = m_clipboardMenu->addAction(QString(), this, &Tray::clipboardRequested);

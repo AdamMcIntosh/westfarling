@@ -50,7 +50,7 @@ only part of the desired behavior. None of those words means shipped.
 | 9 | FancyZones | **Partial — Hermit Crab implemented:** named zones, visual drag/resize editing, scaled/rotated monitor placement, explicit review and previous-window restore. Automatic snap overlays, global bindings and multi-window assignments remain; see [window layouts](window-layouts.md). | 4 |
 | 10 | File Explorer add-ons | Hybrid: audit Strata and thumbnail providers by file type; provide missing preview/thumbnail handlers through supported extension interfaces. Track each format separately. | 2, 5 |
 | 11 | File Locksmith | Falcon inspects open handles, working directories, executables, and memory mappings through procfs. It reports process owners, incomplete information, scan time, limits, and cancellation. Read-only; advisory lock analysis and termination are outside this slice. | 2 |
-| 12 | Grab And Move | Integrate the existing Super+drag move/resize bindings. Show the actual configured shortcuts rather than replacing them. | 1 |
+| 12 | Grab And Move | Implemented in Meerkat: inspects and displays the user's actual configured Hyprland mouse-drag move/resize bindings (`movewindow`/`resizewindow`) read-only rather than replacing them; see [shortcut guide](shortcut-guide.md). | 1 |
 | 13 | Hosts File Editor | Implemented in Badger: validated `/etc/hosts` editing, reviewable diff, backups, conflict checks, authenticated fixed-target helper, and guarded restore. | 3 |
 | 14 | Image Resizer | Pufferfish implements batch fit/center-crop resizing, PNG/JPEG output, EXIF orientation, thumbnails, progress, cancellation, and atomic new-file publication. Inputs: static PNG/JPEG/BMP. A Strata selection action is available; other codecs, animation, and metadata guarantees remain outside this slice. | 2 |
 | 15 | Keyboard Manager | **Partial — Wren implemented:** desktop XKB profiles, Caps Lock presets, compiler validation, review, 30-second runtime trials, conflict checks, persistent Keep and guarded restore. Arbitrary key/shortcut mappings, per-device and app-specific remapping remain; see [keyboard manager](keyboard-manager.md). | 4 |
@@ -65,8 +65,8 @@ only part of the desired behavior. None of those words means shipped.
 | 24 | Quick Accent | **Partial — Lark implemented:** searchable Latin accents/ligatures, explicit clipboard copying, favorites, recent characters and installed Compose-table hints. Direct insertion, hold-key activation, non-Latin sets and stacked marks remain; see [accent picker](accent-picker.md). | 4 |
 | 25 | Registry Preview | Implemented in Woodpecker: bounded `.reg` parsing, key tree, ordered value/deletion previews, validation, exact snapshot and JSON export. No Wine or Windows registry import. | 3 |
 | 26 | Screen Ruler | **Partial — Mantis implemented:** portal screenshots, bounded image loading, manual pixel measurements, zoom and explicit numeric copying. Live desktop overlays, automatic edge detection and mixed-DPI capture acceptance remain; see [screen ruler](screen-ruler.md). | 5 |
-| 27 | Shortcut Guide | Hybrid: integrate Omarchy's searchable bindings menu; add Westfarthing actions and optional application-specific shortcut manifests. | 1, 4 |
-| 28 | Text Extractor | Integrate `omarchy capture text`. Expose OCR language availability and errors; add a result editor if the existing selection-to-clipboard flow is insufficient. | 1, 2 |
+| 27 | Shortcut Guide | Implemented in Meerkat: live Hyprland binding inspection (including drag move/resize and compositor zoom), Westfarthing command listing, optional per-app JSON manifests (`~/.config/westfarthing/shortcuts/*.json`), headless `shortcuts --json`, and one-click launch of Omarchy's interactive bindings menu; see [shortcut guide](shortcut-guide.md). | 1, 4 |
+| 28 | Text Extractor | Implemented in Raven: Tesseract language-pack readiness checks (`OMARCHY_OCR_LANGS`), portal screenshot and bounded local-image OCR into an editable buffer with explicit clipboard copy, headless `ocr-check`/`ocr`, plus Omarchy frozen-region capture launch; see [text extractor](text-extractor.md). | 1, 2 |
 | 29 | Window Hopper | **Partial — Swift implemented:** exact-class window selection, stable forward/backward cycling, workspace/monitor filters, event refresh, guarded focus and verification. Group traversal, identity aliases, shortcut setup and live XWayland checks remain; see [window switching](window-switcher.md). | 4 |
 | 30 | Workspaces | **Partial — Squirrel implemented:** saved desktop app groups, existing-window reuse, separate launch/placement review, monitor identity checks and slow-window handling. Custom arguments use Bowerbird launchers. Geometry/session capture and placement restoration remain; see [workspace guide](workspace-profiles.md). | 4 |
 | 31 | ZoomIt | **Partial — Dragonfly implemented:** dedicated presentation window with frozen images and experimental Qt/portal live sharing, pen/highlighter/arrow/line/rectangle annotations in source-pixel coordinates, undo/redo/clear, and zoom/pan. Direct desktop-wide drawing overlays, compositor zoom integration, break timers, and screen recording remain; see [presentation tools](presentation-tools.md). | 1, 5 |
@@ -147,8 +147,8 @@ this machine. Provider presence is not a functional test. Packaged files under
 - [x] Add provider execution through asynchronous processes/D-Bus with structured
   arguments, duplicate-launch protection, and visible failure reporting.
 - [x] Implement launch actions for color picking, OCR, shortcut lookup, and the
-  existing launcher. Chameleon now also has a native color workspace.
-- [ ] Expose and document the configured move/resize and zoom controls.
+  existing launcher. Chameleon, Raven, and Meerkat now also have native workspaces.
+- [x] Expose and document the configured move/resize and zoom controls (in Meerkat).
 - [x] Explain unavailable providers for exposed integrations. Lynx reports its
   provider errors in its window; the original integrations report them in the tray.
 - [x] Keep Awake's session lifetime independent of every other tool's windows.
