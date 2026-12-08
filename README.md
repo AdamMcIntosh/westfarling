@@ -67,13 +67,13 @@ LibreOffice Fresh or Still is accepted. See the
 [preview format audit](docs/preview-audit.md). This does not change file associations.
 
 Desktop integrations additionally need the existing Omarchy commands and their
-providers. `westfarthing list --json` reports missing executables for the four
-original provider integrations; it is not a complete dependency report for every
-workspace. Lynx additionally needs Sushi and Strata (see the
+providers. `westfarthing tools --json` inspects all 27 tools along with live
+Wayland, Hyprland, D-Bus, desktop-portal, PipeWire, user-systemd, and OCR
+language-data readiness (`westfarthing list --json` remains stable for the four
+original provider integrations). Lynx additionally needs Sushi and Strata (see the
 [Strata integration guide](docs/strata-integration.md)). OCR language
 data must be installed separately: Raven follows `OMARCHY_OCR_LANGS`, defaulting
-to `eng`. Executable availability does not prove the desktop session or OCR
-language data is ready.
+to `eng`. Executable availability alone does not prove the desktop session is ready.
 
 ## Build and install
 
@@ -216,15 +216,21 @@ closing it releases its inhibitor. Otter is also available from that window; the
 | Escape | Close shortcuts |
 | Q | Quit and release Owl |
 
-To inspect the four external integrations without a display:
+To inspect tools and session readiness without a display:
 
 ```sh
+westfarthing tools
+westfarthing tools --json
 westfarthing list
 westfarthing list --json
 ```
 
-The JSON contains stable IDs, display names, provider commands, arguments, missing
-executables, availability, and running state. Running state describes that
+`westfarthing tools --json` lists all native tools and provider integrations,
+their tray categories (`Clipboard & Text`, `Files`, `Windows`, `Input`,
+`Displays`, `System & Settings`), headless subcommands, missing executables, and
+session checks. `westfarthing list [--json]` preserves stable IDs, display names,
+provider commands, arguments, missing executables, availability, and running
+state for the four original provider integrations. Running state describes that
 invocation, not an already-running tray instance. Owl is controlled through
 its tray menu. Existing CLI IDs and `org.westfarthing.Awake` remain stable for
 compatibility.

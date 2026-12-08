@@ -137,11 +137,13 @@ this machine. Provider presence is not a functional test. Packaged files under
 
 - [x] Provide stable IDs, labels, executable checks, and headless `list --json`
   for the four original provider integrations.
-- [ ] Extend the registry to all native tools, settings, supported actions, and
-  desktop-session capability checks. Executable presence alone is not readiness.
+- [x] Extend the registry (`westfarthing tools --json`) to all native tools,
+  settings, supported actions, and desktop-session capability checks
+  (Wayland, Hyprland, D-Bus, desktop portal, PipeWire, user systemd, and
+  installed Tesseract language data). Executable presence alone is not readiness.
 - [x] Keep one tray icon and independent tool windows.
-- [ ] Group the tray into Clipboard & Text, Files, Windows, Input, and Displays;
-  add an on-demand settings window.
+- [x] Group the tray into Clipboard & Text, Files, Windows, Input, Displays,
+  and System & Settings (including Bowerbird's on-demand settings window).
 - [x] Add provider execution through asynchronous processes/D-Bus with structured
   arguments, duplicate-launch protection, and visible failure reporting.
 - [x] Implement launch actions for color picking, OCR, shortcut lookup, and the

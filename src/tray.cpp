@@ -8,54 +8,78 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     m_icon.setIcon(QApplication::windowIcon());
     m_icon.setContextMenu(&m_menu);
     m_toolsHeading = m_menu.addSection(QString());
+    m_clipboardMenu = m_menu.addMenu(QString());
+    m_clipboardMenu->setObjectName("menu-clipboard-text");
+    m_filesMenu = m_menu.addMenu(QString());
+    m_filesMenu->setObjectName("menu-files");
+    m_windowsMenu = m_menu.addMenu(QString());
+    m_windowsMenu->setObjectName("menu-windows");
+    m_inputMenu = m_menu.addMenu(QString());
+    m_inputMenu->setObjectName("menu-input");
+    m_displaysMenu = m_menu.addMenu(QString());
+    m_displaysMenu->setObjectName("menu-displays");
+    m_systemMenu = m_menu.addMenu(QString());
+    m_systemMenu->setObjectName("menu-system-settings");
+
+    auto menuForProvider = [&](const QString &id) -> QMenu * {
+        if (id == "color-picker" || id == "text-extractor") return m_clipboardMenu;
+        if (id == "shortcut-guide") return m_inputMenu;
+        if (id == "app-launcher") return m_windowsMenu;
+        return &m_menu;
+    };
     for (const auto &entry : m_utilities.entries()) {
-        auto *action = m_menu.addAction(QString());
+        auto *action = menuForProvider(entry.id)->addAction(QString());
         action->setObjectName(entry.id);
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
-    m_present = m_menu.addAction(QString(), this, &Tray::presentRequested);
-    m_present->setObjectName("presentation-tools");
-    m_crop = m_menu.addAction(QString(), this, &Tray::cropRequested);
-    m_crop->setObjectName("crop-preview");
-    m_ruler = m_menu.addAction(QString(), this, &Tray::rulerRequested);
-    m_ruler->setObjectName("screen-ruler");
-    m_accents = m_menu.addAction(QString(), this, &Tray::accentsRequested);
-    m_accents->setObjectName("accent-picker");
-    m_keyboard = m_menu.addAction(QString(), this, &Tray::keyboardRequested);
-    m_keyboard->setObjectName("keyboard-manager");
-    m_pinning = m_menu.addAction(QString(), this, &Tray::pinningRequested);
-    m_pinning->setObjectName("window-pinning");
-    m_switcher = m_menu.addAction(QString(), this, &Tray::switcherRequested);
-    m_switcher->setObjectName("window-switcher");
-    m_layouts = m_menu.addAction(QString(), this, &Tray::layoutsRequested);
-    m_layouts->setObjectName("window-layouts");
-    m_workspaces = m_menu.addAction(QString(), this, &Tray::workspacesRequested);
-    m_workspaces->setObjectName("workspace-profiles");
-    m_monitors = m_menu.addAction(QString(), this, &Tray::monitorsRequested);
-    m_monitors->setObjectName("monitor-profiles");
-    m_registry = m_menu.addAction(QString(), this, &Tray::registryRequested);
-    m_registry->setObjectName("registry-preview");
-    m_scheduler = m_menu.addAction(QString(), this, &Tray::schedulerRequested);
-    m_scheduler->setObjectName("theme-scheduler");
-    m_hosts = m_menu.addAction(QString(), this, &Tray::hostsRequested);
-    m_hosts->setObjectName("hosts-editor");
-    m_environment = m_menu.addAction(QString(), this, &Tray::environmentRequested);
-    m_environment->setObjectName("environment-profiles");
-    m_settings = m_menu.addAction(QString(), this, &Tray::settingsRequested);
-    m_settings->setObjectName("desktop-settings");
-    m_rename = m_menu.addAction(QString(), this, &Tray::renameRequested);
-    m_rename->setObjectName("bulk-rename");
-    m_resize = m_menu.addAction(QString(), this, &Tray::resizeRequested);
-    m_resize->setObjectName("image-resizer");
-    m_templates = m_menu.addAction(QString(), this, &Tray::templatesRequested);
-    m_templates->setObjectName("file-templates");
-    m_inspector = m_menu.addAction(QString(), this, &Tray::inspectRequested);
-    m_inspector->setObjectName("file-inspector");
-    m_preview = m_menu.addAction(QString(), this, &Tray::previewRequested);
-    m_preview->setObjectName("quick-preview");
-    m_clipboard = m_menu.addAction(QString(), this, &Tray::clipboardRequested);
+    m_clipboard = m_clipboardMenu->addAction(QString(), this, &Tray::clipboardRequested);
     m_clipboard->setObjectName("clipboard-tools");
+    m_accents = m_clipboardMenu->addAction(QString(), this, &Tray::accentsRequested);
+    m_accents->setObjectName("accent-picker");
+
+    m_preview = m_filesMenu->addAction(QString(), this, &Tray::previewRequested);
+    m_preview->setObjectName("quick-preview");
+    m_rename = m_filesMenu->addAction(QString(), this, &Tray::renameRequested);
+    m_rename->setObjectName("bulk-rename");
+    m_resize = m_filesMenu->addAction(QString(), this, &Tray::resizeRequested);
+    m_resize->setObjectName("image-resizer");
+    m_templates = m_filesMenu->addAction(QString(), this, &Tray::templatesRequested);
+    m_templates->setObjectName("file-templates");
+    m_inspector = m_filesMenu->addAction(QString(), this, &Tray::inspectRequested);
+    m_inspector->setObjectName("file-inspector");
+    m_registry = m_filesMenu->addAction(QString(), this, &Tray::registryRequested);
+    m_registry->setObjectName("registry-preview");
+
+    m_workspaces = m_windowsMenu->addAction(QString(), this, &Tray::workspacesRequested);
+    m_workspaces->setObjectName("workspace-profiles");
+    m_layouts = m_windowsMenu->addAction(QString(), this, &Tray::layoutsRequested);
+    m_layouts->setObjectName("window-layouts");
+    m_switcher = m_windowsMenu->addAction(QString(), this, &Tray::switcherRequested);
+    m_switcher->setObjectName("window-switcher");
+    m_pinning = m_windowsMenu->addAction(QString(), this, &Tray::pinningRequested);
+    m_pinning->setObjectName("window-pinning");
+
+    m_keyboard = m_inputMenu->addAction(QString(), this, &Tray::keyboardRequested);
+    m_keyboard->setObjectName("keyboard-manager");
+
+    m_present = m_displaysMenu->addAction(QString(), this, &Tray::presentRequested);
+    m_present->setObjectName("presentation-tools");
+    m_crop = m_displaysMenu->addAction(QString(), this, &Tray::cropRequested);
+    m_crop->setObjectName("crop-preview");
+    m_ruler = m_displaysMenu->addAction(QString(), this, &Tray::rulerRequested);
+    m_ruler->setObjectName("screen-ruler");
+    m_monitors = m_displaysMenu->addAction(QString(), this, &Tray::monitorsRequested);
+    m_monitors->setObjectName("monitor-profiles");
+    m_scheduler = m_displaysMenu->addAction(QString(), this, &Tray::schedulerRequested);
+    m_scheduler->setObjectName("theme-scheduler");
+
+    m_settings = m_systemMenu->addAction(QString(), this, &Tray::settingsRequested);
+    m_settings->setObjectName("desktop-settings");
+    m_environment = m_systemMenu->addAction(QString(), this, &Tray::environmentRequested);
+    m_environment->setObjectName("environment-profiles");
+    m_hosts = m_systemMenu->addAction(QString(), this, &Tray::hostsRequested);
+    m_hosts->setObjectName("hosts-editor");
     m_toolError = m_menu.addAction(QString());
     m_toolError->setEnabled(false);
     m_toolError->setVisible(false);
@@ -96,6 +120,12 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_clipboardMenu->setTitle(tr("Clipboard & Text").replace("&", "&&"));
+    m_filesMenu->setTitle(tr("Files"));
+    m_windowsMenu->setTitle(tr("Windows"));
+    m_inputMenu->setTitle(tr("Input"));
+    m_displaysMenu->setTitle(tr("Displays"));
+    m_systemMenu->setTitle(tr("System & Settings").replace("&", "&&"));
     m_present->setText(tr("Dragonfly — Presentation Tools"));
     m_crop->setText(tr("Hummingbird — Crop Preview"));
     m_ruler->setText(tr("Mantis — Screen Ruler"));

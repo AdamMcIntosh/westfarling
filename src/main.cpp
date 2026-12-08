@@ -1,3 +1,4 @@
+#include "suiteregistry.h"
 #include "presentationtools.h"
 #include "croppreview.h"
 #include "screencapture.h"
@@ -196,6 +197,42 @@ int main(int argc, char *argv[]) {
         else if (result["valid"].toBool()) QTextStream(stdout) << result["result"].toString();
         if (!result["valid"].toBool()) QTextStream(stderr) << result["error"].toString() << '\n';
         return result["valid"].toBool() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "tools") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOption({"json", "Print JSON capability report"});
+        parser.addPositionalArgument("command", "tools");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 1) {
+            QTextStream(stderr) << "Usage: westfarthing tools [--json]\n";
+            return 2;
+        }
+        Translator translator;
+        app.installTranslator(&translator);
+        const auto env = SuiteEnvironment::live();
+        if (parser.isSet("json")) {
+            QTextStream(stdout) << QJsonDocument(SuiteRegistry::report(env)).toJson();
+        } else {
+            const auto tools = SuiteRegistry::catalog(env);
+            for (const auto &value : tools) {
+                const auto obj = value.toObject();
+                QString status = obj["ready"].toBool() ? QStringLiteral("ready") : QStringLiteral("not-ready");
+                QStringList reasons;
+                for (const auto &m : obj["missingExecutables"].toArray())
+                    reasons.append("missing:" + m.toString());
+                for (const auto &s : obj["sessionIssues"].toArray())
+                    reasons.append(s.toString());
+                if (!reasons.isEmpty())
+                    status += " (" + reasons.join(", ") + ")";
+                QTextStream(stdout) << obj["id"].toString() << '\t'
+                                    << obj["category"].toString() << '\t'
+                                    << status << '\t'
+                                    << obj["name"].toString() << '\n';
+            }
+        }
+        return 0;
     }
     // Listing capabilities must work over SSH without constructing a GUI app.
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "list") {

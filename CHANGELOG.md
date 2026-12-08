@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Group the tray menu into Clipboard & Text, Files, Windows, Input, Displays,
+  and System & Settings submenus, and add `westfarthing tools [--json]` with
+  per-tool executable and desktop-session readiness checks while keeping
+  `westfarthing list [--json]` backward-compatible.
 - Add Dragonfly presentation window with frozen snapshots and experimental
   portal live sharing, pen/highlighter/arrow/line/rectangle annotations,
   undo/redo/clear, zoom and pan, and isolated image providers.
