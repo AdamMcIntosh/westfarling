@@ -43,7 +43,30 @@ install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/westfarthing
 # Individual tools are discoverable; the suite entry is retained but hidden.
 install(DIRECTORY share/applications/ DESTINATION ${CMAKE_INSTALL_DATADIR}/applications FILES_MATCHING PATTERN "*.desktop")
 # Ship an opt-in login template without changing a user's configuration at install time.
+# Stamp the actual installed binary path at install time so systemd-xdg-autostart-generator
+# finds ~/.local/bin/westfarthing even before ~/.local/bin enters systemd's PATH.
 install(FILES share/autostart/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/autostart)
+install(CODE [[
+  set(_wf_bin "${CMAKE_INSTALL_PREFIX}/bin/westfarthing")
+  set(_wf_tpl "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/share/westfarthing/autostart/westfarthing.desktop")
+  if(EXISTS "${_wf_tpl}")
+    file(READ "${_wf_tpl}" _wf_content)
+    string(REPLACE "Exec=westfarthing --tray" "Exec=${_wf_bin} --tray" _wf_content "${_wf_content}")
+    string(REPLACE "TryExec=westfarthing" "TryExec=${_wf_bin}" _wf_content "${_wf_content}")
+    file(WRITE "${_wf_tpl}" "${_wf_content}")
+  endif()
+  if("$ENV{DESTDIR}" STREQUAL "" AND NOT "$ENV{HOME}" STREQUAL "")
+    set(_wf_user_auto "$ENV{HOME}/.config/autostart/westfarthing.desktop")
+    if(EXISTS "${_wf_user_auto}")
+      file(READ "${_wf_user_auto}" _wf_user_content)
+      if(_wf_user_content MATCHES "TryExec=westfarthing(\r?\n|$)")
+        string(REPLACE "Exec=westfarthing --tray" "Exec=${_wf_bin} --tray" _wf_user_content "${_wf_user_content}")
+        string(REPLACE "TryExec=westfarthing" "TryExec=${_wf_bin}" _wf_user_content "${_wf_user_content}")
+        file(WRITE "${_wf_user_auto}" "${_wf_user_content}")
+      endif()
+    endif()
+  endif()
+]])
 # Import this optional action in Strata; installation never changes desktop defaults.
 install(DIRECTORY share/strata/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/strata)
 # Exercise the source bootstrap with fake managers; never install packages in CI.

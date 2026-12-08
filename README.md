@@ -160,10 +160,14 @@ install -Dm644 ~/.local/share/westfarthing/autostart/westfarthing.desktop \
   ~/.config/autostart/westfarthing.desktop
 ```
 
-The template uses `--tray`, so startup stays in the tray even while the shell is
-still loading. It does not activate an awake timer or open the app drawer.
-Remove `~/.config/autostart/westfarthing.desktop` to disable login startup.
-For a system installation, the template is under `/usr/share/westfarthing/autostart/`.
+The template uses `--tray` and records the installed executable path so
+`systemd-xdg-autostart-generator` starts it reliably even for `~/.local/bin`
+installations, staying in the tray while the shell loads without activating an
+awake timer or opening the app drawer. In Omarchy's collapsible tray widget,
+hover `<` and pin **Westfarthing** if you want its icon permanently visible on
+the bar outside the drawer. Remove `~/.config/autostart/westfarthing.desktop`
+to disable login startup. For a system installation, the template is under
+`/usr/share/westfarthing/autostart/`.
 
 Firefly installs and enables the small `westfarthing.firefly` service plugin to
 open the drawer without a lingering “Launching” indicator. Its files are managed
