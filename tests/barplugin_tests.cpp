@@ -94,8 +94,7 @@ private slots:
     QVERIFY(installerFile.open(QIODevice::ReadOnly));
     const QString installer = QString::fromUtf8(installerFile.readAll());
     QVERIFY(installer.contains(QRegularExpression(
-        QStringLiteral("readonly WESTFARTHING_COMMIT=\"[0-9a-f]{40}\""))));
-    QVERIFY(installer.contains(QStringLiteral("checkout --detach")));
+        QStringLiteral("checkout --detach [0-9a-f]{40} &&"))));
     QVERIFY(!installer.contains(QStringLiteral("curl ")));
     QVERIFY(!installer.contains(QStringLiteral("wget ")));
 

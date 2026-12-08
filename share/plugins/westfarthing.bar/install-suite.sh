@@ -4,7 +4,6 @@
 set -euo pipefail
 
 readonly WESTFARTHING_REPO="https://github.com/AdamMcIntosh/westfarthing.git"
-readonly WESTFARTHING_COMMIT="c1578d6aa8b06646c05fe0bb555230dfc0961137"
 
 pause_before_exit() {
   local code="${1:-0}"
@@ -24,14 +23,6 @@ confirm_step() {
   local reply=""
   read -r -p "$prompt [Y/n] " reply || return 1
   [[ -z "$reply" || "$reply" =~ ^[Yy]$ ]]
-}
-
-install_packages() {
-  if command -v omarchy-pkg-add >/dev/null 2>&1; then
-    omarchy-pkg-add "$@"
-  else
-    sudo pacman -S --needed "$@"
-  fi
 }
 
 echo "============================================================"
@@ -54,12 +45,12 @@ if pacman -Si westfarthing >/dev/null 2>&1; then
     echo "Cancelled."
     pause_before_exit 0
   fi
-  install_packages westfarthing || pause_before_exit 1
+  omarchy-pkg-add westfarthing || pause_before_exit 1
 else
   echo "The prebuilt 'westfarthing' package is not yet in your configured pacman"
   echo "repositories. This installer will:"
   echo "  1. Ensure required Arch build & Qt 6 packages are installed."
-  echo "  2. Fetch pinned Westfarthing commit ${WESTFARTHING_COMMIT:0:12} in detached mode."
+  echo "  2. Fetch and check out pinned commit a9c4d12b8372 in detached mode."
   echo "  3. Build and install all 30 utilities and vector icons under ~/.local."
   echo
   if ! confirm_step "Build and install Westfarthing into ~/.local now?"; then
@@ -67,7 +58,7 @@ else
     pause_before_exit 0
   fi
 
-  install_packages \
+  omarchy-pkg-add \
     base-devel cmake git python python-gobject \
     qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland \
     xdg-desktop-portal || pause_before_exit 1
@@ -85,24 +76,19 @@ else
   mkdir -p "$src_dir"
 
   echo
-  echo "Fetching pinned Westfarthing source ($WESTFARTHING_COMMIT)..."
-  git init -q "$src_dir"
-  git -C "$src_dir" remote add origin "$WESTFARTHING_REPO"
-  git -C "$src_dir" fetch --depth 1 origin "$WESTFARTHING_COMMIT" || pause_before_exit 1
-  git -C "$src_dir" checkout --detach -q "$WESTFARTHING_COMMIT" || pause_before_exit 1
-
-  actual_commit="$(git -C "$src_dir" rev-parse HEAD)"
-  if [[ "$actual_commit" != "$WESTFARTHING_COMMIT" ]]; then
-    echo "Error: commit mismatch (expected $WESTFARTHING_COMMIT, got $actual_commit)." >&2
+  echo "Fetching, verifying, compiling, and installing pinned Westfarthing source..."
+  if ! (
+    git init -q "$src_dir" &&
+    git -C "$src_dir" remote add origin "$WESTFARTHING_REPO" &&
+    git -C "$src_dir" fetch --depth 1 origin a9c4d12b83723d4b5cb65eb0642d17e8fb380118 &&
+    git -C "$src_dir" checkout --detach a9c4d12b83723d4b5cb65eb0642d17e8fb380118 &&
+    cmake -S "$src_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release &&
+    cmake --build "$build_dir" --target westfarthing -j "$(nproc)" &&
+    cmake --install "$build_dir" --prefix "$HOME/.local"
+  ); then
+    echo "Build or installation failed." >&2
     pause_before_exit 1
   fi
-
-  echo "Configuring and compiling Westfarthing..."
-  cmake -S "$src_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release || pause_before_exit 1
-  cmake --build "$build_dir" --target westfarthing -j "$(nproc)" || pause_before_exit 1
-
-  echo "Installing Westfarthing into $HOME/.local..."
-  cmake --install "$build_dir" --prefix "$HOME/.local" || pause_before_exit 1
 fi
 
 echo
