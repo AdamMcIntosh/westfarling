@@ -38,7 +38,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Hummingbird | Crop Preview |
 | Dragonfly | Presentation Tools |
 | Magpie | Command Palette |
-| Jerboa | Mouse Utilities (approved, planned) |
+| Jerboa | Mouse Utilities |
 | Albatross | Cross-Computer Input (approved, deferred) |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.

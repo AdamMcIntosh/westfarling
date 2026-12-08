@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add Jerboa mouse utilities (`--mouse`, `mouse-status`, and `mouse-jump`) with
+  a scaled multi-monitor jump map, opposite-edge wrap commands, reversible
+  zoom-pulse pointer location, 30-second trials and guarded `input.lua` saves
+  for Hyprland auto-hide/warp policy, and a seven-subfeature Wayland audit.
 - Add Magpie command palette (`--palette` and headless `commands`) searching
   Westfarthing's shared action registry, direct tool actions, Omarchy menu/app
   drawer entry points, favorites/recents, arithmetic expressions, and HEX colors.

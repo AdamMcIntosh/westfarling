@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Jerboa** | Relocates and locates the pointer across monitors and manages Hyprland cursor policy | Hyprland; [mouse utilities guide](docs/mouse-utilities.md) |
 | **Magpie** | Searches and runs Westfarthing tools, desktop actions, quick math, and HEX color lookups | Shared action registry + Omarchy menu; [command palette guide](docs/command-palette.md) |
 | **Dragonfly** | Annotates and zooms frozen images or experimental live screen shares in a presentation window | Qt Multimedia + ScreenCast portal; [presentation guide](docs/presentation-tools.md) |
 | **Hummingbird** | Cropped frozen images and experimental live screen previews | Qt Multimedia + ScreenCast portal; [crop preview guide](docs/crop-preview.md) |

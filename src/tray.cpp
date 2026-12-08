@@ -67,6 +67,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
     m_pinning = m_windowsMenu->addAction(QString(), this, &Tray::pinningRequested);
     m_pinning->setObjectName("window-pinning");
 
+    m_mouse = m_inputMenu->addAction(QString(), this, &Tray::mouseRequested);
+    m_mouse->setObjectName("mouse-utilities");
     m_keyboard = m_inputMenu->addAction(QString(), this, &Tray::keyboardRequested);
     m_keyboard->setObjectName("keyboard-manager");
 
@@ -128,6 +130,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
     m_palette->setText(tr("Magpie — Command Palette"));
+    m_mouse->setText(tr("Jerboa — Mouse Utilities"));
     m_clipboardMenu->setTitle(tr("Clipboard & Text").replace("&", "&&"));
     m_filesMenu->setTitle(tr("Files"));
     m_windowsMenu->setTitle(tr("Windows"));

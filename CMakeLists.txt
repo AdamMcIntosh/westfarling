@@ -148,3 +148,7 @@ add_executable(commandpalette_tests tests/commandpalette_tests.cpp src/resources
 target_link_libraries(commandpalette_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME commandpalette_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:commandpalette_tests>)
 set_tests_properties(commandpalette_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(mouseutilities_tests tests/mouseutilities_tests.cpp src/resources.qrc)
+target_link_libraries(mouseutilities_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME mouseutilities_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:mouseutilities_tests>)
+set_tests_properties(mouseutilities_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

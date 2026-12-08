@@ -116,6 +116,8 @@ QString SuiteRegistry::toolTitle(const QString &id) {
     return tr("Meerkat — Shortcut Guide");
   if (id == "command-palette")
     return tr("Magpie — Command Palette");
+  if (id == "mouse-utilities")
+    return tr("Jerboa — Mouse Utilities");
   if (id == "keyboard-manager")
     return tr("Wren — Keyboard Manager");
   if (id == "command-helper")
@@ -176,6 +178,8 @@ QString SuiteRegistry::toolSummary(const QString &id) {
     return tr("Opens searchable desktop keyboard shortcuts");
   if (id == "command-palette")
     return tr("Searches and runs Westfarthing tools, desktop actions, and quick calculations");
+  if (id == "mouse-utilities")
+    return tr("Relocates and locates the pointer across monitors and manages Hyprland cursor policy");
   if (id == "keyboard-manager")
     return tr("Validates, trials, and saves desktop XKB keyboard profiles");
   if (id == "command-helper")
@@ -219,6 +223,7 @@ QList<SuiteToolInfo> SuiteRegistry::definitions() {
       {"window-pinning", "Porcupine", "windows", "westfarthing-porcupine", "--pinning", {}, {"westfarthing", "hyprctl"}, {}, true, true, false, false, false, false, false},
       {"shortcut-guide", "Meerkat", "input", "westfarthing-pengolodh", "--shortcuts", {"shortcuts"}, {"westfarthing"}, {"omarchy", "omarchy-menu-keybindings", "hyprctl"}, true, true, false, false, false, false, false},
       {"command-palette", "Magpie", "input", "westfarthing-magpie", "--palette", {"commands"}, {"westfarthing"}, {"omarchy-menu"}, false, false, false, false, false, false, false},
+      {"mouse-utilities", "Jerboa", "input", "westfarthing-jerboa", "--mouse", {"mouse-status", "mouse-jump"}, {"westfarthing", "hyprctl"}, {}, true, true, false, false, false, false, false},
       {"keyboard-manager", "Wren", "input", "westfarthing-wren", "--keyboard", {"keyboard-check"}, {"westfarthing", "hyprctl", "xkbcomp"}, {}, true, true, false, false, false, false, false},
       {"command-helper", "Fox", "input", "", "", {"command-not-found"}, {"westfarthing"}, {"pacman"}, false, false, false, false, false, false, false},
       {"presentation-tools", "Dragonfly", "displays", "westfarthing-dragonfly", "--present", {}, {"westfarthing"}, {}, true, false, true, true, true, false, false},

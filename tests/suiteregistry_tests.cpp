@@ -52,7 +52,7 @@ private slots:
       const auto obj = v.toObject();
       byId.insert(obj["id"].toString(), obj);
     }
-    QCOMPARE(byId.size(), 28);
+    QCOMPARE(byId.size(), 29);
 
     // Executables exist, yet session checks catch missing Hyprland socket,
     // missing portal, and missing Danish OCR traineddata.
@@ -126,7 +126,7 @@ private slots:
     const auto doc = QJsonDocument::fromJson(toolsProc.readAllStandardOutput());
     QVERIFY(doc.isObject());
     QVERIFY(doc.object().contains("session"));
-    QCOMPARE(doc.object()["tools"].toArray().size(), 28);
+    QCOMPARE(doc.object()["tools"].toArray().size(), 29);
 
     QProcess legacyProc;
     legacyProc.start(bin, {"list", "--json"});
