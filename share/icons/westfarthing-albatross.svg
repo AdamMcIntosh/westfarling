@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Albatross — Cross-Computer Input</title>
+  <defs>
+    <linearGradient id="albL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7aa2f7"/>
+      <stop offset="1" stop-color="#7dcfff"/>
+    </linearGradient>
+    <linearGradient id="albR" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bb9af7"/>
+      <stop offset="1" stop-color="#7aa2f7"/>
+    </linearGradient>
+  </defs>
+  <!-- Left monitor -->
+  <rect x="46" y="114" width="186" height="142" rx="18" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="46" y="114" width="186" height="142" rx="18" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <rect x="64" y="132" width="150" height="106" rx="10" fill="url(#albL)"/>
+  <rect x="122" y="256" width="34" height="28" fill="#4e577e"/>
+  <rect x="96" y="282" width="86" height="14" rx="7" fill="#4e577e"/>
+  <!-- Right monitor -->
+  <rect x="280" y="176" width="186" height="142" rx="18" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="280" y="176" width="186" height="142" rx="18" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <rect x="298" y="194" width="150" height="106" rx="10" fill="url(#albR)"/>
+  <rect x="356" y="318" width="34" height="28" fill="#4e577e"/>
+  <rect x="330" y="344" width="86" height="14" rx="7" fill="#4e577e"/>
+  <!-- Bidirectional DTLS bridge pill -->
+  <rect x="166" y="338" width="180" height="72" rx="36" fill="#0e0f17" transform="translate(0 8)"/>
+  <rect x="166" y="338" width="180" height="72" rx="36" fill="#222436" stroke="#9ece6a" stroke-width="5"/>
+  <path d="M204 362 H298 M278 346 L300 362 L278 378" fill="none" stroke="#7dcfff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M308 388 H214 M234 372 L212 388 L234 404" fill="none" stroke="#e0af68" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

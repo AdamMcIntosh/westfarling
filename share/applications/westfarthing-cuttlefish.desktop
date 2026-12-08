@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cuttlefish — Monitor Profiles
+Comment=Review monitor controls and save display profiles
+Exec=westfarthing --monitors
+Icon=westfarthing-cuttlefish
+Terminal=false
+Categories=Settings;
+Keywords=Westfarthing;monitor;brightness;contrast;DDC;profiles;
+StartupNotify=false

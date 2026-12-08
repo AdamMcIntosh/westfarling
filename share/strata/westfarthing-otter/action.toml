@@ -1,0 +1,20 @@
+schema_version = 1
+id = "westfarthing-otter"
+name = "Otter — Bulk Rename"
+description = "Preview file renames before applying them."
+icon = "file-pen"
+enabled = true
+menu = "submenu"
+
+[when]
+kinds = ["file"]
+min_items = 1
+max_items = 500
+
+[run]
+runtime = "command"
+program = "westfarthing"
+args = ["--rename", "{paths}"]
+mode = "whole-selection"
+working_directory = "parent"
+confirm = false

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Badger — Hosts Editor
+Name[da]=Badger — Hosts-editor
+Name[ar]=Badger — محرر المضيفين
+Comment=Review and edit local hostname mappings
+Comment[da]=Gennemgå og redigér lokale værtsnavne
+Comment[ar]=مراجعة وتحرير تعيينات أسماء المضيفين المحلية
+Exec=westfarthing --hosts
+Icon=westfarthing-badger
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;Badger;hosts;DNS;network;

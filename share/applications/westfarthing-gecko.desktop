@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Gecko — Environment Profiles
+Name[da]=Gecko — Miljøprofiler
+Name[ar]=Gecko — ملفات تعريف البيئة
+Comment=Launch applications with named environment-variable profiles
+Comment[da]=Start programmer med navngivne miljøvariabelprofiler
+Comment[ar]=تشغيل التطبيقات باستخدام ملفات تعريف لمتغيرات البيئة
+Exec=westfarthing --environment
+Icon=westfarthing-gecko
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;environment;variables;profiles;Gecko;

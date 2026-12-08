@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Raccoon — Clipboard Tools</title>
+  <!-- Clipboard board -->
+  <rect x="96" y="96" width="320" height="344" rx="28" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="96" y="96" width="320" height="344" rx="28" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Top clip -->
+  <rect x="184" y="64" width="144" height="58" rx="18" fill="#7aa2f7"/>
+  <rect x="216" y="82" width="80" height="20" rx="10" fill="#222436"/>
+  <!-- Curly JSON braces { } -->
+  <path d="M206 202 Q176 202 176 230 V248 Q176 268 154 268 Q176 268 176 288 V306 Q176 334 206 334" fill="none" stroke="#7dcfff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M306 202 Q336 202 336 230 V248 Q336 268 358 268 Q336 268 336 288 V306 Q336 334 306 334" fill="none" stroke="#9ece6a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="268" r="14" fill="#e0af68"/>
+</svg>

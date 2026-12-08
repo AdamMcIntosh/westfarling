@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Wren — Keyboard Manager</title>
+  <rect x="52" y="136" width="408" height="248" rx="30" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="52" y="136" width="408" height="248" rx="30" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Key grid -->
+  <rect x="86" y="174" width="54" height="48" rx="10" fill="#bb9af7"/>
+  <rect x="154" y="174" width="54" height="48" rx="10" fill="#4e577e"/>
+  <rect x="222" y="174" width="54" height="48" rx="10" fill="#4e577e"/>
+  <rect x="290" y="174" width="54" height="48" rx="10" fill="#4e577e"/>
+  <rect x="358" y="174" width="68" height="48" rx="10" fill="#7aa2f7"/>
+
+  <rect x="86" y="236" width="76" height="48" rx="10" fill="#e0af68"/>
+  <rect x="176" y="236" width="54" height="48" rx="10" fill="#4e577e"/>
+  <rect x="244" y="236" width="54" height="48" rx="10" fill="#4e577e"/>
+  <rect x="312" y="236" width="114" height="48" rx="10" fill="#9ece6a"/>
+
+  <rect x="86" y="298" width="68" height="48" rx="10" fill="#4e577e"/>
+  <rect x="168" y="298" width="176" height="48" rx="10" fill="#7aa2f7"/>
+  <rect x="358" y="298" width="68" height="48" rx="10" fill="#4e577e"/>
+</svg>

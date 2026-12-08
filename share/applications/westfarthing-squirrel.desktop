@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Squirrel — Workspaces
+Comment=Save app groups and review window placement
+Exec=westfarthing --workspaces
+Icon=westfarthing-squirrel
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;workspaces;apps;launch;profiles;
+StartupNotify=false

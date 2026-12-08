@@ -20,8 +20,34 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Beaver | File Templates |
 | Falcon | File Inspector |
 | Raccoon | Clipboard Tools |
+| Lynx | Quick Preview |
+| Fox | Command Helper |
+| Bowerbird | Desktop Settings |
+| Gecko | Environment Profiles |
+| Badger | Hosts Editor |
+| Moth | Theme Scheduler |
+| Woodpecker | Registry Preview |
+| Cuttlefish | Monitor Profiles |
+| Squirrel | Workspaces |
+| Hermit Crab | Window Layouts |
+| Swift | Window Switcher |
+| Porcupine | Window Pinning |
+| Wren | Keyboard Manager |
+| Lark | Accent Picker |
+| Mantis | Screen Ruler |
+| Hummingbird | Crop Preview |
+| Dragonfly | Presentation Tools |
+| Magpie | Command Palette |
+| Jerboa | Mouse Utilities |
+| Albatross | Cross-Computer Input |
 
-Raccoon was subsequently approved for the Advanced Paste utility.
+Gecko was approved when the user accepted the Environment Profiles implementation proposal.
+
+Bowerbird was approved for the desktop settings and configuration manager.
+
+Fox was approved for Command Helper when the user accepted the implementation proposal.
+
+Raccoon was subsequently approved for the Advanced Paste utility; Lynx was approved for quick file previews.
 
 Get agreement on a shortlist before shipping a new tool name. The earlier rule
 requiring Tolkien names is retired. The user also approved relaxing the earlier

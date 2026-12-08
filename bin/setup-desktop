@@ -1,0 +1,58 @@
+#!/bin/bash
+# Per-user integration; never run against root's desktop during packaging.
+set -euo pipefail
+(( EUID != 0 )) || exit 0
+command -v omarchy >/dev/null || exit 0
+
+base_plugins_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/plugins"
+config_plugins_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins"
+
+# Keep the Firefly drawer service current on upgrades, even when unpinned.
+source_dir="$base_plugins_dir/westfarthing.firefly"
+if [[ -d "$source_dir" ]]; then
+  plugin_dir="$config_plugins_dir/westfarthing.firefly"
+  mkdir -p "$plugin_dir"
+  changed=0
+  for file in manifest.json Firefly.qml; do
+    if ! cmp -s "$source_dir/$file" "$plugin_dir/$file"; then
+      changed=1
+      install -m644 "$source_dir/$file" "$plugin_dir/$file"
+    fi
+  done
+  if (( changed )) || [[ ! -e "$plugin_dir/.enabled-by-setup" ]]; then
+    omarchy-shell shell rescanPlugins
+    omarchy plugin enable westfarthing.firefly
+    touch "$plugin_dir/.enabled-by-setup"
+  fi
+fi
+
+# Install/update the native Westfarthing bar widget plugin without altering the
+# user's bar layout uninvited; users place it via `omarchy bar put westfarthing.bar`.
+bar_source_dir="$base_plugins_dir/westfarthing.bar"
+if [[ -d "$bar_source_dir" ]]; then
+  bar_plugin_dir="$config_plugins_dir/westfarthing.bar"
+  mkdir -p "$bar_plugin_dir/i18n"
+  bar_changed=0
+  for file in manifest.json BarModel.js BarWidget.qml i18n/en.json i18n/da.json i18n/ar.json; do
+    if [[ -f "$bar_source_dir/$file" ]] && ! cmp -s "$bar_source_dir/$file" "$bar_plugin_dir/$file"; then
+      bar_changed=1
+      install -m644 "$bar_source_dir/$file" "$bar_plugin_dir/$file"
+    fi
+  done
+  if [[ -f "$bar_source_dir/inhibit.py" ]] && { [[ ! -x "$bar_plugin_dir/inhibit.py" ]] || ! cmp -s "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"; }; then
+    bar_changed=1
+    install -m755 "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"
+  fi
+  if (( bar_changed )); then
+    omarchy-shell shell rescanPlugins
+  fi
+fi
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/westfarthing"
+mkdir -p "$state_dir"
+exec 9>"$state_dir/desktop-setup.lock"
+flock -n 9 || exit 0
+[[ ! -e "$state_dir/firefly-dock-v1" ]] || exit 0
+# Preserve existing pins, position and visibility. Only mark successful setup.
+omarchy dock pin westfarthing-ost-in-edhil
+printf 'Firefly dock setup completed\n' > "$state_dir/firefly-dock-v1"

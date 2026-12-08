@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Dragonfly — Presentation Tools
+Name[da]=Dragonfly — Præsentationsværktøjer
+Name[ar]=Dragonfly — أدوات العرض
+Comment=Annotate and zoom a frozen or live shared screen in a presentation window
+Comment[da]=Annotér og zoom en frossen eller delt skærm i et præsentationsvindue
+Comment[ar]=التعليق والتكبير لشاشة ثابتة أو مشاركة مباشرة في نافذة عرض
+Exec=westfarthing --present
+Icon=westfarthing-dragonfly
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=Westfarthing;Dragonfly;presentation;annotate;draw;zoom;screen;
+StartupNotify=false

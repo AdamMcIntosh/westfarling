@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Mantis — Screen Ruler
+Name[da]=Mantis — Skærmlineal
+Name[ar]=Mantis — مسطرة الشاشة
+Comment=Measure pixel distances on a screenshot or image
+Exec=westfarthing --ruler
+Icon=westfarthing-mantis
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=Westfarthing;Mantis;ruler;measure;pixels;screenshot;
+StartupNotify=false

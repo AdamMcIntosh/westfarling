@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Hermit Crab — Window Layouts
+Comment=Design zones and review window placement
+Exec=westfarthing --layouts
+Icon=westfarthing-hermit-crab
+Terminal=false
+Categories=Utility;
+Keywords=Westfarthing;zones;window;layout;snap;
+StartupNotify=false

@@ -1,0 +1,20 @@
+schema_version = 1
+id = "westfarthing-lynx"
+name = "Lynx — Quick Preview"
+description = "Preview selected files with Westfarthing and Sushi."
+icon = "image"
+enabled = true
+menu = "submenu"
+
+[when]
+kinds = ["file"]
+min_items = 1
+max_items = 200
+
+[run]
+runtime = "command"
+program = "westfarthing"
+args = ["--preview", "--", "{paths}"]
+mode = "whole-selection"
+working_directory = "parent"
+confirm = false

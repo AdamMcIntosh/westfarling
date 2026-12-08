@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Hummingbird — Crop Preview
+Name[da]=Hummingbird — Beskåret visning
+Name[ar]=Hummingbird — معاينة مقتصة
+Comment=View a frozen or live cropped screen region
+Exec=westfarthing --crop
+Icon=westfarthing-hummingbird
+Terminal=false
+Categories=Utility;Graphics;
+Keywords=Westfarthing;Hummingbird;crop;preview;screen;
+StartupNotify=false

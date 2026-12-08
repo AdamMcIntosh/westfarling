@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Owl — Keep Awake</title>
+  <defs>
+    <linearGradient id="owlBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#24283b"/>
+      <stop offset="1" stop-color="#1a1b26"/>
+    </linearGradient>
+    <linearGradient id="owlCrest" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bb9af7"/>
+      <stop offset="1" stop-color="#7aa2f7"/>
+    </linearGradient>
+  </defs>
+  <!-- Hard shadow -->
+  <path d="M128 118 L188 156 Q256 138 324 156 L384 118 L398 246 Q398 418 256 436 Q114 418 114 246 Z" fill="#0e0f17" transform="translate(0 12)"/>
+  <!-- Sculpted owl body -->
+  <path d="M128 118 L188 156 Q256 138 324 156 L384 118 L398 246 Q398 418 256 436 Q114 418 114 246 Z" fill="url(#owlBody)" stroke="#4e577e" stroke-width="5" stroke-linejoin="round"/>
+  <!-- Brow crest -->
+  <path d="M134 128 L206 184 L256 214 L306 184 L378 128 L388 188 L256 254 L124 188 Z" fill="url(#owlCrest)"/>
+  <!-- Belly feathers -->
+  <path d="M188 334 Q256 364 324 334 Q306 404 256 416 Q206 404 188 334 Z" fill="#4e577e" opacity="0.55"/>
+  <!-- Left & right luminous amber eyes -->
+  <circle cx="192" cy="248" r="54" fill="#0e0f17" transform="translate(0 6)"/>
+  <circle cx="320" cy="248" r="54" fill="#0e0f17" transform="translate(0 6)"/>
+  <circle cx="192" cy="248" r="52" fill="#e0af68"/>
+  <circle cx="320" cy="248" r="52" fill="#e0af68"/>
+  <circle cx="192" cy="248" r="26" fill="#222436"/>
+  <circle cx="320" cy="248" r="26" fill="#222436"/>
+  <circle cx="202" cy="238" r="9" fill="#c0caf5"/>
+  <circle cx="330" cy="238" r="9" fill="#c0caf5"/>
+  <!-- Diamond beak -->
+  <polygon points="256,268 280,300 256,336 232,300" fill="#ff9e64"/>
+</svg>

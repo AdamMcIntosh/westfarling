@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Lynx — Quick Preview
+Name[da]=Lynx — Hurtig forhåndsvisning
+Name[ar]=Lynx — معاينة سريعة
+Comment=Preview files with Sushi and browse with Strata
+Exec=westfarthing --preview %F
+Icon=westfarthing-lynx
+Terminal=false
+Categories=Utility;
+Keywords=preview;peek;files;Sushi;Strata;Westfarthing;

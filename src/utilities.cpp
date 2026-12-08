@@ -6,13 +6,13 @@
 #include <unistd.h>
 
 Utilities::Utilities(QObject *parent) : Utilities({
-    {"color-picker", "Chameleon — Color Picker", "hyprpicker", {"-a"}, {"wl-copy"}, {0, 2}},
+    {"color-picker", "Chameleon — Color Picker", "westfarthing", {"--colors"}, {}},
     {"text-extractor", "Raven — Text Extractor", "omarchy", {"capture", "text"},
         {"omarchy-capture-text", "hyprpicker", "slurp", "grim", "tesseract", "wl-copy"}},
     {"shortcut-guide", "Meerkat — Shortcut Guide", "omarchy", {"menu", "keybindings"},
         {"omarchy-menu-keybindings", "omarchy-shell", "hyprctl", "jq"}},
     {"app-launcher", "Firefly — App Launcher", "omarchy-shell", {"omarchy.dock", "apps"}, {"qs"}}
-}, [](const QString &program) { return QStandardPaths::findExecutable(program); }, parent) {}
+}, [](const QString &program) { return program == "westfarthing" ? QCoreApplication::applicationDirPath() + "/westfarthing" : QStandardPaths::findExecutable(program); }, parent) {}
 
 Utilities::Utilities(QList<Utility> entries, Resolver resolver, QObject *parent)
     : QObject(parent), m_entries(std::move(entries)), m_resolve(std::move(resolver)) {}

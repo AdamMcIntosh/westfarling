@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Meerkat — Shortcut Guide</title>
+  <!-- Left modifier keycap -->
+  <rect x="60" y="136" width="184" height="184" rx="34" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="60" y="136" width="184" height="184" rx="34" fill="#222436" stroke="#7aa2f7" stroke-width="6"/>
+  <!-- Looped command/super symbol -->
+  <rect x="126" y="202" width="52" height="52" fill="none" stroke="#7aa2f7" stroke-width="12"/>
+  <circle cx="116" cy="192" r="16" fill="none" stroke="#7aa2f7" stroke-width="12"/>
+  <circle cx="188" cy="192" r="16" fill="none" stroke="#7aa2f7" stroke-width="12"/>
+  <circle cx="116" cy="264" r="16" fill="none" stroke="#7aa2f7" stroke-width="12"/>
+  <circle cx="188" cy="264" r="16" fill="none" stroke="#7aa2f7" stroke-width="12"/>
+  <!-- Right keycap -->
+  <rect x="268" y="192" width="184" height="184" rx="34" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="268" y="192" width="184" height="184" rx="34" fill="#bb9af7"/>
+  <path d="M332 246 V322 M386 246 L336 286 L390 322" fill="none" stroke="#222436" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
