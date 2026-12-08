@@ -35,7 +35,11 @@ not need to run `westfarthing --tray` alongside it (or you can leave the legacy
     one-click `30m`, `1h`, `2h`, `∞`, and `Stop` pills.
   - **6-category selector** (`Clipboard`, `Files`, `Windows`, `Input`,
     `Displays`, `System`) lists all 29 interactive Westfarthing tools for
-    one-click launch without nested platform submenus.
+    one-click launch without nested platform submenus. If `westfarthing.bar`
+    was installed standalone from the Omarchy Plugin Marketplace before the
+    `westfarthing` binary is present, the popup shows a guided **Install
+    Westfarthing (30 tools)** card (`install-suite.sh`) instead of dead launcher
+    rows.
 - **Right-click** the Owl icon on the bar to quick-toggle indefinite **Owl**
   keep-awake on or off directly without opening the popup.
 - **Zero idle overhead:** While Owl is off, `westfarthing.bar` runs zero timers

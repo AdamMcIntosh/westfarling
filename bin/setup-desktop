@@ -39,10 +39,12 @@ if [[ -d "$bar_source_dir" && ! -e "$config_plugins_dir/westfarthing.bar/.git" ]
       install -m644 "$bar_source_dir/$file" "$bar_plugin_dir/$file"
     fi
   done
-  if [[ -f "$bar_source_dir/inhibit.py" ]] && { [[ ! -x "$bar_plugin_dir/inhibit.py" ]] || ! cmp -s "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"; }; then
-    bar_changed=1
-    install -m755 "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"
-  fi
+  for exe in inhibit.py install-suite.sh; do
+    if [[ -f "$bar_source_dir/$exe" ]] && { [[ ! -x "$bar_plugin_dir/$exe" ]] || ! cmp -s "$bar_source_dir/$exe" "$bar_plugin_dir/$exe"; }; then
+      bar_changed=1
+      install -m755 "$bar_source_dir/$exe" "$bar_plugin_dir/$exe"
+    fi
+  done
   if (( bar_changed )); then
     omarchy-shell shell rescanPlugins
   fi

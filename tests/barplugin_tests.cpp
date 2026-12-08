@@ -85,10 +85,24 @@ private slots:
     // Idle widget starts zero timers or processes.
     QVERIFY(qml.contains("running: root.owlActive && root.owlEndsAtMs > 0"));
     QVERIFY(qml.contains("running: root.owlRequested"));
+    QVERIFY(qml.contains("id: suiteProbe"));
+    QVERIFY(qml.contains("running: false"));
+
+    // Suite installer script exists and pins a full 40-char detached commit SHA.
+    const QString installerPath = dir + "/install-suite.sh";
+    QFile installerFile(installerPath);
+    QVERIFY(installerFile.open(QIODevice::ReadOnly));
+    const QString installer = QString::fromUtf8(installerFile.readAll());
+    QVERIFY(installer.contains(QRegularExpression(
+        QStringLiteral("readonly WESTFARTHING_COMMIT=\"[0-9a-f]{40}\""))));
+    QVERIFY(installer.contains(QStringLiteral("checkout --detach")));
+    QVERIFY(!installer.contains(QStringLiteral("curl ")));
+    QVERIFY(!installer.contains(QStringLiteral("wget ")));
 
     // Shared shell text sinks pass through BarModel.plain(...).
     QVERIFY(qml.contains("tooltipText: root.barTooltip"));
     QVERIFY(qml.contains("return BarModel.plain(base)"));
+    QVERIFY(qml.contains("text: BarModel.plain(strings.t(\"suite.install\"))"));
     QVERIFY(qml.contains(
         "text: BarModel.plain(modelData.animal + \" — \" + strings.t(modelData.key))"));
   }
