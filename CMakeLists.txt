@@ -38,6 +38,7 @@ include(GNUInstallDirs)
 install(TARGETS westfarthing RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/westfarthing.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/westfarthing.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+install(DIRECTORY share/icons/ DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps FILES_MATCHING PATTERN "*.svg")
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/westfarthing)
 
 # Individual tools are discoverable; the suite entry is retained but hidden.

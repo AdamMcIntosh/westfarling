@@ -484,7 +484,11 @@ int main(int argc, char *argv[]) {
         : app.arguments().contains("--resize") ? "westfarthing-hirilorn"
         : app.arguments().contains("--rename") ? "westfarthing-dirhaval"
         : app.arguments().contains("--window") ? "westfarthing-dunhere" : "westfarthing");
-    app.setWindowIcon(QIcon::fromTheme("westfarthing", QIcon(":/westfarthing.svg")));
+    const QString deskIcon = app.desktopFileName();
+    const QString fallbackRes = QFile::exists(":/icons/" + deskIcon + ".svg")
+        ? (":/icons/" + deskIcon + ".svg")
+        : QStringLiteral(":/westfarthing.svg");
+    app.setWindowIcon(QIcon::fromTheme(deskIcon, QIcon(fallbackRes)));
 
     QQuickStyle::setStyle("Material");
 

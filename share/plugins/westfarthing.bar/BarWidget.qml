@@ -56,6 +56,22 @@ BarWidget {
     directory: Qt.resolvedUrl("i18n")
   }
 
+  QtObject {
+    id: launchClearToken
+  }
+
+  ShellIpc {
+    target: "westfarthing.bar"
+    function clearLaunch(): void {
+      if (!root.bar || root.popupOpen) return
+      root.bar.requestPopout(launchClearToken)
+      Qt.callLater(function() {
+        if (root.bar && root.bar.activePopout === launchClearToken)
+          root.bar.releasePopout(launchClearToken)
+      })
+    }
+  }
+
   function close() {
     root.popupOpen = false
   }

@@ -3,6 +3,7 @@
 #include "translator.h"
 #include "tray.h"
 #include <QApplication>
+#include <QIcon>
 #include <QJsonDocument>
 #include <QProcess>
 #include <QSet>
@@ -136,6 +137,21 @@ private slots:
     const auto legacyDoc =
         QJsonDocument::fromJson(legacyProc.readAllStandardOutput());
     QCOMPARE(legacyDoc.array().size(), 4);
+  }
+
+  void everyToolDesktopEntryShipsRenderableSvgIcon() {
+    QVERIFY(!QIcon(":/westfarthing.svg").pixmap(64, 64).isNull());
+    int checked = 0;
+    for (const auto &def : SuiteRegistry::definitions()) {
+      if (def.desktopId.isEmpty())
+        continue;
+      const QString res = ":/icons/" + def.desktopId + ".svg";
+      QVERIFY2(QFile::exists(res), qPrintable("missing qrc icon: " + res));
+      const QPixmap px = QIcon(res).pixmap(64, 64);
+      QVERIFY2(!px.isNull(), qPrintable("failed to render SVG: " + res));
+      ++checked;
+    }
+    QCOMPARE(checked, 29);
   }
 };
 

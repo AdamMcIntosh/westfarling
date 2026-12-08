@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Pufferfish — Image Resizer</title>
+  <defs>
+    <linearGradient id="imgSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7aa2f7"/>
+      <stop offset="1" stop-color="#7dcfff"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer photo card -->
+  <rect x="76" y="88" width="360" height="336" rx="26" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="76" y="88" width="360" height="336" rx="26" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Inner sky & hills artwork -->
+  <rect x="104" y="116" width="236" height="196" rx="16" fill="url(#imgSky)"/>
+  <circle cx="284" cy="166" r="24" fill="#e0af68"/>
+  <path d="M104 268 L172 204 L236 260 L282 222 L340 278 V296 Q340 312 324 312 H120 Q104 312 104 296 Z" fill="#9ece6a"/>
+  <!-- Diagonal resize arrow -->
+  <path d="M326 306 L400 380 M354 384 H404 V334" fill="none" stroke="#bb9af7" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

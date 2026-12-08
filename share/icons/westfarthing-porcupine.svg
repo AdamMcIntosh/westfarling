@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Porcupine — Window Pinning</title>
+  <rect x="76" y="136" width="360" height="284" rx="26" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="76" y="136" width="360" height="284" rx="26" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <path d="M76 162 Q76 136 102 136 H410 Q436 136 436 162 V196 H76 Z" fill="#7aa2f7"/>
+  <!-- Pushpin anchored into top center -->
+  <line x1="256" y1="204" x2="256" y2="278" stroke="#c0caf5" stroke-width="14" stroke-linecap="round"/>
+  <path d="M196 204 H316 L294 156 V112 L310 92 H202 L218 112 V156 Z" fill="#0e0f17" transform="translate(0 6)"/>
+  <path d="M196 204 H316 L294 156 V112 L310 92 H202 L218 112 V156 Z" fill="#f7768e"/>
+</svg>

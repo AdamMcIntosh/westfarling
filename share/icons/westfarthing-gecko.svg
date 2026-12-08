@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Gecko — Environment Profiles</title>
+  <rect x="68" y="92" width="376" height="328" rx="26" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="68" y="92" width="376" height="328" rx="26" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Window traffic dots -->
+  <circle cx="112" cy="134" r="10" fill="#f7768e"/>
+  <circle cx="144" cy="134" r="10" fill="#e0af68"/>
+  <circle cx="176" cy="134" r="10" fill="#9ece6a"/>
+  <!-- Prompt chevron -->
+  <path d="M110 206 L146 234 L110 262" fill="none" stroke="#9ece6a" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ENV=value pill 1 -->
+  <rect x="176" y="208" width="104" height="46" rx="14" fill="#bb9af7"/>
+  <rect x="292" y="208" width="112" height="46" rx="14" fill="#7aa2f7"/>
+  <!-- ENV=value pill 2 -->
+  <rect x="110" y="286" width="132" height="46" rx="14" fill="#2ac3de"/>
+  <rect x="254" y="286" width="150" height="46" rx="14" fill="#e0af68"/>
+  <!-- Bottom prompt underscore -->
+  <rect x="110" y="362" width="76" height="16" rx="8" fill="#9ece6a"/>
+</svg>

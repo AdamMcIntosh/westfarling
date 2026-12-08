@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Chameleon — Color Picker</title>
+  <!-- Color swatch fan -->
+  <rect x="88" y="128" width="124" height="256" rx="26" fill="#f7768e" transform="rotate(-24 150 350)"/>
+  <rect x="136" y="112" width="124" height="256" rx="26" fill="#e0af68" transform="rotate(-8 198 350)"/>
+  <rect x="188" y="112" width="124" height="256" rx="26" fill="#9ece6a" transform="rotate(10 250 350)"/>
+  <rect x="236" y="132" width="124" height="256" rx="26" fill="#7aa2f7" transform="rotate(26 298 350)"/>
+  <!-- Eyedropper pipette badge -->
+  <g transform="translate(324 316) rotate(45)">
+    <rect x="-26" y="-110" width="52" height="148" rx="22" fill="#0e0f17" transform="translate(6 6)"/>
+    <rect x="-26" y="-110" width="52" height="148" rx="22" fill="#222436" stroke="#c0caf5" stroke-width="8"/>
+    <polygon points="-16,38 16,38 0,80" fill="#bb9af7"/>
+    <rect x="-42" y="-120" width="84" height="24" rx="12" fill="#bb9af7"/>
+    <ellipse cx="0" cy="-150" rx="28" ry="34" fill="#bb9af7"/>
+  </g>
+</svg>

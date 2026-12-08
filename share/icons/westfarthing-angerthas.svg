@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Raven — Text Extractor</title>
+  <defs>
+    <linearGradient id="ocrScan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7dcfff"/>
+      <stop offset="1" stop-color="#7aa2f7"/>
+    </linearGradient>
+  </defs>
+  <!-- Document card -->
+  <rect x="108" y="88" width="296" height="336" rx="26" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="108" y="88" width="296" height="336" rx="26" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Highlighted OCR scan band -->
+  <rect x="128" y="196" width="256" height="92" rx="12" fill="#7aa2f7" opacity="0.22"/>
+  <rect x="100" y="238" width="312" height="10" rx="5" fill="url(#ocrScan)"/>
+  <!-- Crisp extracted text bars -->
+  <rect x="150" y="140" width="136" height="20" rx="10" fill="#bb9af7"/>
+  <rect x="150" y="212" width="212" height="20" rx="10" fill="#c0caf5"/>
+  <rect x="150" y="254" width="174" height="20" rx="10" fill="#7dcfff"/>
+  <rect x="150" y="318" width="196" height="18" rx="9" fill="#565f89"/>
+  <rect x="150" y="356" width="128" height="18" rx="9" fill="#565f89"/>
+  <!-- 4 OCR viewfinder corner brackets -->
+  <path d="M72 138 V72 H138 M374 72 H440 V138 M440 374 V440 H374 M138 440 H72 V374" fill="none" stroke="#7dcfff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

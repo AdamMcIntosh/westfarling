@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Squirrel — Workspaces</title>
+  <!-- Back window 1 -->
+  <rect x="132" y="76" width="296" height="212" rx="22" fill="#bb9af7"/>
+  <!-- Middle window 2 -->
+  <rect x="100" y="134" width="296" height="212" rx="22" fill="#0e0f17" transform="translate(0 8)"/>
+  <rect x="100" y="134" width="296" height="212" rx="22" fill="#7aa2f7"/>
+  <!-- Front workspace window -->
+  <rect x="68" y="196" width="308" height="228" rx="24" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="68" y="196" width="308" height="228" rx="24" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <rect x="98" y="232" width="112" height="72" rx="12" fill="#9ece6a"/>
+  <rect x="228" y="232" width="118" height="156" rx="12" fill="#e0af68"/>
+  <rect x="98" y="320" width="112" height="68" rx="12" fill="#7dcfff"/>
+</svg>

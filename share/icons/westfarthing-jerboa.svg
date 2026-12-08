@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Jerboa — Mouse Utilities</title>
+  <rect x="76" y="96" width="360" height="320" rx="28" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="76" y="96" width="360" height="320" rx="28" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Monitor split line -->
+  <line x1="256" y1="116" x2="256" y2="396" stroke="#4e577e" stroke-width="4" stroke-dasharray="12 10"/>
+  <!-- Target spotlight rings -->
+  <circle cx="236" cy="236" r="96" fill="none" stroke="#7dcfff" stroke-width="10" opacity="0.45"/>
+  <circle cx="236" cy="236" r="56" fill="none" stroke="#f7768e" stroke-width="12"/>
+  <circle cx="236" cy="236" r="16" fill="#f7768e"/>
+  <!-- Crisp cursor arrow -->
+  <polygon points="244,242 268,386 308,342 356,390 380,366 332,318 382,292" fill="#0e0f17" transform="translate(0 8)"/>
+  <polygon points="244,242 268,386 308,342 356,390 380,366 332,318 382,292" fill="#c0caf5" stroke="#222436" stroke-width="6" stroke-linejoin="round"/>
+</svg>

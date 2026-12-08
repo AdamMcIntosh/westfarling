@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Dragonfly — Presentation Tools</title>
+  <defs>
+    <linearGradient id="presBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#24283b"/>
+      <stop offset="1" stop-color="#1a1b26"/>
+    </linearGradient>
+  </defs>
+  <!-- Easel / stand -->
+  <path d="M256 72 V104 M192 384 L156 440 M320 384 L356 440" stroke="#4e577e" stroke-width="16" stroke-linecap="round"/>
+  <!-- Slide board -->
+  <rect x="68" y="102" width="376" height="282" rx="24" fill="#0e0f17" transform="translate(0 10)"/>
+  <rect x="68" y="102" width="376" height="282" rx="24" fill="url(#presBg)" stroke="#4e577e" stroke-width="5"/>
+  <!-- Top slide header bar -->
+  <rect x="96" y="130" width="160" height="20" rx="10" fill="#7aa2f7"/>
+  <!-- Live coral annotation curve + arrow -->
+  <path d="M116 308 Q186 196 254 264 T376 184" fill="none" stroke="#f7768e" stroke-width="18" stroke-linecap="round"/>
+  <path d="M338 176 L382 178 L374 222" fill="none" stroke="#f7768e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Highlighter pen badge -->
+  <g transform="translate(352 332) rotate(-45)">
+    <rect x="-24" y="-64" width="48" height="116" rx="12" fill="#e0af68"/>
+    <polygon points="-20,-64 20,-64 0,-96" fill="#7dcfff"/>
+  </g>
+</svg>

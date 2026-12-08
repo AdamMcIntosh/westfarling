@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Mantis — Screen Ruler</title>
+  <!-- Cyan measurement span -->
+  <path d="M96 144 H396 M96 118 V170 M396 118 V170" fill="none" stroke="#7dcfff" stroke-width="14" stroke-linecap="round"/>
+  <!-- Diagonal drafting ruler -->
+  <g transform="translate(256 286) rotate(-28)">
+    <rect x="-204" y="-54" width="408" height="108" rx="18" fill="#0e0f17" transform="translate(0 10)"/>
+    <rect x="-204" y="-54" width="408" height="108" rx="18" fill="#e0af68"/>
+    <path d="M-156 -54 V-14 M-104 -54 V-28 M-52 -54 V-14 M0 -54 V-28 M52 -54 V-14 M104 -54 V-28 M156 -54 V-14" stroke="#222436" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="-156" cy="18" r="12" fill="#222436"/>
+  </g>
+</svg>

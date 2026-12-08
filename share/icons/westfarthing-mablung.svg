@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Falcon — File Inspector</title>
+  <defs>
+    <linearGradient id="falFolder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7aa2f7"/>
+      <stop offset="1" stop-color="#bb9af7"/>
+    </linearGradient>
+  </defs>
+  <!-- Folder silhouette -->
+  <path d="M76 132 Q76 108 100 108 H194 L222 138 H392 Q416 138 416 162 V368 Q416 392 392 392 H100 Q76 392 76 368 Z" fill="#0e0f17" transform="translate(0 10)"/>
+  <path d="M76 132 Q76 108 100 108 H194 L222 138 H392 Q416 138 416 162 V368 Q416 392 392 392 H100 Q76 392 76 368 Z" fill="#222436" stroke="#4e577e" stroke-width="5"/>
+  <!-- Process link bars inside folder -->
+  <rect x="116" y="186" width="180" height="20" rx="10" fill="#9ece6a"/>
+  <rect x="116" y="232" width="144" height="20" rx="10" fill="#7aa2f7"/>
+  <rect x="116" y="278" width="160" height="20" rx="10" fill="#e0af68"/>
+  <!-- Magnifying loupe -->
+  <line x1="364" y1="354" x2="432" y2="422" stroke="#0e0f17" stroke-width="32" stroke-linecap="round" transform="translate(0 8)"/>
+  <line x1="364" y1="354" x2="432" y2="422" stroke="#e0af68" stroke-width="28" stroke-linecap="round"/>
+  <circle cx="304" cy="294" r="84" fill="#2b3048" stroke="#7dcfff" stroke-width="16"/>
+  <rect x="256" y="274" width="96" height="16" rx="8" fill="#7dcfff"/>
+  <rect x="256" y="304" width="72" height="16" rx="8" fill="#bb9af7"/>
+</svg>
