@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Assemble the static GitHub Pages marketing site into _site/ (or $1) by
+# combining site/ with existing SVG icons and documentation PNG screenshots
+# so binary assets are never duplicated in the repository.
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+out_dir="${1:-$repo_root/_site}"
+
+rm -rf "$out_dir"
+mkdir -p "$out_dir/assets/icons" "$out_dir/assets/screenshots"
+
+cp -R "$repo_root/site/." "$out_dir/"
+cp "$repo_root/share/westfarthing.svg" "$out_dir/assets/icons/westfarthing.svg"
+cp "$repo_root/share/icons/"westfarthing-*.svg "$out_dir/assets/icons/"
+cp "$repo_root/docs/"*.png "$out_dir/assets/screenshots/"
+: > "$out_dir/.nojekyll"
+
+echo "Built static site in $out_dir"

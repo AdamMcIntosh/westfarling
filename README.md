@@ -2,6 +2,8 @@
 
 # Westfarthing
 
+**[Website & 30-Tool Explorer](https://adammcintosh.github.io/westfarthing/)** · **[Omarchy Plugin Marketplace](https://plugins.omarchy.org/plugin.html?id=westfarthing.bar)** · **[Release v1.0.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0)**
+
 A 30-tool desktop utility suite for Omarchy on Hyprland/Wayland, built in C++
 and Qt Quick. Tools open directly from the app launcher (each with its own
 bespoke vector icon), **Magpie** command palette, or the native Omarchy bar

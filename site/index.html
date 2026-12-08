@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en" data-theme="tokyo-night">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Westfarthing — 30 Native Desktop Utilities for Omarchy</title>
+    <meta
+      name="description"
+      content="A 30-tool C++17 and Qt Quick desktop utility suite for Omarchy on Hyprland/Wayland, with bespoke vector icons, Magpie command palette, and the zero-idle westfarthing.bar widget."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Westfarthing — 30 Native Desktop Utilities for Omarchy" />
+    <meta
+      property="og:description"
+      content="PowerToys-inspired native C++17 &amp; Qt Quick tools for Omarchy on Hyprland/Wayland: Owl keep-awake, Magpie palette, Bowerbird theme studio, Chameleon, Otter, Pufferfish, Albatross, and 23 more."
+    />
+    <meta
+      property="og:image"
+      content="https://adammcintosh.github.io/westfarthing/assets/screenshots/bar-widget.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icons/westfarthing.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a class="brand" href="#">
+          <img src="assets/icons/westfarthing.svg" alt="Westfarthing emblem" />
+          <span>Westfarthing</span>
+          <span class="brand-version mono">v1.0.0</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#showcase">Screenshots</a>
+          <a href="#architecture">Design</a>
+          <a href="#tools">All 30 Tools</a>
+          <a href="#omarchy">Omarchy Integration</a>
+          <a href="https://plugins.omarchy.org/plugin.html?id=westfarthing.bar" target="_blank" rel="noreferrer">Marketplace ↗</a>
+          <a href="https://github.com/AdamMcIntosh/westfarthing" target="_blank" rel="noreferrer">GitHub ↗</a>
+
+          <label class="theme-picker" for="theme-select">
+            <span>Theme:</span>
+            <select id="theme-select" aria-label="Preview Omarchy theme">
+              <option value="tokyo-night">Tokyo Night</option>
+              <option value="catppuccin-latte">Catppuccin Latte</option>
+              <option value="gruvbox">Gruvbox</option>
+              <option value="rose-pine">Rosé Pine</option>
+            </select>
+          </label>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="container">
+          <div class="hero-eyebrow">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span>Omarchy 4.5 / 4.6+ · Hyprland &amp; Wayland · C++17 &amp; Qt Quick</span>
+          </div>
+
+          <h1>
+            30 native desktop utilities for Omarchy.
+            <span class="accent">Zero idle overhead.</span>
+          </h1>
+
+          <p class="hero-lead">
+            Westfarthing brings thirty focused, keyboard-driven tools—color picking, OCR, batch rename and image resize, desktop &amp; theme studio, encrypted LAN input sharing, window layouts, and Owl keep-awake—into one cohesive C++ and Qt 6 binary built natively for Omarchy.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#install">Install Westfarthing</a>
+            <a class="btn" href="#tools">Explore all 30 utilities</a>
+            <a
+              class="btn"
+              href="https://plugins.omarchy.org/plugin.html?id=westfarthing.bar"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Omarchy Plugin Marketplace ↗
+            </a>
+            <a
+              class="btn"
+              href="https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0"
+              target="_blank"
+              rel="noreferrer"
+            >
+              v1.0.0 Release ↗
+            </a>
+          </div>
+
+          <div class="install-card" id="install">
+            <div class="install-tabs" id="install-tabs" role="tablist" aria-label="Installation methods"></div>
+            <div class="install-body">
+              <div class="install-code-row">
+                <pre><code id="install-code"></code></pre>
+                <button class="copy-btn" id="copy-install-btn" type="button">Copy</button>
+              </div>
+              <p class="install-caption" id="install-caption"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="showcase">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-eyebrow">Live Studio Previews</div>
+            <h2>One studio language across every window and bar popup</h2>
+            <p>
+              Every utility shares the same 52px top studio bar, shortcut hints, keyboard help overlay (<code>F1</code>), and live Omarchy theme &amp; language reactivity.
+            </p>
+          </div>
+
+          <div class="showcase-frame">
+            <div class="showcase-tabs" id="showcase-tabs" role="tablist" aria-label="Studio screenshots"></div>
+            <div class="showcase-stage" id="showcase-stage" title="Click to view full size">
+              <img id="showcase-img" src="assets/screenshots/bar-widget.png" alt="Westfarthing preview" />
+            </div>
+            <div class="showcase-meta">
+              <span class="showcase-caption" id="showcase-caption"></span>
+              <span class="showcase-hint">Click image to enlarge</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="architecture">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-eyebrow">Architecture</div>
+            <h2>Engineered the Omarchy way</h2>
+            <p>
+              No Electron runtime, no resident background monolith, and no silent overwrites of your desktop configuration.
+            </p>
+          </div>
+
+          <div class="pillars-grid">
+            <article class="pillar-card">
+              <span class="pillar-badge mono">0 IDLE TIMERS</span>
+              <h3>Single binary, zero startup daemon</h3>
+              <p>
+                Each utility opens directly in milliseconds from <code>Super + Space</code>, Magpie, or <code>westfarthing.bar</code>. While Owl is off, the bar plugin runs zero timers and zero background processes.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <span class="pillar-badge mono">REVIEWED DIFFS</span>
+              <h3>Preview first, recover always</h3>
+              <p>
+                Otter records an immutable inode rename journal, Pufferfish never overwrites source images, Bowerbird and Badger show explicit diffs with rollback backups, and Wren auto-reverts untested keyboard layouts.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <span class="pillar-badge mono">WAYLAND NATIVE</span>
+              <h3>First-class Hyprland &amp; Portal integration</h3>
+              <p>
+                Built directly on Hyprland IPC sockets, <code>xdg-desktop-portal</code> ScreenCast &amp; file pickers, PipeWire, <code>org.freedesktop.ScreenSaver</code>, Polkit, and DTLS fingerprint pinning.
+              </p>
+            </article>
+
+            <article class="pillar-card">
+              <span class="pillar-badge mono">LIVE THEME &amp; RTL</span>
+              <h3>Themes, EN / DA / AR &amp; bespoke vector icons</h3>
+              <p>
+                Follows Omarchy theme and font changes live without restarting windows, ships complete English, Danish, and mirrored Arabic (RTL) catalogs, and includes 30 bespoke 512×512 SVG icons.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="tools">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-eyebrow">Complete Suite</div>
+            <h2>Explore all 30 utilities</h2>
+            <p>
+              Filter by category or press <code>/</code> to search by animal name, capability, or CLI flag. Every tool links directly to its full capability and shortcut guide.
+            </p>
+          </div>
+
+          <div class="explorer-controls">
+            <div class="search-box">
+              <input
+                id="tool-search"
+                type="search"
+                placeholder="Search 30 utilities — e.g. OCR, color, rename, Hyprland, LAN, --settings…"
+                aria-label="Search Westfarthing utilities"
+              />
+              <span class="search-kbd mono">/</span>
+            </div>
+            <div class="category-pills" id="category-pills"></div>
+          </div>
+
+          <div class="tools-grid" id="tools-grid"></div>
+        </div>
+      </section>
+
+      <section class="section" id="omarchy">
+        <div class="container">
+          <div class="section-head">
+            <div class="section-eyebrow">Desktop Integration</div>
+            <h2>Built into every corner of Omarchy</h2>
+            <p>
+              Westfarthing integrates cleanly with Quickshell, the app launcher, Strata / Folio file managers, and interactive Bash without modifying system defaults uninvited.
+            </p>
+          </div>
+
+          <div class="integration-grid">
+            <article class="integration-card">
+              <h3><code>westfarthing.bar</code> Quickshell Widget</h3>
+              <p>
+                Right-click the bar icon to toggle indefinite Owl keep-awake, or open the popup for <code>30m</code> / <code>1h</code> / <code>2h</code> / <code>∞</code> timers, Magpie, all 29 GUI tools, and a guided one-click suite installer.
+              </p>
+              <pre><code>omarchy bar put westfarthing.bar --section right</code></pre>
+            </article>
+
+            <article class="integration-card">
+              <h3><code>westfarthing.firefly</code> Dock Drawer</h3>
+              <p>
+                Pins Firefly to the Omarchy dock once on first setup so you can summon the full unfiltered application grid in one click with zero lingering launch OSD.
+              </p>
+              <pre><code>omarchy dock pin westfarthing-ost-in-edhil</code></pre>
+            </article>
+
+            <article class="integration-card">
+              <h3>Strata Actions &amp; Headless Diagnostics</h3>
+              <p>
+                Optional Strata context actions pass selections straight to Lynx, Otter, Pufferfish, Falcon, and Beaver, while <code>westfarthing tools --json</code> audits live session readiness.
+              </p>
+              <pre><code>westfarthing tools --json</code></pre>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Screenshot preview">
+      <button class="lightbox-close" id="lightbox-close" type="button">Close (Esc)</button>
+      <img id="lightbox-img" src="" alt="" />
+    </div>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>Westfarthing</strong> · Built in C++17 &amp; Qt Quick for Omarchy on Hyprland/Wayland · MIT License
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/AdamMcIntosh/westfarthing" target="_blank" rel="noreferrer">Source Repo</a>
+          <a href="https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Release v1.0.0</a>
+          <a href="https://plugins.omarchy.org/plugin.html?id=westfarthing.bar" target="_blank" rel="noreferrer">Plugin Marketplace</a>
+          <a href="https://github.com/omacom/omarchy-pkgs/pull/4986" target="_blank" rel="noreferrer">omarchy-pkgs #4986</a>
+          <a href="https://github.com/AdamMcIntosh/westfarthing/tree/dev/docs" target="_blank" rel="noreferrer">Documentation</a>
+        </div>
+      </div>
+    </footer>
+
+    <script defer src="app.js"></script>
+  </body>
+</html>
