@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Albatross — Cross-Computer Input
+Name[da]=Albatross — Input på tværs af computere
+Name[ar]=Albatross — مشاركة الإدخال بين الأجهزة
+Comment=Share keyboard and mouse across LAN computers over encrypted DTLS via lan-mouse
+Comment[da]=Del tastatur og mus mellem computere på lokalnetværket over krypteret DTLS via lan-mouse
+Comment[ar]=مشاركة لوحة المفاتيح والفأرة بين أجهزة الشبكة المحلية عبر DTLS المشفّر باستخدام lan-mouse
+Exec=westfarthing --input-share
+Icon=westfarthing
+Terminal=false
+Categories=Utility;Settings;
+Keywords=Westfarthing;Albatross;kvm;mouse;keyboard;lan-mouse;share;borders;network;
+StartupNotify=false

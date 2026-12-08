@@ -39,7 +39,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Dragonfly | Presentation Tools |
 | Magpie | Command Palette |
 | Jerboa | Mouse Utilities |
-| Albatross | Cross-Computer Input (approved, deferred) |
+| Albatross | Cross-Computer Input |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

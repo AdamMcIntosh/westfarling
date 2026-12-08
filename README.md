@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Albatross** | Shares keyboard and mouse across LAN computers over encrypted DTLS with pinned SHA-256 fingerprints | `lan-mouse`; [cross-computer input guide](docs/cross-computer-input.md) |
 | **Jerboa** | Relocates and locates the pointer across monitors and manages Hyprland cursor policy | Hyprland; [mouse utilities guide](docs/mouse-utilities.md) |
 | **Magpie** | Searches and runs Westfarthing tools, desktop actions, quick math, and HEX color lookups | Shared action registry + Omarchy menu; [command palette guide](docs/command-palette.md) |
 | **Dragonfly** | Annotates and zooms frozen images or experimental live screen shares in a presentation window | Qt Multimedia + ScreenCast portal; [presentation guide](docs/presentation-tools.md) |
@@ -69,10 +70,11 @@ LibreOffice Fresh or Still is accepted. See the
 [preview format audit](docs/preview-audit.md). This does not change file associations.
 
 Desktop integrations additionally need the existing Omarchy commands and their
-providers. `westfarthing tools --json` inspects all 27 tools along with live
+providers. `westfarthing tools --json` inspects all 30 tools along with live
 Wayland, Hyprland, D-Bus, desktop-portal, PipeWire, user-systemd, and OCR
 language-data readiness (`westfarthing list --json` remains stable for the four
-original provider integrations). Lynx additionally needs Sushi and Strata (see the
+original provider integrations). Albatross uses `lan-mouse` (`pacman -S lan-mouse`)
+for live cross-computer input sharing; Lynx additionally needs Sushi and Strata (see the
 [Strata integration guide](docs/strata-integration.md)). OCR language
 data must be installed separately: Raven follows `OMARCHY_OCR_LANGS`, defaulting
 to `eng`. Executable availability alone does not prove the desktop session is ready.

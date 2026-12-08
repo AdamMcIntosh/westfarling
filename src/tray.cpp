@@ -69,6 +69,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
     m_mouse = m_inputMenu->addAction(QString(), this, &Tray::mouseRequested);
     m_mouse->setObjectName("mouse-utilities");
+    m_inputShare = m_inputMenu->addAction(QString(), this, &Tray::inputShareRequested);
+    m_inputShare->setObjectName("cross-computer-input");
     m_keyboard = m_inputMenu->addAction(QString(), this, &Tray::keyboardRequested);
     m_keyboard->setObjectName("keyboard-manager");
 
@@ -131,6 +133,7 @@ void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
     m_palette->setText(tr("Magpie — Command Palette"));
     m_mouse->setText(tr("Jerboa — Mouse Utilities"));
+    m_inputShare->setText(tr("Albatross — Cross-Computer Input"));
     m_clipboardMenu->setTitle(tr("Clipboard & Text").replace("&", "&&"));
     m_filesMenu->setTitle(tr("Files"));
     m_windowsMenu->setTitle(tr("Windows"));

@@ -152,3 +152,7 @@ add_executable(mouseutilities_tests tests/mouseutilities_tests.cpp src/resources
 target_link_libraries(mouseutilities_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME mouseutilities_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:mouseutilities_tests>)
 set_tests_properties(mouseutilities_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
+add_executable(crosscomputerinput_tests tests/crosscomputerinput_tests.cpp src/resources.qrc)
+target_link_libraries(crosscomputerinput_tests PRIVATE westfarthing_core Qt6::Test)
+add_test(NAME crosscomputerinput_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:crosscomputerinput_tests>)
+set_tests_properties(crosscomputerinput_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")

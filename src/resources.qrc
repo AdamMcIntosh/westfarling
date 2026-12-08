@@ -13,6 +13,7 @@
         <file alias="WfComboBox.qml">WfComboBox.qml</file>
         <file alias="WfSpinBox.qml">WfSpinBox.qml</file>
         <file alias="WfDialog.qml">WfDialog.qml</file>
+        <file alias="CrossComputerInput.qml">CrossComputerInput.qml</file>
         <file alias="MouseUtilities.qml">MouseUtilities.qml</file>
         <file alias="CommandPalette.qml">CommandPalette.qml</file>
         <file alias="TextExtractor.qml">TextExtractor.qml</file>

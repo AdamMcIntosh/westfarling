@@ -52,7 +52,7 @@ private slots:
       const auto obj = v.toObject();
       byId.insert(obj["id"].toString(), obj);
     }
-    QCOMPARE(byId.size(), 29);
+    QCOMPARE(byId.size(), 30);
 
     // Executables exist, yet session checks catch missing Hyprland socket,
     // missing portal, and missing Danish OCR traineddata.
@@ -106,6 +106,7 @@ private slots:
         "color-picker",       "text-extractor",     "clipboard-tools",
         "accent-picker",      "quick-preview",      "bulk-rename",
         "app-launcher",       "window-layouts",     "shortcut-guide",
+        "mouse-utilities",    "cross-computer-input",
         "keyboard-manager",   "presentation-tools", "crop-preview",
         "screen-ruler",       "monitor-profiles",   "desktop-settings",
         "environment-profiles", "hosts-editor"};
@@ -126,7 +127,7 @@ private slots:
     const auto doc = QJsonDocument::fromJson(toolsProc.readAllStandardOutput());
     QVERIFY(doc.isObject());
     QVERIFY(doc.object().contains("session"));
-    QCOMPARE(doc.object()["tools"].toArray().size(), 29);
+    QCOMPARE(doc.object()["tools"].toArray().size(), 30);
 
     QProcess legacyProc;
     legacyProc.start(bin, {"list", "--json"});

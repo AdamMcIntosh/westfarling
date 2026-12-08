@@ -1,3 +1,4 @@
+#include "crosscomputerinput.h"
 #include "mouseutilities.h"
 #include "commandpalette.h"
 #include "textextractor.h"
@@ -201,6 +202,24 @@ int main(int argc, char *argv[]) {
         else if (result["valid"].toBool()) QTextStream(stdout) << result["result"].toString();
         if (!result["valid"].toBool()) QTextStream(stderr) << result["error"].toString() << '\n';
         return result["valid"].toBool() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "input-share-check") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser;
+        parser.addHelpOption();
+        parser.addOptions({{"json", "Print JSON (the default)"},
+                           {"config", "Optional Albatross profile JSON path", "file"}});
+        parser.addPositionalArgument("command", "input-share-check");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 1) return 2;
+        Translator translator;
+        app.installTranslator(&translator);
+        CrossComputerInput checker(nullptr, parser.value("config"));
+        const auto rep = checker.headlessReport();
+        QTextStream(stdout) << QJsonDocument(rep).toJson();
+        if (!rep["valid"].toBool() && !rep["error"].toString().isEmpty())
+            QTextStream(stderr) << rep["error"].toString() << '\n';
+        return rep["valid"].toBool() ? 0 : 1;
     }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "mouse-status") {
         QCoreApplication app(argc, argv);
@@ -437,7 +456,8 @@ int main(int argc, char *argv[]) {
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
     // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName(app.arguments().contains("--mouse") ? "westfarthing-jerboa"
+    app.setDesktopFileName(app.arguments().contains("--input-share") ? "westfarthing-albatross"
+                            : app.arguments().contains("--mouse") ? "westfarthing-jerboa"
                             : app.arguments().contains("--palette") ? "westfarthing-magpie"
                             : app.arguments().contains("--ocr") ? "westfarthing-angerthas"
                             : app.arguments().contains("--shortcuts") ? "westfarthing-pengolodh"
@@ -504,6 +524,8 @@ int main(int argc, char *argv[]) {
     WindowSwitcher windowSwitcher;
     WindowPinning windowPinning;
     KeyboardManager keyboardManager;
+    CrossComputerInput crossComputerInput;
+    QObject::connect(&translator, &Translator::changed, &crossComputerInput, &CrossComputerInput::retranslate);
     MouseUtilities mouseUtilities;
     QObject::connect(&translator, &Translator::changed, &mouseUtilities, &MouseUtilities::retranslate);
     CommandPalette commandPalette;
@@ -579,6 +601,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("windowSwitcher", &windowSwitcher);
     engine.rootContext()->setContextProperty("windowPinning", &windowPinning);
     engine.rootContext()->setContextProperty("keyboardManager", &keyboardManager);
+    engine.rootContext()->setContextProperty("crossComputerInput", &crossComputerInput);
     engine.rootContext()->setContextProperty("mouseUtilities", &mouseUtilities);
     engine.rootContext()->setContextProperty("commandPalette", &commandPalette);
     engine.rootContext()->setContextProperty("textExtractor", &textExtractor);
@@ -798,6 +821,16 @@ int main(int argc, char *argv[]) {
         }
         if (schedulerWindow) { schedulerWindow->show(); schedulerWindow->raise(); schedulerWindow->requestActivate(); }
     };
+    QPointer<QQuickWindow> inputShareWindow;
+    auto showInputShare = [&]() {
+        if (!inputShareWindow) {
+            const auto before = engine.rootObjects().size(); engine.load(QUrl("qrc:/CrossComputerInput.qml"));
+            if (engine.rootObjects().size() > before) inputShareWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else {
+            crossComputerInput.refreshEnvironment();
+        }
+        if (inputShareWindow) { inputShareWindow->show(); inputShareWindow->raise(); inputShareWindow->requestActivate(); }
+    };
     QPointer<QQuickWindow> mouseWindow;
     auto showMouse = [&]() {
         if (!mouseWindow) {
@@ -953,10 +986,11 @@ int main(int argc, char *argv[]) {
         else if (toolId == "text-extractor") showOcr();
         else if (toolId == "shortcut-guide") showShortcuts();
         else if (toolId == "mouse-utilities") showMouse();
+        else if (toolId == "cross-computer-input") showInputShare();
         else QProcess::startDetached(QCoreApplication::applicationFilePath(), {"--window"});
     });
     // Closing a tool window never releases the tray's awake session.
-    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--mouse") || app.arguments().contains("--palette") || ocrArgument >= 0 || app.arguments().contains("--shortcuts") || app.arguments().contains("--present") || app.arguments().contains("--crop") || app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
+    const bool windowMode = !app.arguments().contains("--tray") && (app.arguments().contains("--input-share") || app.arguments().contains("--mouse") || app.arguments().contains("--palette") || ocrArgument >= 0 || app.arguments().contains("--shortcuts") || app.arguments().contains("--present") || app.arguments().contains("--crop") || app.arguments().contains("--ruler") || app.arguments().contains("--accents") || app.arguments().contains("--keyboard") || app.arguments().contains("--pinning") || app.arguments().contains("--switcher") || app.arguments().contains("--layouts") || app.arguments().contains("--workspaces") || app.arguments().contains("--monitors") || app.arguments().contains("--registry") || app.arguments().contains("--theme-scheduler") || app.arguments().contains("--hosts") || app.arguments().contains("--environment") || app.arguments().contains("--settings") || app.arguments().contains("--window") || previewArgument >= 0 || renameArgument >= 0 || resizeArgument >= 0 || app.arguments().contains("--templates") || inspectArgument >= 0 || app.arguments().contains("--clipboard") || app.arguments().contains("--colors")
         || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")
         || !QSystemTrayIcon::isSystemTrayAvailable());
     if (!windowMode) {
@@ -964,6 +998,7 @@ int main(int argc, char *argv[]) {
         if (!bus.registerService("org.westfarthing.Awake")) return 0;
         app.setQuitOnLastWindowClosed(false);
         Tray tray(backend, translator);
+        QObject::connect(&tray, &Tray::inputShareRequested, &app, showInputShare);
         QObject::connect(&tray, &Tray::mouseRequested, &app, showMouse);
         QObject::connect(&tray, &Tray::paletteRequested, &app, showPalette);
         QObject::connect(&tray, &Tray::ocrRequested, &app, showOcr);
@@ -993,7 +1028,8 @@ int main(int argc, char *argv[]) {
         tray.show();
         return app.exec();
     }
-    if (app.arguments().contains("--mouse")) showMouse();
+    if (app.arguments().contains("--input-share")) showInputShare();
+    else if (app.arguments().contains("--mouse")) showMouse();
     else if (app.arguments().contains("--palette")) showPalette();
     else if (ocrArgument >= 0) showOcr();
     else if (app.arguments().contains("--shortcuts")) showShortcuts();
