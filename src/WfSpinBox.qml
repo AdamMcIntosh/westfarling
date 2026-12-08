@@ -14,7 +14,7 @@ SpinBox {
     editable: true
 
     contentItem: TextInput {
-        text: spin.textFromValue(spin.value, spin.locale)
+        text: spin.displayText
         font: spin.font
         color: theme.foreground
         selectionColor: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.35)

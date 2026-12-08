@@ -151,6 +151,26 @@ QString DesktopSettings::palettePath(const QString &slug) const {
     const auto user = m_paths.userThemes + "/" + slug + "/colors.toml";
     return QFileInfo::exists(user) ? user : m_paths.stockThemes + "/" + slug + "/colors.toml";
 }
+bool DesktopSettings::dirty() const {
+    if (m_palette.size() != m_savedPalette.size()) return true;
+    for (auto it = m_palette.begin(); it != m_palette.end(); ++it) {
+        if (!m_savedPalette.contains(it.key())) return true;
+        if (it.value().toString().trimmed().compare(m_savedPalette.value(it.key()).toString().trimmed(), Qt::CaseInsensitive) != 0)
+            return true;
+    }
+    if (!m_baseline.isEmpty()) {
+        for (auto it = m_baseline.begin(); it != m_baseline.end(); ++it) {
+            if (m_settings.value(it.key()) != it.value()) return true;
+        }
+    }
+    if (!m_baseVisibility.isEmpty()) {
+        for (auto it = m_baseVisibility.begin(); it != m_baseVisibility.end(); ++it) {
+            if (m_visibility.contains(it.key()) && m_visibility.value(it.key()).toBool() != it.value().toBool())
+                return true;
+        }
+    }
+    return false;
+}
 bool DesktopSettings::canRestore() const { return QFileInfo::exists(m_paths.store + "/restore.json"); }
 void DesktopSettings::reportError(const QString &error) { m_message = error; emit changed(); }
 void DesktopSettings::clearReview() { m_plan = {}; m_review.clear(); emit changed(); }
@@ -182,7 +202,12 @@ void DesktopSettings::loadTheme(const QString &slug) {
 }
 void DesktopSettings::setColor(const QString &key, const QString &value) {
     if (busy() || !m_palette.contains(key)) return;
-    clearReview(); m_palette[key] = value; emit changed();
+    QString normalized = value;
+    const QString saved = m_savedPalette.value(key).toString();
+    if (!saved.isEmpty() && normalized.trimmed().compare(saved, Qt::CaseInsensitive) == 0)
+        normalized = saved;
+    if (m_palette.value(key).toString() == normalized) return;
+    clearReview(); m_palette[key] = normalized; emit changed();
 }
 void DesktopSettings::saveTheme(const QString &name) {
     if (busy()) return;
@@ -394,8 +419,10 @@ QByteArray DesktopSettings::geometryConfig(const QByteArray &original, const QJs
     return text;
 }
 void DesktopSettings::setSetting(const QString &key, const QVariant &value) {
-    if (busy() || !m_settings.contains(key)) return;
-    clearReview(); m_settings[key] = QJsonValue::fromVariant(value); emit changed();
+    if (busy() || !m_settings.contains(key) || !value.isValid() || value.isNull()) return;
+    const QJsonValue next = QJsonValue::fromVariant(value);
+    if (next.isNull() || next.isUndefined() || m_settings.value(key) == next) return;
+    clearReview(); m_settings[key] = next; emit changed();
 }
 void DesktopSettings::refreshSettings() {
     if (busy()) return;
@@ -701,11 +728,20 @@ void DesktopSettings::refreshApps() {
             m_launchers = r["launchers"].toArray().toVariantList(); emit launchersChanged();
             QJsonObject visibility;
             for (const auto &item : r["launchers"].toArray()) { const auto o = item.toObject(); if (!o["protected"].toBool()) visibility[o["id"].toString()] = o["shown"]; }
-            if (m_visibility == m_baseVisibility) m_visibility = m_baseVisibility = visibility;
+            const QJsonObject previousBase = m_baseVisibility;
+            const QJsonObject previousDraft = m_visibility;
+            m_baseVisibility = visibility;
+            m_visibility = visibility;
+            for (auto it = visibility.begin(); it != visibility.end(); ++it) {
+                const QString id = it.key();
+                if (previousBase.contains(id) && previousDraft.contains(id) && previousDraft.value(id) != previousBase.value(id))
+                    m_visibility[id] = previousDraft.value(id);
+            }
         });
 }
 void DesktopSettings::setLauncherVisible(const QString &id, bool shown) {
     if (busy() || !m_visibility.contains(id)) return;
+    if (m_visibility.value(id).toBool() == shown) return;
     clearReview(); m_visibility[id] = shown; emit changed();
 }
 void DesktopSettings::addLauncher(const QString &name, const QString &program, const QString &arguments, bool terminal) {
@@ -806,7 +842,10 @@ void DesktopSettings::loadProfile(const QString &name) {
         m_launchers = r["launchers"].toArray().toVariantList(); emit launchersChanged(); m_baseVisibility = {};
         for (const auto &v : r["launchers"].toArray()) { const auto o = v.toObject(); if (!o["protected"].toBool()) m_baseVisibility[o["id"].toString()] = o["shown"]; }
         m_visibility = m_baseVisibility;
-        const auto requested = profile["visibility"].toObject(); for (auto it = requested.begin(); it != requested.end(); ++it) m_visibility[it.key()] = it.value();
+        const auto requested = profile["visibility"].toObject();
+        for (auto it = requested.begin(); it != requested.end(); ++it) {
+            if (m_baseVisibility.contains(it.key())) m_visibility[it.key()] = it.value();
+        }
         m_appChoices = r["apps"].toObject().toVariantMap(); m_fonts = r["fonts"].toString().split('\n', Qt::SkipEmptyParts);
         m_message = tr("Profile loaded as a draft. Review changes before applying. Missing apps must be installed separately.");
     });

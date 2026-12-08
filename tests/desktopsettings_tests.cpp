@@ -206,6 +206,8 @@ private slots:
     void windowLoadsAndEditsWithoutApplying() {
         QTemporaryDir dir; const auto p = paths(dir.path()); auto state = settings(); QStringList writes; bool failBar = false;
         put(p.stockThemes + "/original/colors.toml", DesktopSettings::paletteToml(palette())); put(p.current + "/theme.name", "original");
+        put(p.appRoots[0] + "/claude-code-url-handler.desktop", "[Desktop Entry]\nType=Application\nName=Claude Code URL Handler\nExec=/bin/true\nNoDisplay=true\n");
+        put(p.appRoots[0] + "/westfarthing-cuttlefish.desktop", "[Desktop Entry]\nType=Application\nName=Cuttlefish\nExec=/bin/true\n");
         put(dir.path() + "/language", "en");
         DesktopSettings model(p, runner(p, state, writes, failBar));
         Theme theme(dir.path() + "/empty", nullptr, "/bin/false", dir.path() + "/no-socket");
@@ -235,10 +237,36 @@ private slots:
         QTRY_VERIFY(!dialog->property("visible").toBool()); click(item(window->contentItem(), "restoreSettings"));
         QTRY_VERIFY(!model.busy()); QTRY_VERIFY(dialog->property("visible").toBool()); QVERIFY(QMetaObject::invokeMethod(dialog, "accept")); QTRY_VERIFY(!model.busy());
         QCOMPARE(state["barPosition"].toString(), QString("top")); writes.clear();
-        QTest::keyClick(window, Qt::Key_3, Qt::ControlModifier); QTest::qWait(50);
+        QTest::keyClick(window, Qt::Key_3, Qt::ControlModifier); QTRY_VERIFY(!model.busy());
         QTest::keyClick(window, Qt::Key_4, Qt::ControlModifier); QTRY_VERIFY(!model.busy());
         QTest::keyClick(window, Qt::Key_5, Qt::ControlModifier); QTRY_VERIFY(!model.busy());
-        model.discardEdits();
+        QVERIFY(!model.dirty());
+
+        // Case-only HEX input, invalid/no-op setting updates, and same-value launcher toggles stay clean.
+        model.setColor("accent", "  #123456  ");
+        QVERIFY(!model.dirty());
+        model.setSetting("barPosition", QVariant());
+        model.setSetting("barPosition", "top");
+        QVERIFY(!model.dirty());
+        model.setLauncherVisible("westfarthing-cuttlefish.desktop", true);
+        QVERIFY(!model.dirty());
+
+        // Closing without changes never opens the discard prompt.
+        auto *discardDialog = window->findChild<QObject *>("settingsDiscard");
+        QVERIFY(discardDialog);
+        QVERIFY(!discardDialog->property("visible").toBool());
+
+        // Making a real edit, attempting to close, and choosing Discard clears dirty state for future reopens.
+        model.setLauncherVisible("westfarthing-cuttlefish.desktop", false);
+        QVERIFY(model.dirty());
+        window->close();
+        QTRY_VERIFY(discardDialog->property("visible").toBool());
+        QVERIFY(QMetaObject::invokeMethod(discardDialog, "discarded"));
+        QVERIFY(!model.dirty());
+        window->show();
+        QVERIFY(!window->property("allowClose").toBool());
+        QVERIFY(!model.dirty());
+
         QVERIFY(writes.isEmpty()); QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         window->close();
     }

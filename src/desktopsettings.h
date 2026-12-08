@@ -49,7 +49,7 @@ public:
     bool settingsReady() const { return !m_baseline.isEmpty(); }
     QVariantMap palette() const { return m_palette.toVariantMap(); }
     QString themeName() const { return m_theme; }
-    bool dirty() const { return m_palette != m_savedPalette || m_settings != m_baseline || m_visibility != m_baseVisibility; }
+    bool dirty() const;
     bool canRestore() const;
     QStringList review() const { return m_review; }
     Q_INVOKABLE void reload();

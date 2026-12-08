@@ -796,6 +796,8 @@ int main(int argc, char *argv[]) {
             engine.load(QUrl("qrc:/DesktopSettings.qml"));
             if (engine.rootObjects().size() > before)
                 settingsWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().last());
+        } else if (!settingsWindow->isVisible()) {
+            settingsWindow->setProperty("allowClose", false);
         }
         if (settingsWindow) { settingsWindow->show(); settingsWindow->raise(); settingsWindow->requestActivate(); }
     };

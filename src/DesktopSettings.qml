@@ -26,15 +26,24 @@ ApplicationWindow {
     property string pendingProfile: ""
     property string exportName: ""
     property bool allowClose: false
+    property int pendingTabSync: -1
 
-    onTabIndexChanged: {
+    function syncActiveTab() {
+        if (desktopSettings.busy) {
+            pendingTabSync = tabIndex
+            return
+        }
+        pendingTabSync = -1
         if (tabIndex === 4)
             desktopSettings.refreshProfiles()
         else if (tabIndex === 3)
             desktopSettings.refreshApps()
-        else if (tabIndex > 0 && !desktopSettings.settingsReady && !desktopSettings.busy)
+        else if (tabIndex > 0 && !desktopSettings.settingsReady)
             desktopSettings.refreshSettings()
     }
+
+    onTabIndexChanged: syncActiveTab()
+    onVisibleChanged: if (visible) allowClose = false
 
     Component.onCompleted: desktopSettings.reload()
     onClosing: function(event) {
@@ -83,6 +92,8 @@ ApplicationWindow {
     Connections {
         target: desktopSettings
         function onChanged() {
+            if (!desktopSettings.busy && win.pendingTabSync >= 0)
+                win.syncActiveTab()
             if (desktopSettings.review.length > 0 && !confirmation.visible)
                 confirmation.open()
         }
@@ -249,8 +260,11 @@ ApplicationWindow {
                                                 maximumLength: 7
                                                 implicitHeight: 32
                                                 Layout.preferredWidth: 116
-                                                enabled: !desktopSettings.busy
-                                                onTextEdited: desktopSettings.setColor(cRow.modelData, text)
+                                                enabled: !desktopSettings.busy && desktopSettings.palette[cRow.modelData] !== undefined
+                                                onTextEdited: {
+                                                    if (activeFocus && text !== (desktopSettings.palette[cRow.modelData] || ""))
+                                                        desktopSettings.setColor(cRow.modelData, text)
+                                                }
                                                 Accessible.name: cRow.modelData
                                             }
                                         }
@@ -429,19 +443,6 @@ ApplicationWindow {
                                         }
 
                                         WfButton {
-                                            compact: true
-                                            danger: true
-                                            text: qsTr("Discard draft changes")
-                                            enabled: !desktopSettings.busy && desktopSettings.dirty
-                                            onClicked: {
-                                                win.pendingTheme = desktopSettings.themeName
-                                                win.pendingProfile = ""
-                                                win.discardClose = false
-                                                discard.open()
-                                            }
-                                        }
-
-                                        WfButton {
                                             iconName: "refresh"
                                             compact: true
                                             text: qsTr("Read current settings")
@@ -477,7 +478,7 @@ ApplicationWindow {
                                         }
 
                                         Label { text: qsTr("Text size"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
-                                        WfSpinBox { from: 9; to: 20; value: desktopSettings.settings.textSize || 12; onValueModified: desktopSettings.setSetting("textSize", value) }
+                                        WfSpinBox { from: 9; to: 20; value: desktopSettings.settings.textSize || 12; onValueModified: if (desktopSettings.settingsReady && value !== desktopSettings.settings.textSize) desktopSettings.setSetting("textSize", value) }
 
                                         Label { text: qsTr("Window corners"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
                                         WfComboBox {
@@ -491,16 +492,24 @@ ApplicationWindow {
                                         }
 
                                         Label { text: qsTr("Inner gaps"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
-                                        WfSpinBox { from: 0; to: 100; value: desktopSettings.settings.gapsIn || 0; onValueModified: desktopSettings.setSetting("gapsIn", value) }
+                                        WfSpinBox { from: 0; to: 100; value: desktopSettings.settings.gapsIn || 0; onValueModified: if (desktopSettings.settingsReady && value !== desktopSettings.settings.gapsIn) desktopSettings.setSetting("gapsIn", value) }
 
                                         Label { text: qsTr("Outer gaps"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
-                                        WfSpinBox { from: 0; to: 100; value: desktopSettings.settings.gapsOut || 0; onValueModified: desktopSettings.setSetting("gapsOut", value) }
+                                        WfSpinBox { from: 0; to: 100; value: desktopSettings.settings.gapsOut || 0; onValueModified: if (desktopSettings.settingsReady && value !== desktopSettings.settings.gapsOut) desktopSettings.setSetting("gapsOut", value) }
 
                                         Label { text: qsTr("Border width"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
-                                        WfSpinBox { from: 0; to: 10; value: desktopSettings.settings.borderWidth || 0; onValueModified: desktopSettings.setSetting("borderWidth", value) }
+                                        WfSpinBox { from: 0; to: 10; value: desktopSettings.settings.borderWidth || 0; onValueModified: if (desktopSettings.settingsReady && value !== desktopSettings.settings.borderWidth) desktopSettings.setSetting("borderWidth", value) }
 
                                         Label { text: qsTr("Remove gaps"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
-                                        CheckBox { checked: desktopSettings.settings.noGaps || false; onToggled: desktopSettings.setSetting("noGaps", checked) }
+                                        CheckBox {
+                                            id: noGapsCheck
+                                            onToggled: desktopSettings.setSetting("noGaps", checked)
+                                            Binding {
+                                                target: noGapsCheck
+                                                property: "checked"
+                                                value: desktopSettings.settings.noGaps || false
+                                            }
+                                        }
 
                                         Label { text: qsTr("Bar position"); textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground }
                                         WfComboBox {
@@ -642,10 +651,15 @@ ApplicationWindow {
                                         }
 
                                         CheckBox {
+                                            id: filesShortcutCheck
                                             text: qsTr("Use the folder explorer for Super+Shift+F")
-                                            checked: desktopSettings.settings.filesShortcut || false
                                             enabled: desktopSettings.settingsReady && !desktopSettings.busy
                                             onToggled: desktopSettings.setSetting("filesShortcut", checked)
+                                            Binding {
+                                                target: filesShortcutCheck
+                                                property: "checked"
+                                                value: desktopSettings.settings.filesShortcut || false
+                                            }
                                         }
 
                                         Label {
@@ -751,10 +765,15 @@ ApplicationWindow {
                                             }
 
                                             CheckBox {
+                                                id: showCheck
                                                 text: lCard.modelData.protected ? qsTr("Internal entry") : qsTr("Show")
-                                                checked: lCard.modelData.protected ? lCard.modelData.shown : (desktopSettings.visibility[lCard.modelData.id] || false)
                                                 enabled: !lCard.modelData.protected && !desktopSettings.busy
                                                 onToggled: desktopSettings.setLauncherVisible(lCard.modelData.id, checked)
+                                                Binding {
+                                                    target: showCheck
+                                                    property: "checked"
+                                                    value: lCard.modelData.protected ? lCard.modelData.shown : (desktopSettings.visibility[lCard.modelData.id] || false)
+                                                }
                                             }
                                         }
                                     }
@@ -885,6 +904,21 @@ ApplicationWindow {
                 statusText: desktopSettings.busy ? qsTr("Working…") : (desktopSettings.dirty ? qsTr("Unsaved changes") : qsTr("Ready"))
                 statusTone: desktopSettings.dirty ? "warning" : "active"
                 message: desktopSettings.message
+
+                WfButton {
+                    objectName: "discardDraftChanges"
+                    compact: true
+                    danger: true
+                    visible: desktopSettings.dirty
+                    enabled: !desktopSettings.busy && desktopSettings.dirty
+                    text: qsTr("Discard draft changes")
+                    onClicked: {
+                        win.pendingTheme = ""
+                        win.pendingProfile = ""
+                        win.discardClose = false
+                        discard.open()
+                    }
+                }
 
                 WfButton {
                     objectName: "restoreSettings"
@@ -1027,19 +1061,21 @@ ApplicationWindow {
 
     WfDialog {
         id: discard
+        objectName: "settingsDiscard"
         title: qsTr("Discard unsaved edits?")
         standardButtons: Dialog.Discard | Dialog.Cancel
         onDiscarded: {
+            desktopSettings.discardEdits()
             if (win.discardClose) {
                 win.allowClose = true
                 win.close()
-            } else {
-                desktopSettings.discardEdits()
-                if (win.pendingProfile.length > 0)
-                    desktopSettings.loadProfile(win.pendingProfile)
-                else
-                    desktopSettings.loadTheme(win.pendingTheme)
+            } else if (win.pendingProfile.length > 0) {
+                desktopSettings.loadProfile(win.pendingProfile)
+            } else if (win.pendingTheme.length > 0 && win.pendingTheme !== desktopSettings.themeName) {
+                desktopSettings.loadTheme(win.pendingTheme)
             }
+            win.pendingProfile = ""
+            win.pendingTheme = ""
         }
     }
 

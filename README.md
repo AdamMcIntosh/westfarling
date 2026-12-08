@@ -2,10 +2,12 @@
 
 # Westfarthing
 
-A toolbar toolbox for Omarchy, built in C++ and Qt. One tray icon provides a
-keep-awake timer and quick access to useful desktop tools. No dashboard opens
-at startup. English, Danish, and Arabic are included, with live Omarchy theme
-and language support.
+A 30-tool desktop utility suite for Omarchy on Hyprland/Wayland, built in C++
+and Qt Quick. Tools open directly from the app launcher (each with its own
+bespoke vector icon), **Magpie** command palette, or the native Omarchy bar
+widget (`westfarthing.bar`), which also provides **Owl** keep-awake controls
+with zero idle overhead. No dashboard opens at startup. English, Danish, and
+Arabic (RTL) are included, with live Omarchy theme and language switching.
 
 ## Tools
 
@@ -91,19 +93,16 @@ cmake --install build --prefix ~/.local
 ```
 
 Search the app launcher for **Westfarthing**, a tool name, or its function (for
-example, **Pufferfish** or **Image Resizer**). Each listed tool opens directly.
-The app drawer is available from the Firefly dock shortcut and the tray,
-so it cannot reopen itself from its own results. The suite
-itself is hidden from the launcher; run `westfarthing --tray` to start its tray.
-After an update, choose **Quit** in the old tray instance before relaunching it.
-Quitting ends any active Owl session.
-
-The repository, application, and executable now consistently use **Westfarthing**
-(`westfarthing`).
+example, **Pufferfish** or **Image Resizer**). Each listed tool has its own
+bespoke vector SVG icon and opens directly. The app drawer is available from
+the **Firefly** dock shortcut, `westfarthing.bar`, and the optional legacy tray,
+so it cannot reopen itself from its own results. The suite entry itself is
+hidden from the launcher.
 
 [Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v0.2.0)
-is released. Lynx, Raccoon, and the expanded Chameleon workspace are available in source builds
-and are not part of v0.2.0.
+is the latest tagged release. The expanded 30-tool suite, unified studio UI,
+bespoke per-tool SVG icons, and native `westfarthing.bar` bar widget are on
+`dev` ahead of the next release.
 The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
 maintainer review and publication. It has built and passed its offscreen tests
@@ -131,106 +130,69 @@ file-selection dialogs remain unchanged.
 
 ### Omarchy desktop integration
 
-The current build installs a standalone application in `~/.local/bin`, with its
-individual tool launchers and icon under `~/.local/share`. **Firefly** opens
-Omarchy's full app drawer, including all installed, visible Omarchy applications
-and Westfarthing tools. It does not filter the drawer to Westfarthing. Its own launcher
-entry is hidden to avoid reopening the drawer and triggering an application loading indicator.
+A `~/.local` build installs the `westfarthing` executable under `~/.local/bin`,
+per-tool `.desktop` entries and bespoke `512×512` vector SVG icons under
+`~/.local/share`, and syncs two Omarchy Quickshell plugins under
+`~/.config/omarchy/plugins/`:
 
-A local installation automatically pins **Firefly** to the Omarchy dock (sidebar).
-System installations do this on each user's first Westfarthing GUI/tray launch.
-Existing pins, dock position, and visibility are preserved. Setup runs once per
-user, so removing Firefly from the dock stays respected across launches/updates.
-The completion marker lives in `$XDG_STATE_HOME/westfarthing/firefly-dock-v1`
-(default `~/.local/state/westfarthing/`). To add it again manually:
+- **Native bar widget (`westfarthing.bar`)** — provides a live **Owl**
+  keep-awake indicator and minute countdown, right-click quick toggle,
+  **Magpie** shortcut, and a categorized `PopupCard` launcher for all 29
+  interactive tools with zero idle timers/processes and live theme,
+  English/Danish/Arabic, and RTL support. Setup installs/updates the plugin
+  without altering your bar layout uninvited; place it on your bar with:
 
-```sh
-omarchy dock pin westfarthing-ost-in-edhil
-```
+  ```sh
+  omarchy bar put westfarthing.bar --section right
+  ```
 
-The historical desktop ID remains stable; its displayed name is Firefly.
+  See the [bar widget guide](docs/bar-widget.md) for controls and placement.
 
-When running, Westfarthing registers a tray icon that Omarchy's existing tray
-widget displays automatically. To start it at login after a local installation:
+- **Firefly app-drawer service (`westfarthing.firefly`)** — **Firefly** opens
+  Omarchy's full app grid without filtering it to Westfarthing and keeps its
+  own launcher entry hidden. Setup pins Firefly to the Omarchy dock once per
+  user (`$XDG_STATE_HOME/westfarthing/firefly-dock-v1`), preserving existing
+  pins, dock position, and any later unpinning, and enables
+  `westfarthing.firefly` so opening the grid clears Omarchy's launch OSD and
+  dock pulse immediately. To re-pin it manually:
 
-```sh
-install -Dm644 ~/.local/share/westfarthing/autostart/westfarthing.desktop \
-  ~/.config/autostart/westfarthing.desktop
-```
+  ```sh
+  omarchy dock pin westfarthing-ost-in-edhil
+  ```
 
-The template uses `--tray` and records the installed executable path so
-`systemd-xdg-autostart-generator` starts it reliably even for `~/.local/bin`
-installations, staying in the tray while the shell loads without activating an
-awake timer or opening the app drawer. In Omarchy's collapsible tray widget,
-hover `<` and pin **Westfarthing** if you want its icon permanently visible on
-the bar outside the drawer. Remove `~/.config/autostart/westfarthing.desktop`
-to disable login startup. For a system installation, the template is under
-`/usr/share/westfarthing/autostart/`.
+- **Optional legacy system tray (`westfarthing --tray`)** — not needed when
+  `westfarthing.bar` is on your bar. For tray-only setups, install the opt-in
+  XDG autostart template (which stamps the installed binary path so
+  `systemd-xdg-autostart-generator` finds `~/.local/bin/westfarthing`):
 
-Firefly installs and enables the small `westfarthing.firefly` service plugin to
-open the drawer without a lingering “Launching” indicator. Its files are managed
-by Westfarthing setup under `~/.config/omarchy/plugins/westfarthing.firefly/`.
+  ```sh
+  install -Dm644 ~/.local/share/westfarthing/autostart/westfarthing.desktop \
+    ~/.config/autostart/westfarthing.desktop
+  ```
 
-Westfarthing also ships a native Omarchy bar widget (`westfarthing.bar`) with a
-live Owl keep-awake indicator/countdown, right-click quick toggle, and a
-categorized `PopupCard` launcher for all 29 interactive tools, including live
-theme, English/Danish/Arabic, and RTL support. Setup syncs its files under
-`~/.config/omarchy/plugins/westfarthing.bar/` without altering your bar layout
-uninvited; place it on the bar with:
+  Remove `~/.config/autostart/westfarthing.desktop` to disable login tray
+  startup.
 
-```sh
-omarchy bar put westfarthing.bar --section right
-```
-
-See the [bar widget guide](docs/bar-widget.md) for placement, controls, and how
-it relates to `westfarthing --tray`.
-
-The submitted application package installs the executable under `/usr/bin` and
-the launcher and icon under `/usr/share`. Once it is published and installed,
-remove the earlier local installation with `xargs -d '\n' rm -- < build/install_manifest.txt`
-if that manifest still lists only your `~/.local` installation. This prevents the
-local binary and launcher from shadowing the packaged version. A native bar
-plugin would require its own implementation and installation instructions.
-
-## File templates
-
-**Beaver — File Templates** is available from app search and the tray. Choose a
-template, output name, and destination; preview the paths and contents, then
-confirm creation. Existing files are never replaced. Includes four starter
-templates and a custom JSON catalog with name/date placeholders. See the
-[template guide](docs/file-templates.md) for examples and limits.
+The submitted system package installs the executable under `/usr/bin` and
+launchers, icons, and templates under `/usr/share`. Once published and
+installed, remove any earlier `~/.local` build with
+`xargs -d '\n' rm -- < build/install_manifest.txt` (if that manifest lists only
+your `~/.local` install) so local files do not shadow the packaged version.
 
 ## Using the toolbox
 
-Open the tray menu and select a tool. Owl's **Start** actions select a duration;
-**Stop Owl** releases its inhibitor. Opening or closing another tool leaves
-Owl running. **Quit** releases the inhibitor and closes provider processes owned by this
-instance. Detached Strata windows and the shared Sushi service remain independent.
+Open `westfarthing.bar` on the Omarchy bar (or the optional `--tray` menu,
+app launcher, or `westfarthing --palette`) to launch any tool or manage **Owl**.
+Owl's duration controls (`30m`, `1h`, `2h`, `∞`) hold the desktop awake via
+`org.freedesktop.ScreenSaver`, while manual lock and suspend continue to work
+and Omarchy's own power/idle configuration stays untouched. Opening or closing
+individual tool windows leaves Owl running.
 
-Owl pauses automatic locking and the screensaver through
-`org.freedesktop.ScreenSaver`. Manual lock and suspend still work. It leaves
-power settings, Omarchy's stay-awake toggle, and other applications' inhibitors
-alone. Timed sessions expire automatically. A service restart ends the session
-and reports an error; quitting or a crash releases this application's inhibitor.
-Login startup is optional (see above). There is no separate display-off mode.
+You can also open Owl's standalone window directly with `westfarthing --window`
+(`Space` toggles Owl, `?` shows shortcuts, `Q` quits and releases that window's
+inhibitor; see the [keep-awake guide](docs/keep-awake.md)).
 
-Missing dependencies appear beside disabled actions. Provider failures produce a
-notification and stay in the tray menu until dismissed. Escape cancels the screen
-pickers; Chameleon's cancellation exit code is handled explicitly. Providers cannot
-be launched twice while their command is running.
-
-Without a system tray, Westfarthing opens the Owl window. You can also request
-it explicitly with `westfarthing --window`. Keep that window open for its session;
-closing it releases its inhibitor. Otter is also available from that window; the four provider integrations are available in tray mode.
-
-| Window shortcut | Action |
-| --- | --- |
-| Space | Start or stop Owl |
-| ? | Show shortcuts |
-| Escape | Close shortcuts |
-| Q | Quit and release Owl |
-
-To inspect tools and session readiness without a display:
+To inspect all 30 tools and live session readiness headlessly:
 
 ```sh
 westfarthing tools
@@ -239,135 +201,15 @@ westfarthing list
 westfarthing list --json
 ```
 
-`westfarthing tools --json` lists all native tools and provider integrations,
-their tray categories (`Clipboard & Text`, `Files`, `Windows`, `Input`,
-`Displays`, `System & Settings`), headless subcommands, missing executables, and
-session checks. `westfarthing list [--json]` preserves stable IDs, display names,
-provider commands, arguments, missing executables, availability, and running
-state for the four original provider integrations. Running state describes that
-invocation, not an already-running tray instance. Owl is controlled through
-its tray menu. Existing CLI IDs and `org.westfarthing.Awake` remain stable for
-compatibility.
-
-## Otter — Bulk Rename
-
-Included in Westfarthing 0.2.0.
-
-![Otter rename preview](docs/rename.png)
-
-Open **Otter — Bulk Rename** from the tray, or run:
-
-```sh
-westfarthing --rename
-westfarthing --rename /path/to/photo-01.jpg /path/to/photo-02.jpg
-```
-
-Select files through the desktop portal, or drop files onto the window. Enter
-literal find/replacement text or enable regular expressions (`\1`, `\2`, etc.
-refer to captured groups). Matching is case-sensitive by default. The final
-extension is preserved unless **Include extension** is selected; for example,
-`photo.tar.gz` preserves `.gz`. Choose **Preview**, inspect the full before/after
-paths and any conflicts, then **Apply rename…** and confirm.
-
-Files stay in their existing folders. This first version supports local regular
-files, excluding directories, symlinks, and hard-linked files. It checks for
-invalid names, duplicate destinations, existing files, and changes since the
-preview. Swaps and rename chains use temporary names; destination files are
-never overwritten. Operations run off the UI thread. Cancellation stops between
-moves, so a partially completed batch may need **Undo / Recover…**.
-
-One batch is retained for undo across restarts in
-`$XDG_DATA_HOME/westfarthing/rename/journal.json` (normally
-`~/.local/share/westfarthing/rename/journal.json`). Reopening Otter shows the
-saved paths. **Undo / Recover…** restores original names, including after an
-interruption. If a file was changed, moved, or replaced externally, recovery
-stops and retains its record; keep the record and any `.westfarthing-*` staging
-files for manual recovery. The journal records names and identities, not file
-contents, and is not a backup. **Forget undo…** explicitly removes a completed
-batch's record so another batch can begin. An unfinished record cannot be forgotten
-through the UI. Concurrent operations share an exclusive journal lock.
-
-Preview from a terminal without a display (JSON on stdout, exit 0 when valid):
-
-```sh
-westfarthing rename-preview --find photo --replace shire -- /path/to/photo-01.jpg
-westfarthing rename-preview --regex --find '^(.+)-([0-9]+)$' --replace '\2-\1' -- /path/to/photo-01.jpg
-```
-
-Additional options: `--ignore-case` and `--include-extension`. The CLI only previews;
-applying and undoing use the confirmation dialogs. A missing desktop file chooser
-is reported in the window; drag-and-drop and command-line file selection remain
-available. File-manager context-menu integration and redo are not implemented.
-
-| Shortcut | Action |
-| --- | --- |
-| Ctrl+O | Select files |
-| Ctrl+Enter | Preview |
-| Ctrl+Z | Confirm undo/recovery |
-| Ctrl+W | Close the rename window |
-| F1 or Ctrl+? | Show help |
-
-Closing this tool leaves the tray's Owl session running. If a rename is busy,
-closing requests cancellation; close again after it stops.
-
-## Pufferfish — Image Resizer
-
-Included in Westfarthing 0.2.0.
-
-![Pufferfish resize preview](docs/resize.png)
-
-Open **Pufferfish — Image Resizer** from the tray or the fallback window, or run:
-
-```sh
-westfarthing --resize
-westfarthing --resize /path/to/photo.jpg /path/to/drawing.png
-```
-
-Select or drop images, choose an existing output folder through the desktop
-portal, and set the pixel bounds, mode, and format. **Fit inside** preserves the
-whole image's aspect ratio within those bounds. **Fill / center crop** crops the
-center to produce the exact dimensions. Both modes can enlarge smaller images.
-Choose **Preview** to see the resized thumbnails, resulting dimensions, output
-paths, and errors. Confirm **Export copies…** to write the batch.
-
-This first version reads static PNG, JPEG, and BMP files and writes PNG or JPEG.
-EXIF orientation is applied before resizing. PNG preserves transparency; JPEG
-composites transparency over white and offers quality from 1 to 100. Thumbnails
-preview geometry and transparency, not JPEG compression artifacts. Metadata
-preservation is not guaranteed. Animated images (including APNG), vector images,
-other codecs, and file-manager context menus are outside this slice. Limits are
-500 inputs, 256 MiB per encoded input, 32 megapixels per image, and dimensions
-from 1 to 16384 pixels; Qt may reject an image that exceeds its allocation limit.
-
-Outputs are named `original-WIDTHxHEIGHT.png` or `.jpg`, using the actual result
-size. Duplicate or existing destinations block export. Sources are fingerprinted
-and checked again at export. Each output is encoded in a temporary directory,
-then published with an atomic no-replace rename. Originals are never modified.
-Export runs off the UI thread and shows progress. Cancellation stops before the
-next output is published; completed copies remain, with **Saved** markers in the
-list. A later error also retains earlier completed copies. After a process crash,
-a hidden `.westfarthing-resize-*` staging directory may remain in the output
-folder; it contains only generated copies, not originals. Review the output
-folder before retrying a partially completed batch.
-
-Preview without a display (JSON output, exit 0 when valid):
-
-```sh
-westfarthing resize-preview --width 1280 --height 720 --output /path/to/output -- /path/to/photo.jpg
-westfarthing resize-preview --fill --format jpeg --quality 85 --width 800 --height 800 --output /path/to/output -- /path/to/photo.jpg
-```
-
-The CLI previews only and does not create files. Image export is confirmed in
-the window. Closing Pufferfish leaves the tray's Owl session running. Closing
-while busy requests cancellation; close again once it stops.
-
-| Shortcut | Action |
-| --- | --- |
-| Ctrl+O | Select images |
-| Ctrl+Enter | Preview |
-| Ctrl+S | Confirm export |
-| Ctrl+W | Close the resize window |
-| F1 or Ctrl+? | Show help |
+`westfarthing tools --json` reports all 30 tools, their categories
+(`Clipboard & Text`, `Files`, `Windows`, `Input`, `Displays`,
+`System & Settings`), headless subcommands, missing executables, and live
+Wayland/Hyprland/D-Bus/portal/PipeWire/systemd/OCR checks.
+`westfarthing list [--json]` preserves stable IDs and fields for the four
+original provider integrations, and `org.westfarthing.Awake` remains stable for
+compatibility. Every tool's CLI preview/check flags, keyboard shortcuts, and
+safety guarantees are documented in its guide linked in the [Tools](#tools)
+table above.
 
 ## Contributing
 
@@ -420,8 +262,11 @@ from this development workflow.
 | `src/i18n/*.json` | Translation catalogs |
 | `tests/westfarthing_tests.cpp` | Backend, provider, catalog, CLI, and UI tests |
 | `src/suiteregistry.{h,cpp}` | Full 30-tool catalog and live desktop-session readiness checks |
+| `src/Wf*.qml` | Shared Westfarthing studio UI kit (top bar, cards, inputs, dialogs, help overlay) |
+| `share/westfarthing.svg`, `share/icons/*.svg` | Bespoke `QtSvg`-safe Tokyo Night vector icons for the suite and all 29 tool launchers |
 | `share/plugins/` | Native Omarchy Quickshell plugins (`westfarthing.bar`, `westfarthing.firefly`) |
 | `docs/*.md` | Per-tool guides, capability boundaries, and setup notes |
+| `tests/*_tests.cpp`, `tests/*.sh` | CTest unit, QML offscreen UI, CLI, and shell integration suites |
 | `.github/workflows/test.yml` | Arch-based build and test CI |
 
 Prefer existing Omarchy capabilities where they cover the intended behavior.
