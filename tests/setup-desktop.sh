@@ -43,3 +43,17 @@ bash "$workspace/installed/setup-desktop"
 [[ $(wc -l < "$LOG") == 4 ]]
 bash "$workspace/installed/setup-desktop"
 [[ $(wc -l < "$LOG") == 4 ]]
+
+# Bar widget plugin is synced and rescanned when updated, without forcing bar placement.
+mkdir -p "$workspace/installed/plugins/westfarthing.bar/i18n"
+for f in manifest.json BarModel.js BarWidget.qml i18n/en.json i18n/da.json i18n/ar.json; do
+  printf 'test %s' "$f" > "$workspace/installed/plugins/westfarthing.bar/$f"
+done
+printf '#!/usr/bin/python3\n' > "$workspace/installed/plugins/westfarthing.bar/inhibit.py"
+bash "$workspace/installed/setup-desktop"
+[[ -x "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.bar/inhibit.py" ]]
+[[ -f "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.bar/i18n/ar.json" ]]
+[[ $(tail -1 "$LOG") == 'shell rescanPlugins' ]]
+[[ $(wc -l < "$LOG") == 5 ]]
+bash "$workspace/installed/setup-desktop"
+[[ $(wc -l < "$LOG") == 5 ]]

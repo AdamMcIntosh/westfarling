@@ -173,11 +173,19 @@ Firefly installs and enables the small `westfarthing.firefly` service plugin to
 open the drawer without a lingering “Launching” indicator. Its files are managed
 by Westfarthing setup under `~/.config/omarchy/plugins/westfarthing.firefly/`.
 
-A native Omarchy bar widget is a separate QML component with a manifest and
-translations, installed under `~/.config/omarchy/plugins/<plugin-id>/` and added to
-the bar with `omarchy bar put <plugin-id> --section right`. Westfarthing does not
-ship a bar widget yet. Publishing this repository does not install a plugin
-or submit it to an Omarchy catalog.
+Westfarthing also ships a native Omarchy bar widget (`westfarthing.bar`) with a
+live Owl keep-awake indicator/countdown, right-click quick toggle, and a
+categorized `PopupCard` launcher for all 29 interactive tools, including live
+theme, English/Danish/Arabic, and RTL support. Setup syncs its files under
+`~/.config/omarchy/plugins/westfarthing.bar/` without altering your bar layout
+uninvited; place it on the bar with:
+
+```sh
+omarchy bar put westfarthing.bar --section right
+```
+
+See the [bar widget guide](docs/bar-widget.md) for placement, controls, and how
+it relates to `westfarthing --tray`.
 
 The submitted application package installs the executable under `/usr/bin` and
 the launcher and icon under `/usr/share`. Once it is published and installed,
