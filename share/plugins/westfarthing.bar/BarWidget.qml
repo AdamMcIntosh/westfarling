@@ -25,9 +25,8 @@ BarWidget {
   readonly property string owlGlyph: "\u{F03D2}"
   readonly property string searchGlyph: "\u{F0349}"
   readonly property string helperPath: Qt.resolvedUrl("inhibit.py").toString().replace(/^file:\/\//, "")
-  readonly property bool verticalBar: bar ? bar.vertical : false
   readonly property string barText: {
-    if (root.owlActive && !root.verticalBar && root.owlRemainingMinutes > 0)
+    if (root.owlActive && !root.vertical && root.owlRemainingMinutes > 0)
       return root.owlGlyph + " " + Commons.I18n.formatNumber(root.owlRemainingMinutes) + "m"
     return root.owlGlyph
   }
@@ -36,7 +35,7 @@ BarWidget {
       return strings.t("owl.starting")
     if (root.owlActive) {
       if (root.owlEndsAtMs > 0) {
-        var endStr = new Date(root.owlEndsAtMs).toLocaleTimeString(
+        const endStr = new Date(root.owlEndsAtMs).toLocaleTimeString(
           Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
         return strings.t("owl.activeUntil").arg(endStr)
       }
@@ -60,7 +59,7 @@ BarWidget {
     id: launchClearToken
   }
 
-  ShellIpc {
+  Commons.ShellIpc {
     target: "westfarthing.bar"
     function clearLaunch(): void {
       if (!root.bar || root.popupOpen) return
@@ -136,7 +135,7 @@ BarWidget {
       root.owlRemainingMinutes = 0
       root.owlError = strings.t("owl.restarted")
     } else if (data.status === "error") {
-      var detail = BarModel.plain(data.message || "")
+      const detail = BarModel.plain(data.message || "")
       root.stoppingIntentionally = true
       root.owlRequested = false
       root.owlStarting = false

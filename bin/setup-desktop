@@ -27,9 +27,9 @@ if [[ -d "$source_dir" ]]; then
 fi
 
 # Install/update the native Westfarthing bar widget plugin without altering the
-# user's bar layout uninvited; users place it via `omarchy bar put westfarthing.bar`.
+# user's bar layout uninvited; skip if managed as a git checkout from the Marketplace.
 bar_source_dir="$base_plugins_dir/westfarthing.bar"
-if [[ -d "$bar_source_dir" ]]; then
+if [[ -d "$bar_source_dir" && ! -e "$config_plugins_dir/westfarthing.bar/.git" ]]; then
   bar_plugin_dir="$config_plugins_dir/westfarthing.bar"
   mkdir -p "$bar_plugin_dir/i18n"
   bar_changed=0
