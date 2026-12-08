@@ -63,7 +63,6 @@ cancellation, file loading and cancellation, and a real
 QML drag followed by a rendered crop whose center pixel is checked. Screenshot
 portal lifecycle behavior is covered by Mantis's isolated provider fixture.
 
-Live portal selection, dynamic-frame updates and sharing shutdown still require
-an interactive acceptance check on the target desktop. They are not claimed as
-verified by the frozen-image tests. Dragonfly's live presentation integration
-should build on that acceptance result.
+Basic interactive desktop acceptance for live portal sharing, crop preview, and
+**Freeze** was reported by the user on 2026-12-07. Exhaustive multi-monitor,
+mixed-DPI, and provider-recovery testing remain unverified.
