@@ -327,7 +327,15 @@ private slots:
         preview.setPath(path); QTRY_VERIFY(preview.active()); preview.browse(); QTRY_VERIFY(!preview.busy()); QTRY_VERIFY(QFile::exists(output));
         QFile args(output); QVERIFY(args.open(QIODevice::ReadOnly)); QCOMPARE(args.readAll(),path.toUtf8());
         preview.release();
-        QuickPreview missing(nullptr,provider.service,"/missing-strata"); missing.browse(); QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("Could not launch Strata"));
+        QuickPreview missing(nullptr,provider.service,"/missing-strata","/missing-folio"); missing.browse(); QTRY_VERIFY(!missing.busy()); QVERIFY(missing.message().contains("Could not launch Strata"));
+        const auto folioOut=dir.filePath("folio-argv");
+        const auto fakeFolio=dir.filePath("fake-folio");
+        QVERIFY(write(fakeFolio,("#!/bin/sh\nprintf '%s' \"$1\" > '"+folioOut+"'\n").toUtf8()));
+        QVERIFY(QFile::setPermissions(fakeFolio,QFile::ReadOwner|QFile::WriteOwner|QFile::ExeOwner));
+        QuickPreview folioFallback(nullptr,provider.service,"/missing-strata",fakeFolio);
+        QVERIFY(folioFallback.usingFolio());
+        folioFallback.browse(); QTRY_VERIFY(!folioFallback.busy()); QTRY_VERIFY(QFile::exists(folioOut));
+        QVERIFY(folioFallback.message().contains("Folio opened"));
     }
     void previewWindowReturnsAfterCloseAndFailure() {
         QTemporaryDir dir; Theme theme(dir.path(),nullptr,fakeHyprctl(dir.path()),dir.path()+"/events");

@@ -1,9 +1,11 @@
 # Lynx — Quick Preview
 
-Lynx previews up to 200 readable local files through Sushi. Strata is its browsing
-provider. Neither tool changes your default file manager, file associations, or
-file-selection portal. Folio is not used by Lynx. The suite-wide scope and
-remaining work are tracked in the [Strata integration guide](strata-integration.md).
+Lynx previews up to 200 readable local files through Sushi. Strata is its primary
+browsing provider when installed, falling back automatically to Omarchy's default
+file manager **Folio** (`folio`) when `strata` is not on `PATH`. Neither tool
+changes your default file manager, file associations, or file-selection portal.
+The optional Strata custom-action setup is documented in the
+[Strata integration guide](strata-integration.md).
 
 Search the app launcher for **Lynx**, enter a file path, or drop files into its
 window. You can also run:
@@ -14,7 +16,8 @@ westfarthing --preview -- '/path/to/photo.png' '/path/to/notes.txt'
 
 Sushi opens the preview; arrow keys move through the selection without wrapping.
 Escape, Space, or closing Sushi returns to Lynx. Click a queued file to preview
-it again. **Browse in Strata** opens your home folder before a selection, or reveals
+it again. **Browse in Strata** (or **Browse in Folio** when Strata is not
+installed) opens your home folder before a selection, or reveals
 the current file afterward. Ctrl+B browses, F1 opens help, and Escape/Ctrl+W closes
 Lynx. Lynx never edits the selected files. Sushi's own Open action uses the existing
 association for that file type.

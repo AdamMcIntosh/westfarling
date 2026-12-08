@@ -155,7 +155,7 @@ QString SuiteRegistry::toolSummary(const QString &id) {
   if (id == "accent-picker")
     return tr("Searches accented characters, copies UTF-8, and shows Compose hints");
   if (id == "quick-preview")
-    return tr("Previews local files with Sushi and browses selections with Strata");
+    return tr("Previews local files with Sushi and browses selections with Strata or Folio");
   if (id == "bulk-rename")
     return tr("Previews and applies bulk file renames with recoverable undo");
   if (id == "image-resizer")
@@ -214,7 +214,7 @@ QList<SuiteToolInfo> SuiteRegistry::definitions() {
       {"text-extractor", "Raven", "clipboard-text", "westfarthing-angerthas", "--ocr", {"ocr-check", "ocr"}, {"westfarthing", "tesseract"}, {"omarchy", "omarchy-capture-text", "hyprpicker", "slurp", "grim", "wl-copy"}, false, false, false, false, false, true, false},
       {"clipboard-tools", "Raccoon", "clipboard-text", "westfarthing-raccoon", "--clipboard", {"transform"}, {"westfarthing"}, {}, true, false, false, false, false, false, false},
       {"accent-picker", "Lark", "clipboard-text", "westfarthing-lark", "--accents", {"accents"}, {"westfarthing"}, {}, true, false, false, false, false, false, false},
-      {"quick-preview", "Lynx", "files", "westfarthing-lynx", "--preview", {}, {"westfarthing", "sushi"}, {"strata"}, true, false, true, true, false, false, false},
+      {"quick-preview", "Lynx", "files", "westfarthing-lynx", "--preview", {}, {"westfarthing", "sushi"}, {"strata", "folio"}, true, false, true, true, false, false, false},
       {"bulk-rename", "Otter", "files", "westfarthing-dirhaval", "--rename", {"rename-preview"}, {"westfarthing"}, {}, false, false, false, true, false, false, false},
       {"image-resizer", "Pufferfish", "files", "westfarthing-hirilorn", "--resize", {"resize-preview"}, {"westfarthing"}, {}, false, false, false, true, false, false, false},
       {"file-templates", "Beaver", "files", "westfarthing-enerdhil", "--templates", {}, {"westfarthing"}, {}, false, false, false, true, false, false, false},

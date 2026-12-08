@@ -30,17 +30,17 @@ and language support.
 | **Gecko** | Launches apps or terminals with saved environment-variable profiles | Native; [profile guide](docs/environment-profiles.md) |
 | **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, and saved profiles | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |
 | **Fox** | Suggests installed commands and packages for missing terminal commands | Optional Bash hook + pacman; [setup and usage](docs/command-helper.md) |
-| **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor |
-| **Lynx** | Quick file previews, selection navigation, and Strata browsing | Sushi + Strata; [preview guide](docs/quick-preview.md) |
+| **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor + `westfarthing.bar`; [keep-awake guide](docs/keep-awake.md) |
+| **Lynx** | Quick file previews, selection navigation, and Strata or Folio browsing | Sushi + Strata / Folio; [preview guide](docs/quick-preview.md) |
 | **Chameleon** | Picks colors, copies HEX/RGB/HSL, and saves history and named palettes | Native workspace + hyprpicker; [color guide](docs/color-picker.md) |
 | **Raven** | Extracts text via OCR with language checks, editable preview, and region capture | Native workspace + Omarchy capture + Tesseract; [OCR guide](docs/text-extractor.md) |
 | **Meerkat** | Inspects live Hyprland bindings, Grab & Move drag controls, zoom, and app manifests | Native workspace + Omarchy bindings menu; [shortcut guide](docs/shortcut-guide.md) |
-| **Firefly** | Opens the application drawer | Omarchy shell |
-| **Otter** | Previews and applies bulk file renames with recoverable undo | Westfarthing |
+| **Firefly** | Opens the application drawer | Omarchy shell (`westfarthing.firefly`) |
+| **Otter** | Previews and applies bulk file renames with recoverable undo | Westfarthing; [bulk rename guide](docs/bulk-rename.md) |
 | **Falcon** | Shows processes using a file or folder | Westfarthing; [inspector guide](docs/file-inspector.md) |
 | **Beaver** | Creates files and folders from reusable templates | Native; [template format](docs/file-templates.md) |
 | **Raccoon** | Previews local clipboard text conversions and copies results | Native; [clipboard guide](docs/clipboard-tools.md) |
-| **Pufferfish** | Resizes image copies with fit/crop previews and batch export | Westfarthing |
+| **Pufferfish** | Resizes image copies with fit/crop previews and batch export | Westfarthing; [image resizer guide](docs/image-resizer.md) |
 
 Tools use animal names; Westfarthing remains the suite name. Functional descriptions appear alongside
 names in the menu and are translated; names keep their original spelling.
@@ -58,7 +58,7 @@ Hyprland/Wayland; automated tests also run offscreen.
 The Arch packages used by CI are:
 
 ```sh
-sudo pacman -S --needed base-devel cmake dbus qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ttf-dejavu
+sudo pacman -S --needed base-devel cmake dbus python python-gobject qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ttf-dejavu
 ```
 
 Default runtime setup includes **LibreOffice**, **mpv**, **Sushi**, and the

@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QSet>
+#include <QStandardPaths>
 #include <QTimer>
 #include <memory>
 
@@ -15,8 +16,8 @@ const QString interface = "org.gnome.NautilusPreviewer2";
 const QString sessionName = "org.westfarthing.QuickPreview";
 QuickPreview *sessionOwner = nullptr;
 }
-QuickPreview::QuickPreview(QObject *parent, const QString &service, const QString &manager)
-    : QObject(parent), m_service(service), m_manager(manager) {
+QuickPreview::QuickPreview(QObject *parent, const QString &service, const QString &manager, const QString &fallbackManager)
+    : QObject(parent), m_service(service), m_manager(manager), m_fallbackManager(fallbackManager) {
     auto bus = QDBusConnection::sessionBus();
     bus.connect(service, objectPath, interface, "SelectionEvent", this, SLOT(selectionEvent(uint)));
     bus.connect(service, objectPath, "org.freedesktop.DBus.Properties", "PropertiesChanged", this,
@@ -30,6 +31,29 @@ QuickPreview::~QuickPreview() {
     // A launched file manager belongs to the user. It is started detached;
     // closing Lynx never closes its windows or changes directory defaults.
 }
+QString QuickPreview::resolveManager(bool *folioUsed) const {
+    if (folioUsed) *folioUsed = false;
+    const bool primaryFound = QDir::isAbsolutePath(m_manager)
+        ? QFileInfo(m_manager).isExecutable()
+        : !QStandardPaths::findExecutable(m_manager).isEmpty();
+    if (primaryFound)
+        return m_manager;
+    if (!m_fallbackManager.isEmpty()) {
+        const bool fallbackFound = QDir::isAbsolutePath(m_fallbackManager)
+            ? QFileInfo(m_fallbackManager).isExecutable()
+            : !QStandardPaths::findExecutable(m_fallbackManager).isEmpty();
+        if (fallbackFound) {
+            if (folioUsed) *folioUsed = true;
+            return m_fallbackManager;
+        }
+    }
+    return m_manager;
+}
+bool QuickPreview::usingFolio() const {
+    bool folio = false;
+    resolveManager(&folio);
+    return folio;
+}
 QString QuickPreview::message() const {
     if (m_status == "loading") return tr("Checking selected files…");
     if (m_status == "empty") return tr("Drop files here or enter a local file path.");
@@ -41,8 +65,9 @@ QString QuickPreview::message() const {
     if (m_status == "failed") return tr("The preview request failed (%1). Check Sushi and the desktop session.").arg(m_detail);
     if (m_status == "disconnected") return tr("The preview service stopped. You can try again.");
     if (m_status == "occupied") return tr("Another Lynx session is active. Close its Lynx window before starting another.");
-    if (m_status == "manager") return tr("Could not launch Strata. Install Strata or check its executable path.");
+    if (m_status == "manager") return tr("Could not launch Strata or Folio. Install Strata or Folio or check their executable paths.");
     if (m_status == "browsing") return tr("Strata opened. Drag files into Lynx, or use the Lynx custom action in Strata.");
+    if (m_status == "browsing-folio") return tr("Folio opened. Drag files into Lynx to preview them with Sushi.");
     if (m_status == "external") return tr("Another application is using Sushi. Start a new preview to resume Lynx navigation.");
     return {};
 }
@@ -129,15 +154,16 @@ void QuickPreview::browse() {
     if (busy()) return;
     const QString target = m_index >= 0 ? m_files[m_index].toMap()["path"].toString() : QDir::homePath();
     auto started = std::make_shared<bool>(false);
-    const auto manager = m_manager;
+    bool folio = false;
+    const auto manager = resolveManager(&folio);
     m_thread = QThread::create([target, manager, started] {
         QProcess process; process.setProgram(manager); process.setArguments({target});
         process.setStandardOutputFile(QProcess::nullDevice()); process.setStandardErrorFile(QProcess::nullDevice());
         *started = process.startDetached();
     });
-    connect(m_thread, &QThread::finished, this, [this, started] {
+    connect(m_thread, &QThread::finished, this, [this, started, folio] {
         m_thread->deleteLater(); m_thread = nullptr;
-        m_status = *started ? "browsing" : "manager"; emit changed();
+        m_status = *started ? (folio ? "browsing-folio" : "browsing") : "manager"; emit changed();
     });
     m_thread->start(); emit changed();
 }

@@ -97,7 +97,7 @@ ApplicationWindow {
 
                 WfButton {
                     iconName: "folder"
-                    text: qsTr("Browse in Strata")
+                    text: quickPreview.usingFolio ? qsTr("Browse in Folio") : qsTr("Browse in Strata")
                     shortcutHint: "Ctrl+B"
                     enabled: !quickPreview.busy
                     onClicked: quickPreview.browse()
@@ -246,7 +246,7 @@ ApplicationWindow {
                             Layout.alignment: Qt.AlignHCenter
                             Layout.topMargin: 4
                             iconName: "folder"
-                            text: qsTr("Browse in Strata")
+                            text: quickPreview.usingFolio ? qsTr("Browse in Folio") : qsTr("Browse in Strata")
                             enabled: !quickPreview.busy
                             onClicked: quickPreview.browse()
                         }
@@ -269,7 +269,7 @@ ApplicationWindow {
         heading: qsTr("Lynx shortcuts")
         summary: qsTr("Preview up to 200 local files through Sushi without modifying them. Inside Sushi, arrow keys navigate between files and Escape returns to Lynx.")
         shortcuts: [
-            { keys: "Ctrl+B", action: qsTr("Browse in Strata") },
+            { keys: "Ctrl+B", action: quickPreview.usingFolio ? qsTr("Browse in Folio") : qsTr("Browse in Strata") },
             { keys: "? / F1", action: qsTr("Show or hide keyboard shortcuts") },
             { keys: "Escape / Ctrl+W", action: qsTr("Close") }
         ]

@@ -25,7 +25,7 @@ jobs:
 
       - name: Install build and test dependencies
         # Bootstrap until Westfarthing has a recipe in omarchy-pkgs.
-        run: pacman -S --noconfirm --needed base-devel cmake dbus qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ttf-dejavu
+        run: pacman -S --noconfirm --needed base-devel cmake dbus python python-gobject qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland ttf-dejavu
 
       - name: Set up a user and a locale like a desktop's
         # Root can read any file, so tests about unreadable ones need an ordinary user, with a second group for tests that change a file's group; and the container generates no locale.
