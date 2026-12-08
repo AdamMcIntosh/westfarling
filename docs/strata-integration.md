@@ -1,6 +1,6 @@
 # Strata integration
 
-Status: development work on `dev`, not included in Westfarthing 0.2.0.
+Status: included in Westfarthing 1.0.0.
 
 Strata is the chosen file manager for Westfarthing's explicit browsing actions.
 Sushi is Lynx's independent preview provider. This integration does not replace

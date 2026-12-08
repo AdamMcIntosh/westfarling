@@ -81,10 +81,10 @@ to `eng`. Executable availability alone does not prove the desktop session is re
 
 ## Build and install
 
-For the current development utilities, clone `dev`, then build and install:
+Clone the repository, then build and install:
 
 ```sh
-git clone --branch dev https://github.com/AdamMcIntosh/westfarthing.git
+git clone https://github.com/AdamMcIntosh/westfarthing.git
 cd westfarthing
 bin/setup-dependencies
 bin/build
@@ -99,10 +99,9 @@ the **Firefly** dock shortcut, `westfarthing.bar`, and the optional legacy tray,
 so it cannot reopen itself from its own results. The suite entry itself is
 hidden from the launcher.
 
-[Westfarthing 0.2.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v0.2.0)
-is the latest tagged release. The expanded 30-tool suite, unified studio UI,
-bespoke per-tool SVG icons, and native `westfarthing.bar` bar widget are on
-`dev` ahead of the next release.
+[Westfarthing 1.0.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0)
+includes the full 30-tool suite, unified studio UI, bespoke per-tool SVG icons,
+and native `westfarthing.bar` and `westfarthing.firefly` Omarchy shell plugins.
 The Omarchy package recipe is submitted in
 [omarchy-pkgs PR #4986](https://github.com/omacom/omarchy-pkgs/pull/4986), pending
 maintainer review and publication. It has built and passed its offscreen tests
@@ -115,7 +114,7 @@ its bootstrap dependencies directly. Use the source installation above meanwhile
 
 ### Strata selection actions
 
-Source builds on `dev` ship optional Strata menu actions for **Lynx**, **Otter**,
+Westfarthing ships optional Strata menu actions for **Lynx**, **Otter**,
 **Pufferfish**, **Falcon**, and **Beaver**. File tools receive the selected files;
 Beaver receives one destination folder. Rename, resize, and template creation
 still require preview and confirmation. You can also preselect Beaver's folder:

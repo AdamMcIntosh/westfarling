@@ -1,7 +1,21 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-08
 
+- Add Albatross cross-computer input (`--input-share` and headless
+  `input-share-check`) wrapping `lan-mouse` encrypted DTLS peer sessions with
+  pinned SHA-256 certificate fingerprints, edge mapping, supervised reconnects,
+  and live Wayland/PipeWire/portal diagnostics.
+- Add native Omarchy Quickshell bar widget (`westfarthing.bar`) with zero idle
+  overhead, live Owl countdown, right-click quick toggle, Magpie shortcut,
+  categorized 29-tool `PopupCard` launcher, and `ShellIpc` launch-OSD clearing
+  for `westfarthing.firefly`.
+- Unify all tool windows on the shared `Wf*` Qt Quick studio component kit and
+  ship 30 bespoke `QtSvg`-safe Tokyo Night flat-vector `512×512` SVG icons across
+  the suite and all 29 tool launcher entries.
+- Add automatic Folio file-manager fallback alongside Strata in Lynx, standalone
+  per-tool guides under `docs/`, refreshed studio screenshots, and Bowerbird
+  effective-diff dirty-state tracking.
 - Add Jerboa mouse utilities (`--mouse`, `mouse-status`, and `mouse-jump`) with
   a scaled multi-monitor jump map, opposite-edge wrap commands, reversible
   zoom-pulse pointer location, 30-second trials and guarded `input.lua` saves

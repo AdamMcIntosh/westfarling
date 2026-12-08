@@ -441,7 +441,7 @@ int main(int argc, char *argv[]) {
         qputenv("QT_QUICK_BACKEND", "software");
     QApplication app(argc, argv);
     app.setApplicationName("westfarthing");
-    app.setApplicationVersion("0.2.0");
+    app.setApplicationVersion("1.0.0");
 
     // Per-user setup also covers system packages. Never customize a desktop
     // from tests/captures or an uninstalled build-tree binary.
