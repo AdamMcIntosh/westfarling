@@ -1,5 +1,11 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="WfIcon.qml">WfIcon.qml</file>
+        <file alias="WfButton.qml">WfButton.qml</file>
+        <file alias="WfToolGroup.qml">WfToolGroup.qml</file>
+        <file alias="WfLaunchCard.qml">WfLaunchCard.qml</file>
+        <file alias="WfStageBackdrop.qml">WfStageBackdrop.qml</file>
+        <file alias="WfHelpOverlay.qml">WfHelpOverlay.qml</file>
         <file alias="MouseUtilities.qml">MouseUtilities.qml</file>
         <file alias="CommandPalette.qml">CommandPalette.qml</file>
         <file alias="TextExtractor.qml">TextExtractor.qml</file>

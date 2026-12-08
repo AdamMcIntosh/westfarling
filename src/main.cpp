@@ -595,6 +595,11 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("presentationLoader", presentationTools.loader());
     engine.rootContext()->setContextProperty("presentationCapture", &presentationCapture);
     engine.rootContext()->setContextProperty("presentationPicker", &presentationPicker);
+    const int presentArgument = app.arguments().indexOf("--present");
+    auto presentPaths = presentArgument >= 0 ? app.arguments().mid(presentArgument + 1) : QStringList();
+    if (!presentPaths.isEmpty() && presentPaths.first() == "--") presentPaths.removeFirst();
+    if (presentPaths.size() == 1)
+        presentationTools.loader()->load(QUrl::fromLocalFile(QFileInfo(presentPaths.first()).absoluteFilePath()));
     engine.addImageProvider("hummingbird", new RulerImageProvider(cropPreview.fullData()));
     engine.rootContext()->setContextProperty("cropPreview", &cropPreview);
     engine.rootContext()->setContextProperty("cropLoader", cropPreview.loader());

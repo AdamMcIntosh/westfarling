@@ -1,16 +1,16 @@
 # Dragonfly — Presentation Tools
 
 Open **Dragonfly — Presentation Tools** from the launcher or tray, or run
-`westfarthing --present`.
+`westfarthing --present [image.png]`.
 
 Dragonfly presents a frozen snapshot or an experimental live shared source inside
-its own dedicated presentation window, with drawing tools and zoom. It **does not**
+its own dedicated presentation studio window, with vector drawing tools and zoom. It **does not**
 draw directly over desktop applications, install a compositor-wide input overlay,
 forward clicks or keys to the shared window, or record audio or video.
 
 ## Choose a source
 
-- **Start live sharing** opens the desktop's ScreenCast source-selection dialog.
+- **Live share** opens the desktop's ScreenCast source-selection dialog.
   Move Dragonfly onto another monitor or choose a single application window (when
   offered by your portal) to avoid a repeating mirror effect.
 - **Capture image** requests one interactive screenshot through the desktop
@@ -18,7 +18,7 @@ forward clicks or keys to the shared window, or record audio or video.
 - **Open image** (`Ctrl+O`) loads a static local PNG, JPEG, or BMP file up to
   32 MiB and 32 million pixels.
 
-Nothing is captured on startup.
+Nothing is captured on startup unless an explicit image path is passed to `westfarthing --present`.
 
 ## Annotate, zoom, and pan
 
