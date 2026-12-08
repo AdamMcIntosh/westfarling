@@ -6,8 +6,9 @@
 #include <QThread>
 #include <QVideoFrame>
 #include <QVideoSink>
-CropPreview::CropPreview(QObject *parent)
-    : QObject(parent), m_full(std::make_shared<RulerImage>()) {
+CropPreview::CropPreview(QObject *parent, const QString &provider, Role role)
+    : QObject(parent), m_full(std::make_shared<RulerImage>()),
+      m_provider(provider), m_role(role) {
   m_timeout.setSingleShot(true);
   m_timeout.setInterval(120000);
   connect(&m_timeout, &QTimer::timeout, this, [this] {
@@ -85,6 +86,7 @@ void CropPreview::endCapture(bool clear) {
     }
     m_loader.clearImage();
     ++m_revision;
+    emit captureCleared();
   }
   emit changed();
 }
@@ -109,8 +111,11 @@ void CropPreview::useImage() {
     image = data->image;
   }
   m_crop = {};
-  acceptImage(image);
-  reportError(tr("Frozen image. Drag to choose a crop."));
+  acceptImage(image, true);
+  reportError(
+      m_role == Role::Presentation
+          ? tr("Frozen image ready. Draw to annotate or zoom to inspect.")
+          : tr("Frozen image. Drag to choose a crop."));
 }
 void CropPreview::receiveFrame(const QVideoFrame &frame) {
   if ((!m_live && !m_starting) || !frame.isValid() || m_converting ||
@@ -143,15 +148,21 @@ void CropPreview::receiveFrame(const QVideoFrame &frame) {
     m_timeout.stop();
     m_starting = false;
     m_live = true;
-    acceptImage(*image);
-    reportError(tr("Live preview — screen sharing is active."));
+    const QSize previous = m_size;
+    acceptImage(*image, false);
+    if (m_role == Role::Presentation && !previous.isEmpty() &&
+        previous != image->size())
+      reportError(tr("Source dimensions changed. Annotations were cleared."));
+    else
+      reportError(tr("Live preview — screen sharing is active."));
   });
   connect(worker, &QThread::finished, worker, &QObject::deleteLater);
   worker->start();
 }
-void CropPreview::acceptImage(const QImage &image) {
+void CropPreview::acceptImage(const QImage &image, bool fromLoader) {
   if (image.isNull() || qint64(image.width()) * image.height() > 32000000)
     return;
+  const QSize previous = m_size;
   const bool resized = image.size() != m_size;
   {
     QMutexLocker lock(&m_full->mutex);
@@ -160,9 +171,17 @@ void CropPreview::acceptImage(const QImage &image) {
   m_size = image.size();
   if (resized) {
     m_crop = {};
-    m_message = tr("Source dimensions changed. Select a new crop.");
+    if (m_role == Role::Presentation) {
+      m_message =
+          previous.isEmpty()
+              ? tr("Frozen image ready. Draw to annotate or zoom to inspect.")
+              : tr("Source dimensions changed. Annotations were cleared.");
+    } else {
+      m_message = tr("Source dimensions changed. Select a new crop.");
+    }
   }
   ++m_revision;
+  emit imageAccepted(previous, m_size, fromLoader);
   emit changed();
 }
 void CropPreview::select(double x1, double y1, double x2, double y2) {

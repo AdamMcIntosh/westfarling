@@ -36,7 +36,7 @@ The user approved this complete replacement of the former Tolkien tool names on
 | Lark | Accent Picker |
 | Mantis | Screen Ruler |
 | Hummingbird | Crop Preview |
-| Dragonfly | Presentation Tools (approved, planned) |
+| Dragonfly | Presentation Tools |
 
 Gecko was approved when the user accepted the Environment Profiles implementation proposal.
 

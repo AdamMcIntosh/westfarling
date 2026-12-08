@@ -14,6 +14,8 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
         connect(action, &QAction::triggered, this, [this, id = entry.id] { if (id == "color-picker") emit colorsRequested(); else m_utilities.launch(id); });
         m_tools.append(action);
     }
+    m_present = m_menu.addAction(QString(), this, &Tray::presentRequested);
+    m_present->setObjectName("presentation-tools");
     m_crop = m_menu.addAction(QString(), this, &Tray::cropRequested);
     m_crop->setObjectName("crop-preview");
     m_ruler = m_menu.addAction(QString(), this, &Tray::rulerRequested);
@@ -94,6 +96,7 @@ Tray::Tray(Backend &backend, Translator &translator) : m_backend(backend) {
 
 void Tray::refresh() {
     m_toolsHeading->setText(tr("Tools"));
+    m_present->setText(tr("Dragonfly — Presentation Tools"));
     m_crop->setText(tr("Hummingbird — Crop Preview"));
     m_ruler->setText(tr("Mantis — Screen Ruler"));
     m_accents->setText(tr("Lark — Accent Picker"));

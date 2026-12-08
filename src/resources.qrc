@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file alias="PresentationTools.qml">PresentationTools.qml</file>
         <file alias="CropPreview.qml">CropPreview.qml</file>
         <file alias="ScreenRuler.qml">ScreenRuler.qml</file>
         <file alias="AccentPicker.qml">AccentPicker.qml</file>

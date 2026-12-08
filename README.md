@@ -11,6 +11,7 @@ and language support.
 
 | Name | What it does | Provider |
 | --- | --- | --- |
+| **Dragonfly** | Annotates and zooms frozen images or experimental live screen shares in a presentation window | Qt Multimedia + ScreenCast portal; [presentation guide](docs/presentation-tools.md) |
 | **Hummingbird** | Cropped frozen images and experimental live screen previews | Qt Multimedia + ScreenCast portal; [crop preview guide](docs/crop-preview.md) |
 | **Mantis** | Measures screenshot/image pixel dimensions with zoom | Screenshot portal; [screen ruler guide](docs/screen-ruler.md) |
 | **Lark** | Finds accents, copies characters and shows Compose hints | Wayland clipboard; [accent picker guide](docs/accent-picker.md) |

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add Dragonfly presentation window with frozen snapshots and experimental
+  portal live sharing, pen/highlighter/arrow/line/rectangle annotations,
+  undo/redo/clear, zoom and pan, and isolated image providers.
 - Add Hummingbird crop selection and a separate frozen/live preview window,
   explicit sharing controls, late-frame cancellation, and Qt Multimedia support.
 - Add Mantis frozen-image measurements with interactive portal capture, bounded

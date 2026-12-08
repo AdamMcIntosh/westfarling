@@ -17,14 +17,18 @@ class CropPreview : public QObject {
   Q_PROPERTY(int imageHeight READ imageHeight NOTIFY changed)
   Q_PROPERTY(QVariantMap crop READ crop NOTIFY changed)
 public:
-  explicit CropPreview(QObject *parent = nullptr);
+  enum class Role { Crop, Presentation };
+  explicit CropPreview(QObject *parent = nullptr,
+                       const QString &provider = "hummingbird",
+                       Role role = Role::Crop);
   ~CropPreview() override;
   bool live() const { return m_live; }
   bool starting() const { return m_starting; }
   QString message() const { return m_message; }
   QString source() const {
-    return m_size.isEmpty() ? QString()
-                            : QString("image://hummingbird/%1").arg(m_revision);
+    return m_size.isEmpty()
+               ? QString()
+               : QString("image://%1/%2").arg(m_provider).arg(m_revision);
   }
   QString cropSource() const { return m_crop.isEmpty() ? QString() : source(); }
   int imageWidth() const { return m_size.width(); }
@@ -45,17 +49,23 @@ public:
   ScreenRuler *loader() { return &m_loader; }
   // Shared by the live decoder and deterministic fixture tests; no capture
   // implied.
-  void acceptImage(const QImage &image);
+  void acceptImage(const QImage &image, bool fromLoader = false);
 signals:
   void changed();
+  void imageAccepted(const QSize &previousSize, const QSize &newSize,
+                     bool fromLoader);
+  void captureCleared();
 
 private:
   friend class CropTests; // Deterministic frame lifecycle tests without opening
                           // a portal.
+  friend class PresentationTests;
   void receiveFrame(const QVideoFrame &frame);
   void endCapture(bool clear);
   ScreenRuler m_loader;
   std::shared_ptr<RulerImage> m_full;
+  QString m_provider;
+  Role m_role = Role::Crop;
   QMediaCaptureSession *m_session = nullptr;
   QScreenCapture *m_capture = nullptr;
   QVideoSink *m_sink = nullptr;
