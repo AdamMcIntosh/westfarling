@@ -44,11 +44,9 @@ and language support.
 
 Tools use animal names; Westfarthing remains the suite name. Functional descriptions appear alongside
 names in the menu and are translated; names keep their original spelling.
-See the [naming policy and references](docs/naming.md).
-
-The [PowerToys coverage roadmap](docs/powertoys-roadmap.md) tracks planned
-integrations and native tools. The tools above are implemented; roadmap
-entries are not promises of completed PowerToys feature parity.
+See the [naming policy and references](docs/naming.md). Each tool's guide under
+`docs/` documents its exact supported scope, shortcuts, headless commands, and
+Wayland/provider constraints.
 
 ## Requirements
 
@@ -374,9 +372,9 @@ while busy requests cancellation; close again once it stops.
 ## Contributing
 
 Bug reports, documentation improvements, translations, tests, and new tools are
-welcome. Start with the [roadmap](docs/powertoys-roadmap.md). For a substantial new
-tool, discuss its scope in an issue first so the provider choice and expected
-behavior are clear.
+welcome. Check the per-tool guides under `docs/` for current scope and Wayland
+constraints. For a substantial new tool, discuss its scope in an issue first so
+the provider choice and expected behavior are clear.
 
 All current development goes directly to `dev`: commit and push there without
 opening pull requests or creating feature branches. **Build and test** runs on
@@ -421,7 +419,9 @@ from this development workflow.
 | `src/theme.*`, `src/translator.*` | Live theme and language handling |
 | `src/i18n/*.json` | Translation catalogs |
 | `tests/westfarthing_tests.cpp` | Backend, provider, catalog, CLI, and UI tests |
-| `docs/powertoys-roadmap.md` | Feature scope and implementation status |
+| `src/suiteregistry.{h,cpp}` | Full 30-tool catalog and live desktop-session readiness checks |
+| `share/plugins/` | Native Omarchy Quickshell plugins (`westfarthing.bar`, `westfarthing.firefly`) |
+| `docs/*.md` | Per-tool guides, capability boundaries, and setup notes |
 | `.github/workflows/test.yml` | Arch-based build and test CI |
 
 Prefer existing Omarchy capabilities where they cover the intended behavior.
