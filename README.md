@@ -141,10 +141,12 @@ file-selection dialogs remain unchanged.
 
 ### Omarchy desktop integration
 
-A `~/.local` build installs the `westfarthing` executable under `~/.local/bin`,
-per-tool `.desktop` entries and bespoke `512×512` vector SVG icons under
-`~/.local/share`, and syncs two Omarchy Quickshell plugins under
-`~/.config/omarchy/plugins/`:
+A `~/.local` build installs the `westfarthing` executable under `~/.local/bin`
+and per-tool `.desktop` entries and bespoke `512×512` vector SVG icons under
+`~/.local/share` without altering `~/.config/omarchy/plugins/` or your dock.
+To opt in to installing the two Omarchy Quickshell plugins under
+`~/.config/omarchy/plugins/` (preserving any existing plugin files) and pinning
+Firefly once to the dock, run `~/.local/share/westfarthing/setup-desktop`:
 
 - **Native bar widget (`westfarthing.bar`)** — provides a live **Owl**
   keep-awake indicator and minute countdown, right-click quick toggle,

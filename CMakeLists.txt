@@ -80,19 +80,24 @@ target_link_libraries(desktopsettings_tests PRIVATE westfarthing_core Qt6::Test)
 add_test(NAME desktopsettings_tests COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:desktopsettings_tests>)
 set_tests_properties(desktopsettings_tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QPA_PLATFORMTHEME=;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1")
 
-# System packages must not write root's desktop. GUI startup handles each user;
-# a direct ~/.local installation can set up the installing user's dock now.
+# Desktop integration (Firefly shell service + dock pin) is explicitly opt-in so
+# installing under ~/.local or packaging never mutates shell plugins or the dock
+# without consent. Run `~/.local/share/westfarthing/setup-desktop` (or pass
+# -DWESTFARTHING_RUN_DESKTOP_SETUP=ON) to opt in.
+option(WESTFARTHING_RUN_DESKTOP_SETUP "Run opt-in Omarchy desktop integration during ~/.local install" OFF)
 install(DIRECTORY share/plugins/ DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing/plugins)
 install(PROGRAMS bin/setup-desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/westfarthing)
-install(CODE [[
-  if("$ENV{DESTDIR}" STREQUAL "" AND CMAKE_INSTALL_PREFIX STREQUAL "$ENV{HOME}/.local")
-    execute_process(COMMAND "${CMAKE_INSTALL_PREFIX}/share/westfarthing/setup-desktop"
-      RESULT_VARIABLE desktop_setup_result)
-    if(NOT desktop_setup_result EQUAL 0)
-      message(WARNING "Firefly dock setup will be retried when Westfarthing starts")
+if(WESTFARTHING_RUN_DESKTOP_SETUP)
+  install(CODE [[
+    if("$ENV{DESTDIR}" STREQUAL "" AND CMAKE_INSTALL_PREFIX STREQUAL "$ENV{HOME}/.local")
+      execute_process(COMMAND "${CMAKE_INSTALL_PREFIX}/share/westfarthing/setup-desktop"
+        RESULT_VARIABLE desktop_setup_result)
+      if(NOT desktop_setup_result EQUAL 0)
+        message(WARNING "Optional desktop setup did not complete")
+      endif()
     endif()
-  endif()
-]])
+  ]])
+endif()
 add_test(NAME setup_desktop COMMAND bash ${CMAKE_SOURCE_DIR}/tests/setup-desktop.sh ${CMAKE_SOURCE_DIR}/bin/setup-desktop)
 add_executable(environmentprofiles_tests tests/environmentprofiles_tests.cpp src/resources.qrc)
 target_link_libraries(environmentprofiles_tests PRIVATE westfarthing_core Qt6::Test)
