@@ -68,3 +68,11 @@ bash "$workspace/installed/setup-desktop"
 [[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json")" == "custom-user-manifest" ]]
 [[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/Firefly.qml")" == "custom-user-firefly" ]]
 [[ ! -e "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/.enabled-by-setup" ]]
+
+# Even a partially populated pre-existing Firefly directory must not have files added.
+export XDG_CONFIG_HOME="$workspace/partial-config"
+mkdir -p "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly"
+printf 'custom-only-manifest' > "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json"
+bash "$workspace/installed/setup-desktop"
+[[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json")" == "custom-only-manifest" ]]
+[[ ! -e "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/Firefly.qml" ]]

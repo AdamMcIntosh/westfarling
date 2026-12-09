@@ -8,8 +8,8 @@ command -v omarchy >/dev/null || exit 0
 base_plugins_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/plugins"
 config_plugins_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins"
 
-# Install the Firefly drawer service only when absent, or fill missing files if
-# partially present. Existing Firefly files or git checkouts are always preserved.
+# Install the Firefly drawer service only when absent; any existing Firefly
+# directory, symlink, git checkout, or user file is preserved untouched.
 source_dir="$base_plugins_dir/westfarthing.firefly"
 if [[ -d "$source_dir" ]]; then
   plugin_dir="$config_plugins_dir/westfarthing.firefly"
@@ -21,17 +21,6 @@ if [[ -d "$source_dir" ]]; then
     omarchy-shell shell rescanPlugins
     omarchy plugin enable westfarthing.firefly
     touch "$plugin_dir/.enabled-by-setup"
-  elif [[ -d "$plugin_dir" && ! -L "$plugin_dir" && ! -e "$plugin_dir/.git" ]]; then
-    added=0
-    for file in manifest.json Firefly.qml; do
-      if [[ -f "$source_dir/$file" && ! -e "$plugin_dir/$file" && ! -L "$plugin_dir/$file" ]]; then
-        added=1
-        install -m644 "$source_dir/$file" "$plugin_dir/$file"
-      fi
-    done
-    if (( added )); then
-      omarchy-shell shell rescanPlugins
-    fi
   fi
 fi
 
