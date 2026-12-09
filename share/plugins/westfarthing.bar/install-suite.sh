@@ -36,6 +36,73 @@ confirm_opt_in() {
   [[ "$reply" =~ ^[Yy]$ ]]
 }
 
+# Verify statically and behaviorally (in an isolated temp XDG sandbox) that the
+# exact setup-desktop helper produced by the installation just completed
+# preserves pre-existing Firefly and bar plugin files without overwriting,
+# backfilling, or force-enabling them.
+helper_preserves_existing_files() {
+  local helper="$1"
+  [[ -f "$helper" && -x "$helper" && ! -L "$helper" ]] || return 1
+
+  if grep -Fq 'cmp -s "$source_dir/$file" "$plugin_dir/$file"' "$helper"; then
+    return 1
+  fi
+  grep -Fq 'if [[ ! -e "$plugin_dir" && ! -L "$plugin_dir" ]]; then' "$helper" || return 1
+
+  local cache_root="${XDG_CACHE_HOME:-$HOME/.cache}"
+  mkdir -p "$cache_root"
+  local probe=""
+  probe="$(mktemp -d "$cache_root/westfarthing-helper-check.XXXXXX")" || return 1
+
+  mkdir -p \
+    "$probe/bin" \
+    "$probe/home" \
+    "$probe/helper_root/plugins/westfarthing.firefly" \
+    "$probe/helper_root/plugins/westfarthing.bar/i18n" \
+    "$probe/full_cfg/omarchy/plugins/westfarthing.firefly" \
+    "$probe/full_cfg/omarchy/plugins/westfarthing.bar" \
+    "$probe/partial_cfg/omarchy/plugins/westfarthing.firefly" \
+    "$probe/state1" \
+    "$probe/state2"
+
+  printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/calls"\nexit 0\n' "$probe" > "$probe/bin/omarchy"
+  cp "$probe/bin/omarchy" "$probe/bin/omarchy-shell"
+  chmod +x "$probe/bin/omarchy" "$probe/bin/omarchy-shell"
+
+  install -m755 "$helper" "$probe/helper_root/setup-desktop"
+  printf 'overwrite-payload-manifest' > "$probe/helper_root/plugins/westfarthing.firefly/manifest.json"
+  printf 'overwrite-payload-qml' > "$probe/helper_root/plugins/westfarthing.firefly/Firefly.qml"
+  printf 'overwrite-payload-bar' > "$probe/helper_root/plugins/westfarthing.bar/manifest.json"
+
+  printf 'preserve-manifest' > "$probe/full_cfg/omarchy/plugins/westfarthing.firefly/manifest.json"
+  printf 'preserve-qml' > "$probe/full_cfg/omarchy/plugins/westfarthing.firefly/Firefly.qml"
+  printf 'preserve-bar' > "$probe/full_cfg/omarchy/plugins/westfarthing.bar/manifest.json"
+  printf 'preserve-partial-manifest' > "$probe/partial_cfg/omarchy/plugins/westfarthing.firefly/manifest.json"
+
+  local ok=0
+  if HOME="$probe/home" XDG_CONFIG_HOME="$probe/full_cfg" XDG_STATE_HOME="$probe/state1" \
+      PATH="$probe/bin:/usr/bin:/bin" "$probe/helper_root/setup-desktop" >/dev/null 2>&1 \
+    && HOME="$probe/home" XDG_CONFIG_HOME="$probe/partial_cfg" XDG_STATE_HOME="$probe/state2" \
+      PATH="$probe/bin:/usr/bin:/bin" "$probe/helper_root/setup-desktop" >/dev/null 2>&1; then
+    if [[ "$(cat "$probe/full_cfg/omarchy/plugins/westfarthing.firefly/manifest.json")" == "preserve-manifest" \
+       && "$(cat "$probe/full_cfg/omarchy/plugins/westfarthing.firefly/Firefly.qml")" == "preserve-qml" \
+       && "$(cat "$probe/full_cfg/omarchy/plugins/westfarthing.bar/manifest.json")" == "preserve-bar" \
+       && ! -e "$probe/full_cfg/omarchy/plugins/westfarthing.firefly/.enabled-by-setup" \
+       && "$(cat "$probe/partial_cfg/omarchy/plugins/westfarthing.firefly/manifest.json")" == "preserve-partial-manifest" \
+       && ! -e "$probe/partial_cfg/omarchy/plugins/westfarthing.firefly/Firefly.qml" ]] \
+       && ! grep -Fq 'plugin enable westfarthing.firefly' "$probe/calls" 2>/dev/null; then
+      ok=1
+    fi
+  fi
+
+  rm -rf "$probe"
+  (( ok == 1 ))
+}
+
+if [[ "${WESTFARTHING_INSTALLER_LIB_ONLY:-0}" == "1" ]]; then
+  return 0 2>/dev/null || exit 0
+fi
+
 echo "============================================================"
 echo "  Westfarthing Desktop Suite Installer (30 utilities)"
 echo "============================================================"
@@ -46,6 +113,8 @@ if command -v westfarthing >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/westfarthi
   echo "Reopen the Westfarthing bar popup or press Super+Space to launch tools."
   pause_before_exit 0
 fi
+
+setup_helper=""
 
 if pacman -Si westfarthing >/dev/null 2>&1; then
   echo "Found official 'westfarthing' package in your configured repositories."
@@ -58,11 +127,12 @@ if pacman -Si westfarthing >/dev/null 2>&1; then
     pause_before_exit 0
   fi
   omarchy-pkg-add westfarthing || pause_before_exit 1
+  setup_helper="/usr/share/westfarthing/setup-desktop"
 else
   echo "The prebuilt 'westfarthing' package is not yet in your configured pacman"
   echo "repositories. This installer will:"
   echo "  1. Ensure required Arch build & Qt 6 packages are installed."
-  echo "  2. Fetch and check out pinned commit 729df5cdebc5 in detached mode."
+  echo "  2. Fetch and check out pinned commit b1bf4b232bba in detached mode."
   echo "  3. Build and install the 30 utilities, app launchers, and vector icons"
   echo "     under ~/.local (without modifying shell plugins or your dock)."
   echo
@@ -93,8 +163,8 @@ else
   if ! (
     git init -q "$src_dir" &&
     git -C "$src_dir" remote add origin "$WESTFARTHING_REPO" &&
-    git -C "$src_dir" fetch --depth 1 origin 729df5cdebc53612c6513a6711089511f0aa8f09 &&
-    git -C "$src_dir" checkout --detach 729df5cdebc53612c6513a6711089511f0aa8f09 &&
+    git -C "$src_dir" fetch --depth 1 origin b1bf4b232bbaa6b99a12dfdb9a1a8501cbb98c50 &&
+    git -C "$src_dir" checkout --detach b1bf4b232bbaa6b99a12dfdb9a1a8501cbb98c50 &&
     cmake -S "$src_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release -DWESTFARTHING_RUN_DESKTOP_SETUP=OFF &&
     cmake --build "$build_dir" --target westfarthing -j "$(nproc)" &&
     cmake --install "$build_dir" --prefix "$HOME/.local"
@@ -102,16 +172,10 @@ else
     echo "Build or installation failed." >&2
     pause_before_exit 1
   fi
-fi
-
-setup_helper=""
-if [[ -x "$HOME/.local/share/westfarthing/setup-desktop" ]]; then
   setup_helper="$HOME/.local/share/westfarthing/setup-desktop"
-elif [[ -x "/usr/share/westfarthing/setup-desktop" ]]; then
-  setup_helper="/usr/share/westfarthing/setup-desktop"
 fi
 
-if [[ -n "$setup_helper" ]]; then
+if [[ -n "$setup_helper" ]] && helper_preserves_existing_files "$setup_helper"; then
   echo
   echo "Optional Firefly desktop integration (separate opt-in):"
   echo "  - Installs and enables the 'westfarthing.firefly' app-drawer shell service"
@@ -124,6 +188,10 @@ if [[ -n "$setup_helper" ]]; then
   else
     echo "Skipped optional Firefly shell service and dock pin."
   fi
+elif [[ -e "$setup_helper" ]]; then
+  echo
+  echo "Skipping optional Firefly desktop integration: $setup_helper does not"
+  echo "support preserving existing Firefly files."
 fi
 
 echo

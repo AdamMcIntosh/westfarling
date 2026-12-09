@@ -10,6 +10,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QSet>
+#include <QTemporaryDir>
 #include <QTextDocument>
 #include <QtTest>
 
@@ -101,6 +102,11 @@ private slots:
         QStringLiteral("-DWESTFARTHING_RUN_DESKTOP_SETUP=OFF")));
     QVERIFY(installer.contains(QStringLiteral("confirm_opt_in")));
     QVERIFY(installer.contains(QStringLiteral("--default=false")));
+    QVERIFY(installer.contains(
+        QStringLiteral("helper_preserves_existing_files \"$setup_helper\"")));
+    // Must never prefer ~/.local helper after a system package install.
+    QVERIFY(!installer.contains(QStringLiteral(
+        "elif [[ -x \"/usr/share/westfarthing/setup-desktop\" ]]")));
     QVERIFY(!installer.contains(QStringLiteral("curl ")));
     QVERIFY(!installer.contains(QStringLiteral("wget ")));
 
@@ -234,6 +240,73 @@ private slots:
     }
 
     bus.unregisterObject("/org/freedesktop/ScreenSaver");
+  }
+
+  void installerVerifiesBranchSpecificFilePreservingHelper() {
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+
+    const QString installer = pluginDir() + "/install-suite.sh";
+    const QString currentHelper = QStringLiteral(WESTFARTHING_SOURCE_DIR) +
+                                  QStringLiteral("/bin/setup-desktop");
+    QVERIFY(QFileInfo::exists(installer));
+    QVERIFY(QFileInfo::exists(currentHelper));
+
+    auto checkHelper = [&](const QString &candidate) {
+      QProcess proc;
+      QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+      env.insert("XDG_CACHE_HOME", tmp.path() + "/cache");
+      proc.setProcessEnvironment(env);
+      proc.start("/bin/bash",
+                 {"-c",
+                  "WESTFARTHING_INSTALLER_LIB_ONLY=1 source \"$1\" && "
+                  "helper_preserves_existing_files \"$2\"",
+                  "_", installer, candidate});
+      if (!proc.waitForFinished(5000))
+        return -1;
+      return proc.exitStatus() == QProcess::NormalExit ? proc.exitCode() : -1;
+    };
+
+    // 1. Current bin/setup-desktop passes static + behavioral verification.
+    QCOMPARE(checkHelper(currentHelper), 0);
+
+    // 2. Older cmp-based overwriting setup-desktop is rejected.
+    const QString legacyHelper = tmp.path() + "/legacy-setup-desktop";
+    {
+      QFile f(legacyHelper);
+      QVERIFY(f.open(QIODevice::WriteOnly));
+      f.write("#!/bin/bash\n"
+              "base_plugins_dir=\"$(cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd)/plugins\"\n"
+              "source_dir=\"$base_plugins_dir/westfarthing.firefly\"\n"
+              "plugin_dir=\"${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/westfarthing.firefly\"\n"
+              "mkdir -p \"$plugin_dir\"\n"
+              "for file in manifest.json Firefly.qml; do\n"
+              "  if ! cmp -s \"$source_dir/$file\" \"$plugin_dir/$file\"; then\n"
+              "    install -m644 \"$source_dir/$file\" \"$plugin_dir/$file\"\n"
+              "  fi\n"
+              "done\n");
+      f.close();
+      QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                               QFileDevice::ExeOwner));
+    }
+    QVERIFY(checkHelper(legacyHelper) != 0);
+
+    // 3. Helper containing the guard text in a comment while overwriting
+    // Firefly.qml is caught and rejected by the isolated behavioral probe.
+    const QString sneakyHelper = tmp.path() + "/sneaky-setup-desktop";
+    {
+      QFile f(sneakyHelper);
+      QVERIFY(f.open(QIODevice::WriteOnly));
+      f.write("#!/bin/bash\n"
+              "# if [[ ! -e \"$plugin_dir\" && ! -L \"$plugin_dir\" ]]; then\n"
+              "plugin_dir=\"${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/westfarthing.firefly\"\n"
+              "mkdir -p \"$plugin_dir\"\n"
+              "printf 'clobbered' > \"$plugin_dir/Firefly.qml\"\n");
+      f.close();
+      QVERIFY(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner |
+                               QFileDevice::ExeOwner));
+    }
+    QVERIFY(checkHelper(sneakyHelper) != 0);
   }
 };
 
