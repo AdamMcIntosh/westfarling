@@ -88,13 +88,19 @@ private slots:
     QVERIFY(qml.contains("id: suiteProbe"));
     QVERIFY(qml.contains("running: false"));
 
-    // Suite installer script exists and pins a full 40-char detached commit SHA.
+    // Suite installer script exists, pins a full 40-char detached commit SHA,
+    // disables automatic desktop setup during cmake --install, and makes Firefly
+    // desktop integration separately opt-in (default No).
     const QString installerPath = dir + "/install-suite.sh";
     QFile installerFile(installerPath);
     QVERIFY(installerFile.open(QIODevice::ReadOnly));
     const QString installer = QString::fromUtf8(installerFile.readAll());
     QVERIFY(installer.contains(QRegularExpression(
         QStringLiteral("checkout --detach [0-9a-f]{40} &&"))));
+    QVERIFY(installer.contains(
+        QStringLiteral("-DWESTFARTHING_RUN_DESKTOP_SETUP=OFF")));
+    QVERIFY(installer.contains(QStringLiteral("confirm_opt_in")));
+    QVERIFY(installer.contains(QStringLiteral("--default=false")));
     QVERIFY(!installer.contains(QStringLiteral("curl ")));
     QVERIFY(!installer.contains(QStringLiteral("wget ")));
 

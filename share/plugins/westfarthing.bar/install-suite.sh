@@ -25,6 +25,17 @@ confirm_step() {
   [[ -z "$reply" || "$reply" =~ ^[Yy]$ ]]
 }
 
+confirm_opt_in() {
+  local prompt="$1"
+  if command -v gum >/dev/null 2>&1 && [[ -t 0 && -t 1 ]]; then
+    gum confirm --default=false "$prompt"
+    return $?
+  fi
+  local reply=""
+  read -r -p "$prompt [y/N] " reply || return 1
+  [[ "$reply" =~ ^[Yy]$ ]]
+}
+
 echo "============================================================"
 echo "  Westfarthing Desktop Suite Installer (30 utilities)"
 echo "============================================================"
@@ -38,8 +49,9 @@ fi
 
 if pacman -Si westfarthing >/dev/null 2>&1; then
   echo "Found official 'westfarthing' package in your configured repositories."
-  echo "This installs all 30 utilities, app launcher icons, Fox shell hook,"
-  echo "Strata actions, and Firefly app-drawer integration."
+  echo "This installs the 30 utilities, app launcher entries, vector icons,"
+  echo "Fox shell hook, and Strata actions (no shell plugins or dock pins are"
+  echo "modified unless you opt in separately afterward)."
   echo
   if ! confirm_step "Install the westfarthing package now?"; then
     echo "Cancelled."
@@ -50,8 +62,9 @@ else
   echo "The prebuilt 'westfarthing' package is not yet in your configured pacman"
   echo "repositories. This installer will:"
   echo "  1. Ensure required Arch build & Qt 6 packages are installed."
-  echo "  2. Fetch and check out pinned commit a9c4d12b8372 in detached mode."
-  echo "  3. Build and install all 30 utilities and vector icons under ~/.local."
+  echo "  2. Fetch and check out pinned commit 729df5cdebc5 in detached mode."
+  echo "  3. Build and install the 30 utilities, app launchers, and vector icons"
+  echo "     under ~/.local (without modifying shell plugins or your dock)."
   echo
   if ! confirm_step "Build and install Westfarthing into ~/.local now?"; then
     echo "Cancelled."
@@ -80,14 +93,36 @@ else
   if ! (
     git init -q "$src_dir" &&
     git -C "$src_dir" remote add origin "$WESTFARTHING_REPO" &&
-    git -C "$src_dir" fetch --depth 1 origin a9c4d12b83723d4b5cb65eb0642d17e8fb380118 &&
-    git -C "$src_dir" checkout --detach a9c4d12b83723d4b5cb65eb0642d17e8fb380118 &&
-    cmake -S "$src_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release &&
+    git -C "$src_dir" fetch --depth 1 origin 729df5cdebc53612c6513a6711089511f0aa8f09 &&
+    git -C "$src_dir" checkout --detach 729df5cdebc53612c6513a6711089511f0aa8f09 &&
+    cmake -S "$src_dir" -B "$build_dir" -DCMAKE_BUILD_TYPE=Release -DWESTFARTHING_RUN_DESKTOP_SETUP=OFF &&
     cmake --build "$build_dir" --target westfarthing -j "$(nproc)" &&
     cmake --install "$build_dir" --prefix "$HOME/.local"
   ); then
     echo "Build or installation failed." >&2
     pause_before_exit 1
+  fi
+fi
+
+setup_helper=""
+if [[ -x "$HOME/.local/share/westfarthing/setup-desktop" ]]; then
+  setup_helper="$HOME/.local/share/westfarthing/setup-desktop"
+elif [[ -x "/usr/share/westfarthing/setup-desktop" ]]; then
+  setup_helper="/usr/share/westfarthing/setup-desktop"
+fi
+
+if [[ -n "$setup_helper" ]]; then
+  echo
+  echo "Optional Firefly desktop integration (separate opt-in):"
+  echo "  - Installs and enables the 'westfarthing.firefly' app-drawer shell service"
+  echo "    under ~/.config/omarchy/plugins/westfarthing.firefly (preserving any"
+  echo "    existing Firefly files without overwriting them)."
+  echo "  - Pins the Firefly app-drawer shortcut once to your Omarchy dock."
+  echo
+  if confirm_opt_in "Enable optional Firefly shell service and dock pin?"; then
+    "$setup_helper" || echo "Note: optional Firefly desktop setup did not complete." >&2
+  else
+    echo "Skipped optional Firefly shell service and dock pin."
   fi
 fi
 
