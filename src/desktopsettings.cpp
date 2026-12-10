@@ -1,4 +1,5 @@
 #include "desktopsettings.h"
+#include "desktoppreservation.h"
 #include "launcherconfig.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -11,6 +12,7 @@
 #include <QJsonDocument>
 #include <QLockFile>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
@@ -80,10 +82,22 @@ DesktopSettings::Paths DesktopSettings::defaultPaths() {
         QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/westfarthing/bowerbird",
         QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/applications", appRoots};
 }
-DesktopSettings::DesktopSettings(QObject *parent) : DesktopSettings(defaultPaths(), run, parent) {}
+DesktopSettings::DesktopSettings(QObject *parent) : DesktopSettings(defaultPaths(), run, parent) {
+    m_useDetachedTerminal = true;
+}
 DesktopSettings::DesktopSettings(Paths paths, Runner runner, QObject *parent)
-    : QObject(parent), m_paths(std::move(paths)), m_run(std::move(runner)) {}
+    : QObject(parent), m_paths(std::move(paths)), m_run(std::move(runner)), m_useDetachedTerminal(false),
+      m_preservation(DesktopPreservation::defaultPolicy()), m_basePreservation(DesktopPreservation::defaultPolicy()) {}
 DesktopSettings::~DesktopSettings() { if (m_thread) { m_thread->wait(); delete m_thread; } }
+
+bool DesktopSettings::launchTerminal(const QStringList &command) {
+    QStringList args{"--"};
+    args.append(command);
+    if (m_useDetachedTerminal)
+        return QProcess::startDetached("xdg-terminal-exec", args);
+    return m_run("xdg-terminal-exec", args).ok;
+}
+
 void DesktopSettings::work(std::function<QJsonObject()> task, std::function<void(const QJsonObject &)> done) {
     if (busy()) return;
     auto result = std::make_shared<QJsonObject>();
@@ -99,6 +113,11 @@ void DesktopSettings::work(std::function<QJsonObject()> task, std::function<void
 DesktopSettings::Reply DesktopSettings::run(const QString &program, const QStringList &args) {
     // This function runs only on a worker thread. Bound subprocess output and time.
     QProcess p; p.setStandardInputFile(QProcess::nullDevice());
+    if (program == "pacman") {
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert("LC_ALL", "C");
+        p.setProcessEnvironment(env);
+    }
     p.setChildProcessModifier([] { ::setsid(); });
     p.start(program, args);
     if (!p.waitForStarted(3000)) return {false, {}, QObject::tr("Could not start %1.").arg(program)};
@@ -169,24 +188,65 @@ bool DesktopSettings::dirty() const {
                 return true;
         }
     }
+    if (m_preservation != m_basePreservation)
+        return true;
     return false;
+}
+bool DesktopSettings::hasPreservationReport() const {
+    return !m_preservationReport.isEmpty();
+}
+bool DesktopSettings::hasPreservationAttention() const {
+    if (m_preservationReport.isEmpty()) return false;
+    return !m_preservationReport["acknowledged"].toBool()
+        || !m_preservationReport["attention"].toArray().isEmpty();
 }
 bool DesktopSettings::canRestore() const { return QFileInfo::exists(m_paths.store + "/restore.json"); }
 void DesktopSettings::reportError(const QString &error) { m_message = error; emit changed(); }
 void DesktopSettings::clearReview() { m_plan = {}; m_review.clear(); emit changed(); }
+
+namespace {
+QJsonObject loadPreservationSnapshot(const DesktopSettings::Paths &paths, const DesktopSettings::Runner &runner) {
+    const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+    QString pErr;
+    auto policy = DesktopPreservation::readPolicy(pPaths, pErr);
+    if (!pErr.isEmpty()) policy = DesktopPreservation::defaultPolicy();
+
+    QString sErr;
+    auto state = DesktopPreservation::readState(pPaths, sErr);
+    if (policy["enabled"].toBool() && !DesktopPreservation::isUpdateInProgress(pPaths)) {
+        const auto cur = DesktopPreservation::systemCursor(pPaths);
+        const auto last = state["lastCursor"].toString();
+        if (state["pendingReconcile"].toBool() || (!last.isEmpty() && cur != last)) {
+            DesktopPreservation::ReconcileOptions opts;
+            opts.trigger = state["pendingReason"].toString().isEmpty() ? "on-open" : state["pendingReason"].toString();
+            DesktopPreservation::reconcile(pPaths, runner, opts);
+            state = DesktopPreservation::readState(pPaths, sErr);
+        }
+    }
+    return {{"preservation", policy}, {"report", state["latestReport"].toObject()}};
+}
+} // namespace
+
 void DesktopSettings::reload() {
     if (busy()) return;
     clearReview();
     const auto paths = m_paths;
-    work([paths] {
+    const auto runner = m_run;
+    work([paths, runner] {
         QStringList themes;
         for (const auto &base : {paths.stockThemes, paths.userThemes})
             for (const auto &name : QDir(base).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
                 if (slugValid(name)) themes.append(name);
         themes.removeDuplicates(); themes.sort();
-        return QJsonObject{{"themes", QJsonArray::fromStringList(themes)}};
+        auto out = loadPreservationSnapshot(paths, runner);
+        out["themes"] = QJsonArray::fromStringList(themes);
+        return out;
     }, [this](const auto &result) {
         m_themes.clear(); for (const auto &v : result["themes"].toArray()) m_themes.append(v.toString());
+        const bool hadPresDraft = (m_preservation != m_basePreservation);
+        m_basePreservation = result["preservation"].toObject();
+        if (!hadPresDraft) m_preservation = m_basePreservation;
+        m_preservationReport = result["report"].toObject();
         if (m_palette.isEmpty()) loadTheme(currentTheme(m_paths));
     });
 }
@@ -280,34 +340,119 @@ QString mimeFor(const QString &role) {
         {"video", "video/mp4"}, {"image", "image/png"}}.value(role);
 }
 
-QVariantMap appCatalog() {
+QString extractExecBinary(const QString &tryExec, const QString &execLine) {
+    auto candidate = tryExec.trimmed();
+    if (candidate.isEmpty()) {
+        auto line = execLine.trimmed();
+        if (line.startsWith('"')) {
+            const auto end = line.indexOf('"', 1);
+            candidate = end > 1 ? line.mid(1, end - 1) : line.mid(1);
+        } else {
+            candidate = line.section(' ', 0, 0);
+        }
+    }
+    const auto base = QFileInfo(candidate).fileName();
+    return QRegularExpression("^[A-Za-z0-9_.+-]{1,200}\\z").match(base).hasMatch() ? base : QString();
+}
+
+QVariantMap appCatalog(const DesktopPreservation::Paths &pPaths, const DesktopPreservation::Catalog &cat,
+                       const DesktopSettings::Runner &runner) {
     QVariantMap result;
     for (const auto &a : knownApps()) {
         auto items = result.value(a.role).toList();
-        items.append(QVariantMap{{"id", a.id}, {"label", a.label}, {"installed", !QStandardPaths::findExecutable(a.executable).isEmpty()}, {"package", a.package}});
+        const QString desktopEntry = !mimeFor(a.role).isEmpty() ? a.id : QString();
+        const auto pkg = DesktopPreservation::resolvePackageForApp(pPaths, cat, runner, desktopEntry, a.package, a.executable);
+        const bool isInstalled = cat.pacmanAvailable && pkg["source"].toString() == "repo"
+            ? (cat.installedPackages.contains(pkg["name"].toString()) && !DesktopPreservation::findExecutable(pPaths, a.executable).isEmpty())
+            : !DesktopPreservation::findExecutable(pPaths, a.executable).isEmpty();
+        items.append(QVariantMap{
+            {"id", a.id},
+            {"label", a.label},
+            {"installed", isInstalled},
+            {"executable", a.executable},
+            {"desktopEntry", desktopEntry},
+            {"package", pkg["name"].toString().isEmpty() ? a.package : pkg["name"].toString()},
+            {"packageSource", pkg["source"].toString()},
+            {"repository", pkg["repository"].toString()},
+            {"protectablePackage", pkg["source"].toString() == "repo" && !pkg["name"].toString().isEmpty()}
+        });
         result[a.role] = items;
     }
-    // Offer other installed desktop applications advertising the supported MIME role.
-    for (const auto &root : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)) {
-        for (const auto &file : QDir(root + "/applications").entryInfoList({"*.desktop"}, QDir::Files)) {
+
+    QStringList scanDirs = pPaths.appRoots;
+    if (scanDirs.isEmpty()) {
+        for (const auto &root : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+            scanDirs.append(root + "/applications");
+    }
+    for (const auto &appDir : scanDirs) {
+        for (const auto &file : QDir(appDir).entryInfoList({"*.desktop"}, QDir::Files)) {
             QSettings entry(file.filePath(), QSettings::IniFormat); entry.beginGroup("Desktop Entry");
             if (entry.value("Hidden", false).toBool() || entry.value("Type").toString() != "Application") continue;
             auto mimes = entry.value("MimeType").toString().split(';');
             const auto tryExec = entry.value("TryExec").toString();
-            if (!tryExec.isEmpty() && QStandardPaths::findExecutable(tryExec).isEmpty()) continue;
+            if (!tryExec.isEmpty() && DesktopPreservation::findExecutable(pPaths, tryExec).isEmpty()) continue;
+            const auto execName = extractExecBinary(tryExec, entry.value("Exec").toString());
+            const auto pkg = DesktopPreservation::resolvePackageForApp(pPaths, cat, runner, file.fileName(), {}, execName);
             for (const auto &role : roles()) {
                 if (mimeFor(role).isEmpty() || !mimes.contains(mimeFor(role))) continue;
                 auto items = result.value(role).toList(); bool found = false;
                 for (const auto &item : items) if (item.toMap()["id"].toString() == file.fileName()) found = true;
-                if (!found) items.append(QVariantMap{{"id", file.fileName()}, {"label", entry.value("Name", file.baseName()).toString()}, {"installed", true}, {"package", ""}});
+                if (!found) {
+                    items.append(QVariantMap{
+                        {"id", file.fileName()},
+                        {"label", entry.value("Name", file.baseName()).toString()},
+                        {"installed", true},
+                        {"executable", execName},
+                        {"desktopEntry", file.fileName()},
+                        {"package", pkg["name"].toString()},
+                        {"packageSource", pkg["source"].toString()},
+                        {"repository", pkg["repository"].toString()},
+                        {"protectablePackage", pkg["source"].toString() == "repo" && !pkg["name"].toString().isEmpty()}
+                    });
+                }
                 result[role] = items;
             }
         }
     }
     return result;
 }
-QString ensureApps(const QJsonObject &settings, const QJsonObject &before) {
-    const auto catalog = appCatalog();
+
+QJsonArray enrichLaunchers(const QJsonArray &raw, const DesktopPreservation::Paths &pPaths,
+                           const DesktopPreservation::Catalog &cat, const DesktopSettings::Runner &runner) {
+    QJsonArray out;
+    QHash<QString, QString> knownPkgByDesktop;
+    QHash<QString, QString> knownExecByDesktop;
+    for (const auto &a : knownApps()) {
+        if (a.id.endsWith(".desktop")) {
+            if (!a.package.isEmpty()) knownPkgByDesktop.insert(a.id, a.package);
+            if (!a.executable.isEmpty()) knownExecByDesktop.insert(a.id, a.executable);
+        }
+    }
+    for (const auto &v : raw) {
+        auto o = v.toObject();
+        const auto id = o["id"].toString();
+        QString execName = knownExecByDesktop.value(id);
+        if (execName.isEmpty() && QFileInfo::exists(o["path"].toString())) {
+            QSettings entry(o["path"].toString(), QSettings::IniFormat);
+            entry.beginGroup("Desktop Entry");
+            execName = extractExecBinary(entry.value("TryExec").toString(), entry.value("Exec").toString());
+        }
+        const auto pkg = DesktopPreservation::resolvePackageForApp(
+            pPaths, cat, runner, id, knownPkgByDesktop.value(id), execName);
+        o["executable"] = execName;
+        o["package"] = pkg["name"].toString();
+        o["packageSource"] = pkg["source"].toString();
+        o["repository"] = pkg["repository"].toString();
+        o["protectablePackage"] = !o["protected"].toBool()
+            && pkg["source"].toString() == "repo" && !pkg["name"].toString().isEmpty();
+        out.append(o);
+    }
+    return out;
+}
+
+QString ensureApps(const DesktopPreservation::Paths &pPaths, const DesktopPreservation::Catalog &cat,
+                   const DesktopSettings::Runner &runner, const QJsonObject &settings, const QJsonObject &before) {
+    const auto catalog = appCatalog(pPaths, cat, runner);
     for (const auto &role : roles()) {
         const auto value = settings[role].toString();
         if (value == before[role].toString()) continue;
@@ -418,11 +563,82 @@ QByteArray DesktopSettings::geometryConfig(const QByteArray &original, const QJs
     text += blockEnd;
     return text;
 }
+
+void DesktopSettings::updateRoleProtectionTarget(const QString &role, const QString &appId) {
+    if (!roles().contains(role) || appId.isEmpty()) return;
+    QVariantMap foundItem;
+    for (const auto &v : m_appChoices.value(role).toList()) {
+        const auto m = v.toMap();
+        if (m["id"].toString() == appId) { foundItem = m; break; }
+    }
+    const QString label = foundItem.value("label", appId).toString();
+    const QString executable = foundItem.value("executable").toString();
+    const QString desktopEntry = !mimeFor(role).isEmpty() ? appId : foundItem.value("desktopEntry").toString();
+    const QString pkgName = foundItem.value("package").toString();
+    QString pkgSource = foundItem.value("packageSource").toString();
+    const QString pkgRepo = foundItem.value("repository").toString();
+    if (pkgSource.isEmpty())
+        pkgSource = (!pkgName.isEmpty() && DesktopPreservation::validPackageName(pkgName)) ? "repo" : "unmanaged";
+
+    QJsonObject pkgObj{
+        {"name", pkgSource == "unmanaged" ? "" : pkgName},
+        {"source", pkgSource},
+        {"repository", pkgSource == "repo" ? pkgRepo : ""}
+    };
+
+    auto defs = m_preservation["protectedDefaults"].toObject();
+    const auto oldPkgName = defs.value(role).toObject()["package"].toObject()["name"].toString();
+    defs[role] = QJsonObject{
+        {"id", appId},
+        {"label", label},
+        {"executable", executable},
+        {"desktopEntry", desktopEntry},
+        {"package", pkgObj}
+    };
+    m_preservation["protectedDefaults"] = defs;
+
+    auto pkgs = m_preservation["protectedPackages"].toArray();
+    if (!oldPkgName.isEmpty() && oldPkgName != pkgName) {
+        bool usedElsewhere = false;
+        for (auto it = defs.begin(); it != defs.end(); ++it)
+            if (it.value().toObject()["package"].toObject()["name"].toString() == oldPkgName) usedElsewhere = true;
+        if (!usedElsewhere) {
+            QJsonArray filtered;
+            for (const auto &v : pkgs) if (v.toObject()["name"].toString() != oldPkgName) filtered.append(v);
+            pkgs = filtered;
+        }
+    }
+    if (pkgSource == "repo" && !pkgName.isEmpty()) {
+        bool exists = false;
+        for (const auto &v : pkgs) if (v.toObject()["name"].toString() == pkgName) exists = true;
+        if (!exists) {
+            pkgs.append(QJsonObject{
+                {"name", pkgName},
+                {"source", "repo"},
+                {"repository", pkgRepo},
+                {"label", label},
+                {"desktopEntry", desktopEntry},
+                {"executable", executable}
+            });
+        }
+    }
+    m_preservation["protectedPackages"] = pkgs;
+}
+
 void DesktopSettings::setSetting(const QString &key, const QVariant &value) {
     if (busy() || !m_settings.contains(key) || !value.isValid() || value.isNull()) return;
     const QJsonValue next = QJsonValue::fromVariant(value);
     if (next.isNull() || next.isUndefined() || m_settings.value(key) == next) return;
-    clearReview(); m_settings[key] = next; emit changed();
+    clearReview();
+    m_settings[key] = next;
+    if (roles().contains(key) && isRoleProtected(key))
+        updateRoleProtectionTarget(key, next.toString());
+    if (key == "filesShortcut" && !next.toBool() && isFilesShortcutProtected()) {
+        auto ps = m_preservation["protectedSettings"].toObject();
+        ps["filesShortcut"] = false;
+        m_preservation["protectedSettings"] = ps;
+    }
+    emit changed();
 }
 void DesktopSettings::refreshSettings() {
     if (busy()) return;
@@ -432,7 +648,15 @@ void DesktopSettings::refreshSettings() {
         const auto fonts = runner("omarchy", {"font", "list"});
         if (error.isEmpty() && !fonts.ok) error = fonts.error;
         if (!error.isEmpty()) return fail(error);
-        return QJsonObject{{"settings", settings}, {"fonts", QString::fromUtf8(fonts.output)}, {"apps", QJsonObject::fromVariantMap(appCatalog())}, {"launchers", LauncherConfig::list(userApps(paths), paths.appRoots)}};
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+        const auto rawLaunchers = LauncherConfig::list(userApps(paths), paths.appRoots);
+        auto out = loadPreservationSnapshot(paths, runner);
+        out["settings"] = settings;
+        out["fonts"] = QString::fromUtf8(fonts.output);
+        out["apps"] = QJsonObject::fromVariantMap(appCatalog(pPaths, cat, runner));
+        out["launchers"] = enrichLaunchers(rawLaunchers, pPaths, cat, runner);
+        return out;
     }, [this](const auto &r) {
         if (r.contains("error")) return;
         m_settings = r["settings"].toObject(); m_baseline = m_settings;
@@ -446,9 +670,25 @@ void DesktopSettings::refreshSettings() {
         for (const auto &role : roles()) {
             const auto selected = m_settings[role].toString(); auto choices = m_appChoices[role].toList(); bool found = false;
             for (const auto &v : choices) if (v.toMap()["id"].toString() == selected) found = true;
-            if (!found) choices.prepend(QVariantMap{{"id", selected}, {"label", selected.isEmpty() ? tr("Not configured") : selected}, {"installed", true}, {"package", ""}});
+            if (!found) {
+                choices.prepend(QVariantMap{
+                    {"id", selected},
+                    {"label", selected.isEmpty() ? tr("Not configured") : selected},
+                    {"installed", true},
+                    {"executable", ""},
+                    {"desktopEntry", !mimeFor(role).isEmpty() ? selected : ""},
+                    {"package", ""},
+                    {"packageSource", "unmanaged"},
+                    {"repository", ""},
+                    {"protectablePackage", false}
+                });
+            }
             m_appChoices[role] = choices;
         }
+        const bool hadPresDraft = (m_preservation != m_basePreservation);
+        m_basePreservation = r["preservation"].toObject();
+        if (!hadPresDraft) m_preservation = m_basePreservation;
+        m_preservationReport = r["report"].toObject();
     });
 }
 void DesktopSettings::installApp(const QString &role, const QString &id) {
@@ -456,12 +696,391 @@ void DesktopSettings::installApp(const QString &role, const QString &id) {
     for (const auto &app : knownApps()) if (app.role == role && app.id == id && !app.package.isEmpty()) {
         if (!QStandardPaths::findExecutable(app.executable).isEmpty()) { reportError(tr("This application is already installed. Refresh to update the list.")); return; }
         // The terminal owns any package-manager authentication and installation progress.
-        if (!QProcess::startDetached("xdg-terminal-exec", {"--", "omarchy", "pkg", "add", app.package}))
+        if (!launchTerminal({"omarchy", "pkg", "add", app.package}))
             reportError(tr("Could not open a terminal for installation."));
         else reportError(tr("Installation opened in a terminal. Refresh applications when it finishes; defaults have not changed."));
         return;
     }
     reportError(tr("No supported package installer is available for this application."));
+}
+
+void DesktopSettings::setPreservationEnabled(bool enabled) {
+    if (busy() || m_preservation["enabled"].toBool() == enabled) return;
+    clearReview();
+    m_preservation["enabled"] = enabled;
+    emit changed();
+}
+
+bool DesktopSettings::isRoleProtected(const QString &role) const {
+    return m_preservation["protectedDefaults"].toObject().contains(role);
+}
+
+void DesktopSettings::setRoleProtected(const QString &role, bool enabled) {
+    if (busy() || !roles().contains(role) || isRoleProtected(role) == enabled) return;
+    if (enabled && m_settings[role].toString().isEmpty()) {
+        reportError(tr("Choose a default application before preserving this role across updates."));
+        return;
+    }
+    clearReview();
+    if (enabled) {
+        m_preservation["enabled"] = true;
+        updateRoleProtectionTarget(role, m_settings[role].toString());
+    } else {
+        auto defs = m_preservation["protectedDefaults"].toObject();
+        const auto removedPkg = defs.value(role).toObject()["package"].toObject()["name"].toString();
+        defs.remove(role);
+        m_preservation["protectedDefaults"] = defs;
+        if (!removedPkg.isEmpty()) {
+            bool usedElsewhere = false;
+            for (auto it = defs.begin(); it != defs.end(); ++it)
+                if (it.value().toObject()["package"].toObject()["name"].toString() == removedPkg) usedElsewhere = true;
+            if (!usedElsewhere) {
+                QJsonArray filtered;
+                for (const auto &v : m_preservation["protectedPackages"].toArray())
+                    if (v.toObject()["name"].toString() != removedPkg) filtered.append(v);
+                m_preservation["protectedPackages"] = filtered;
+            }
+        }
+    }
+    emit changed();
+}
+
+bool DesktopSettings::isFilesShortcutProtected() const {
+    return m_preservation["protectedSettings"].toObject()["filesShortcut"].toBool();
+}
+
+void DesktopSettings::setFilesShortcutProtected(bool enabled) {
+    if (busy() || isFilesShortcutProtected() == enabled) return;
+    if (enabled && !m_settings["filesShortcut"].toBool()) {
+        m_settings["filesShortcut"] = true;
+    }
+    clearReview();
+    if (enabled) m_preservation["enabled"] = true;
+    auto ps = m_preservation["protectedSettings"].toObject();
+    ps["filesShortcut"] = enabled;
+    m_preservation["protectedSettings"] = ps;
+    emit changed();
+}
+
+bool DesktopSettings::isPackageProtected(const QString &packageName) const {
+    if (packageName.isEmpty()) return false;
+    for (const auto &v : m_preservation["protectedPackages"].toArray())
+        if (v.toObject()["name"].toString() == packageName) return true;
+    const auto defs = m_preservation["protectedDefaults"].toObject();
+    for (auto it = defs.begin(); it != defs.end(); ++it) {
+        const auto pkg = it.value().toObject()["package"].toObject();
+        if (pkg["source"].toString() == "repo" && pkg["name"].toString() == packageName) return true;
+    }
+    return false;
+}
+
+void DesktopSettings::setPackageProtected(const QString &packageName, const QString &desktopId, const QString &label,
+                                          const QString &executable, const QString &repository, bool enabled) {
+    if (busy() || !DesktopPreservation::validPackageName(packageName)) return;
+    if (isPackageProtected(packageName) == enabled) return;
+    clearReview();
+    auto pkgs = m_preservation["protectedPackages"].toArray();
+    if (enabled) {
+        m_preservation["enabled"] = true;
+        pkgs.append(QJsonObject{
+            {"name", packageName},
+            {"source", "repo"},
+            {"repository", repository},
+            {"label", label.isEmpty() ? packageName : label},
+            {"desktopEntry", DesktopPreservation::validDesktopId(desktopId) ? desktopId : ""},
+            {"executable", executable}
+        });
+        m_preservation["protectedPackages"] = pkgs;
+    } else {
+        QJsonArray filtered;
+        for (const auto &v : pkgs)
+            if (v.toObject()["name"].toString() != packageName) filtered.append(v);
+        m_preservation["protectedPackages"] = filtered;
+
+        auto defs = m_preservation["protectedDefaults"].toObject();
+        for (const auto &role : defs.keys()) {
+            if (defs[role].toObject()["package"].toObject()["name"].toString() == packageName)
+                defs.remove(role);
+        }
+        m_preservation["protectedDefaults"] = defs;
+    }
+    emit changed();
+}
+
+namespace {
+QJsonObject removePackageFromPolicyObject(QJsonObject policy, const QString &packageName) {
+    QJsonArray filtered;
+    for (const auto &v : policy["protectedPackages"].toArray())
+        if (v.toObject()["name"].toString() != packageName) filtered.append(v);
+    policy["protectedPackages"] = filtered;
+
+    auto defs = policy["protectedDefaults"].toObject();
+    for (const auto &role : defs.keys()) {
+        if (defs[role].toObject()["package"].toObject()["name"].toString() == packageName)
+            defs.remove(role);
+    }
+    policy["protectedDefaults"] = defs;
+    return policy;
+}
+
+void pruneReportForPackage(const DesktopPreservation::Paths &pPaths, const QString &packageName, QJsonObject &reportOut) {
+    QString err;
+    auto state = DesktopPreservation::readState(pPaths, err);
+    auto report = state["latestReport"].toObject();
+    if (!report.isEmpty()) {
+        QJsonArray att;
+        bool needInstall = false;
+        for (const auto &v : report["attention"].toArray()) {
+            const auto o = v.toObject();
+            if (o["target"].toString() == packageName) continue;
+            if (o["requiresInstall"].toBool()) needInstall = true;
+            att.append(o);
+        }
+        report["attention"] = att;
+        report["requiresInstall"] = needInstall;
+        if (att.isEmpty()) report["acknowledged"] = true;
+        state["latestReport"] = report;
+    }
+    state["lastCursor"] = DesktopPreservation::systemCursor(pPaths);
+    DesktopPreservation::writeState(pPaths, state, err);
+    reportOut = report;
+}
+} // namespace
+
+void DesktopSettings::removeAndStopProtecting(const QString &packageName, const QString &fallbackAppId) {
+    if (busy()) return;
+    if (!DesktopPreservation::validPackageName(packageName)) {
+        reportError(tr("Invalid package name: %1.").arg(packageName));
+        return;
+    }
+    clearReview();
+    const auto paths = m_paths;
+    const auto runner = m_run;
+    work([paths, runner, packageName, fallbackAppId] {
+        QDir().mkpath(paths.store);
+        QLockFile lock(paths.store + "/apply.lock");
+        if (!lock.tryLock(0)) return fail(tr("Another Bowerbird operation is running."));
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        QString error;
+        auto policy = DesktopPreservation::readPolicy(pPaths, error);
+        if (!error.isEmpty()) return fail(error);
+
+        const auto oldDefs = policy["protectedDefaults"].toObject();
+        if (!fallbackAppId.isEmpty()) {
+            for (auto it = oldDefs.begin(); it != oldDefs.end(); ++it) {
+                if (it.value().toObject()["package"].toObject()["name"].toString() == packageName) {
+                    const auto role = it.key();
+                    const auto mime = DesktopPreservation::mimeForRole(role);
+                    if (mime.isEmpty()) runner("omarchy", {"default", role, fallbackAppId});
+                    else runner("xdg-mime", {"default", fallbackAppId, mime});
+                }
+            }
+        }
+
+        policy = removePackageFromPolicyObject(policy, packageName);
+        if (!DesktopPreservation::writePolicy(pPaths, policy, error)) return fail(error);
+        const auto trigErr = DesktopPreservation::syncTriggers(pPaths, runner, policy["enabled"].toBool());
+        if (!trigErr.isEmpty()) return fail(trigErr);
+        QJsonObject report;
+        pruneReportForPackage(pPaths, packageName, report);
+        return QJsonObject{{"policy", policy}, {"report", report}};
+    }, [this, packageName](const auto &r) {
+        if (r.contains("error")) return;
+        m_basePreservation = r["policy"].toObject();
+        m_preservation = removePackageFromPolicyObject(m_preservation, packageName);
+        m_preservationReport = r["report"].toObject();
+        if (!launchTerminal({"omarchy", "pkg", "drop", packageName}))
+            m_message = tr("Stopped protecting %1, but could not open a terminal to remove it.").arg(packageName);
+        else
+            m_message = tr("Stopped protecting %1 and opened package removal in a terminal.").arg(packageName);
+    });
+}
+
+void DesktopSettings::stopProtectingPackageNow(const QString &packageName) {
+    if (busy() || !DesktopPreservation::validPackageName(packageName)) return;
+    clearReview();
+    const auto paths = m_paths;
+    const auto runner = m_run;
+    work([paths, runner, packageName] {
+        QDir().mkpath(paths.store);
+        QLockFile lock(paths.store + "/apply.lock");
+        if (!lock.tryLock(0)) return fail(tr("Another Bowerbird operation is running."));
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        QString error;
+        auto policy = DesktopPreservation::readPolicy(pPaths, error);
+        if (!error.isEmpty()) return fail(error);
+        policy = removePackageFromPolicyObject(policy, packageName);
+        if (!DesktopPreservation::writePolicy(pPaths, policy, error)) return fail(error);
+        const auto trigErr = DesktopPreservation::syncTriggers(pPaths, runner, policy["enabled"].toBool());
+        if (!trigErr.isEmpty()) return fail(trigErr);
+        QJsonObject report;
+        pruneReportForPackage(pPaths, packageName, report);
+        return QJsonObject{{"policy", policy}, {"report", report}};
+    }, [this, packageName](const auto &r) {
+        if (r.contains("error")) return;
+        m_basePreservation = r["policy"].toObject();
+        m_preservation = removePackageFromPolicyObject(m_preservation, packageName);
+        m_preservationReport = r["report"].toObject();
+        m_message = tr("Stopped protecting %1 across updates.").arg(packageName);
+    });
+}
+
+void DesktopSettings::acceptCurrentDefaultForRole(const QString &role) {
+    if (busy() || !roles().contains(role)) return;
+    clearReview();
+    const auto paths = m_paths;
+    const auto runner = m_run;
+    work([paths, runner, role] {
+        QDir().mkpath(paths.store);
+        QLockFile lock(paths.store + "/apply.lock");
+        if (!lock.tryLock(0)) return fail(tr("Another Bowerbird operation is running."));
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        QString error;
+        auto policy = DesktopPreservation::readPolicy(pPaths, error);
+        if (!error.isEmpty()) return fail(error);
+
+        const auto mime = DesktopPreservation::mimeForRole(role);
+        const auto query = mime.isEmpty() ? runner("omarchy", {"default", role}) : runner("xdg-mime", {"query", "default", mime});
+        if (!query.ok) return fail(query.error);
+        const auto currentId = QString::fromUtf8(query.output).trimmed();
+        if (currentId.isEmpty()) return fail(tr("No current default application is set for %1.").arg(DesktopPreservation::roleLabel(role)));
+
+        const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+        const auto catalogMap = appCatalog(pPaths, cat, runner);
+        QVariantMap match;
+        for (const auto &v : catalogMap.value(role).toList()) {
+            if (v.toMap()["id"].toString() == currentId) { match = v.toMap(); break; }
+        }
+        const auto oldPkg = policy["protectedDefaults"].toObject().value(role).toObject()["package"].toObject()["name"].toString();
+        if (!oldPkg.isEmpty()) policy = removePackageFromPolicyObject(policy, oldPkg);
+
+        const auto pkgName = match.value("package").toString();
+        const auto pkgSource = match.value("packageSource", "unmanaged").toString();
+        const auto pkgRepo = match.value("repository").toString();
+        const auto label = match.value("label", currentId).toString();
+        const auto exec = match.value("executable").toString();
+        const auto desktop = !mime.isEmpty() ? currentId : match.value("desktopEntry").toString();
+
+        auto defs = policy["protectedDefaults"].toObject();
+        defs[role] = QJsonObject{
+            {"id", currentId},
+            {"label", label},
+            {"executable", exec},
+            {"desktopEntry", desktop},
+            {"package", QJsonObject{
+                {"name", pkgSource == "unmanaged" ? "" : pkgName},
+                {"source", pkgSource},
+                {"repository", pkgSource == "repo" ? pkgRepo : ""}
+            }}
+        };
+        policy["protectedDefaults"] = defs;
+
+        if (pkgSource == "repo" && !pkgName.isEmpty()) {
+            auto pkgs = policy["protectedPackages"].toArray();
+            bool exists = false;
+            for (const auto &v : pkgs) if (v.toObject()["name"].toString() == pkgName) exists = true;
+            if (!exists) {
+                pkgs.append(QJsonObject{
+                    {"name", pkgName},
+                    {"source", "repo"},
+                    {"repository", pkgRepo},
+                    {"label", label},
+                    {"desktopEntry", desktop},
+                    {"executable", exec}
+                });
+            }
+            policy["protectedPackages"] = pkgs;
+        }
+        if (!DesktopPreservation::writePolicy(pPaths, policy, error)) return fail(error);
+        lock.unlock();
+
+        DesktopPreservation::ReconcileOptions opts;
+        opts.force = true;
+        opts.trigger = "accepted-current";
+        const auto rec = DesktopPreservation::reconcile(pPaths, runner, opts);
+        return QJsonObject{{"policy", policy}, {"report", rec["report"].toObject()}, {"currentId", currentId}, {"label", label}};
+    }, [this, role](const auto &r) {
+        if (r.contains("error")) return;
+        m_basePreservation = m_preservation = r["policy"].toObject();
+        m_preservationReport = r["report"].toObject();
+        if (m_settings.contains(role)) m_baseline[role] = m_settings[role] = r["currentId"].toString();
+        m_message = tr("Updated protection for %1 to %2.").arg(DesktopPreservation::roleLabel(role), r["label"].toString());
+    });
+}
+
+void DesktopSettings::checkPreservationNow() {
+    if (busy()) return;
+    clearReview();
+    const auto paths = m_paths;
+    const auto runner = m_run;
+    work([paths, runner] {
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        DesktopPreservation::ReconcileOptions opts;
+        opts.force = true;
+        opts.trigger = "manual";
+        const auto rec = DesktopPreservation::reconcile(pPaths, runner, opts);
+        if (!rec["ok"].toBool()) return fail(rec["error"].toString());
+        QString err;
+        const auto liveSettings = readSettings(paths, runner, err);
+        return QJsonObject{{"report", rec["report"].toObject()}, {"settings", err.isEmpty() ? liveSettings : QJsonObject{}}};
+    }, [this](const auto &r) {
+        if (r.contains("error")) return;
+        m_preservationReport = r["report"].toObject();
+        if (!r["settings"].toObject().isEmpty() && m_settings == m_baseline)
+            m_baseline = m_settings = r["settings"].toObject();
+        const auto restoredCount = m_preservationReport["restored"].toArray().size();
+        const auto attentionCount = m_preservationReport["attention"].toArray().size();
+        if (attentionCount > 0)
+            m_message = tr("Preservation check complete: %1 item(s) need attention.").arg(attentionCount);
+        else if (restoredCount > 0)
+            m_message = tr("Restored %1 protected desktop choice(s).").arg(restoredCount);
+        else
+            m_message = tr("All protected desktop choices match your policy.");
+    });
+}
+
+void DesktopSettings::reinstallMissingProtected() {
+    if (busy()) return;
+    const auto pPaths = DesktopPreservation::fromSettingsPaths(m_paths);
+    const auto exe = pPaths.executable.isEmpty() ? QString("westfarthing") : pPaths.executable;
+    if (!launchTerminal({exe, "settings-reconcile", "--install-missing"}))
+        reportError(tr("Could not open a terminal for package restoration."));
+    else
+        reportError(tr("Package restoration opened in a terminal. Click Check & restore now or Refresh when it finishes."));
+}
+
+void DesktopSettings::resolveProtectedConflict(const QString &protectedPackage, const QString &conflictingPackage) {
+    if (busy()) return;
+    if (!DesktopPreservation::validPackageName(protectedPackage) || !DesktopPreservation::validPackageName(conflictingPackage)) {
+        reportError(tr("Invalid package conflict parameters."));
+        return;
+    }
+    const auto pPaths = DesktopPreservation::fromSettingsPaths(m_paths);
+    const auto exe = pPaths.executable.isEmpty() ? QString("westfarthing") : pPaths.executable;
+    if (!launchTerminal({exe, "settings-reconcile", "--resolve-conflict", protectedPackage + ":" + conflictingPackage}))
+        reportError(tr("Could not open a terminal for conflict resolution."));
+    else
+        reportError(tr("Conflict resolution opened in a terminal. Confirm pacman's prompt there, then refresh Bowerbird."));
+}
+
+void DesktopSettings::dismissPreservationReport() {
+    if (busy() || m_preservationReport.isEmpty()) return;
+    const auto paths = m_paths;
+    work([paths] {
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        QString err;
+        auto state = DesktopPreservation::readState(pPaths, err);
+        auto report = state["latestReport"].toObject();
+        if (!report.isEmpty()) {
+            report["acknowledged"] = true;
+            state["latestReport"] = report;
+            if (!DesktopPreservation::writeState(pPaths, state, err)) return fail(err);
+        }
+        return QJsonObject{{"report", report}};
+    }, [this](const auto &r) {
+        if (!r.contains("error"))
+            m_preservationReport = r["report"].toObject();
+    });
 }
 
 namespace {
@@ -514,6 +1133,11 @@ QJsonObject currentForPlan(const DesktopSettings::Paths &p, const DesktopSetting
         current["settings"] = DesktopSettings::readSettings(p, runner, error);
         current["lookHash"] = lookFingerprint(p, error);
     }
+    if (plan.contains("beforePreservation")) {
+        QString presErr;
+        current["preservation"] = DesktopPreservation::readPolicy(DesktopPreservation::fromSettingsPaths(p), presErr);
+        if (error.isEmpty()) error = presErr;
+    }
     return current;
 }
 bool sameTouched(const QJsonObject &current, const QJsonObject &reference, const QJsonObject &plan) {
@@ -521,6 +1145,7 @@ bool sameTouched(const QJsonObject &current, const QJsonObject &reference, const
     const auto before = plan["beforeSettings"].toObject(), after = plan["afterSettings"].toObject();
     for (const auto &key : before.keys()) if (before[key] != after[key] && current["settings"].toObject()[key] != reference["settings"].toObject()[key]) return false;
     if (geometryChanged(before, after) && current["lookHash"] != reference["lookHash"]) return false;
+    if (plan.contains("beforePreservation") && current["preservation"] != reference["preservation"]) return false;
     return true;
 }
 }
@@ -530,10 +1155,11 @@ void DesktopSettings::previewApply() {
     if (m_palette != m_savedPalette || !slugValid(m_theme)) { reportError(tr("Save the edited palette as a new theme first.")); return; }
     const auto paths = m_paths; const auto runner = m_run; const auto theme = m_theme;
     const auto saved = m_savedPalette, desired = m_settings, baseline = m_baseline;
+    const auto desiredPres = m_preservation, basePres = m_basePreservation;
     const auto path = palettePath(theme);
     QJsonObject visibility;
     for (auto i = m_visibility.begin(); i != m_visibility.end(); ++i) if (i.value() != m_baseVisibility[i.key()]) visibility[i.key()] = i.value();
-    work([paths, runner, theme, saved, desired, baseline, path, visibility] {
+    work([paths, runner, theme, saved, desired, baseline, desiredPres, basePres, path, visibility] {
         QString error; const auto palette = readPalette(path, error);
         if (!error.isEmpty() || palette != saved) return fail(tr("The saved theme changed. Load it again before applying."));
         const auto current = currentTheme(paths);
@@ -546,13 +1172,15 @@ void DesktopSettings::previewApply() {
             plan["previousPaletteHash"] = digest(paletteToml(oldPalette));
             review.append(tr("Theme: %1 → %2").arg(current, theme));
         }
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
         if (!baseline.isEmpty() && desired != baseline) {
             error = validateSettings(desired); if (!error.isEmpty()) return fail(error);
             const auto before = readSettings(paths, runner, error); if (!error.isEmpty()) return fail(error);
             auto after = before;
             for (auto it = desired.begin(); it != desired.end(); ++it) if (it.value() != baseline[it.key()]) after[it.key()] = it.value();
-            error = ensureApps(after, before); if (!error.isEmpty()) return fail(error);
-            error = ensureApps(before, after); if (!error.isEmpty()) return fail(tr("The current default application cannot be restored automatically. Resolve it before changing defaults."));
+            const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+            error = ensureApps(pPaths, cat, runner, after, before); if (!error.isEmpty()) return fail(error);
+            error = ensureApps(pPaths, cat, runner, before, after); if (!error.isEmpty()) return fail(tr("The current default application cannot be restored automatically. Resolve it before changing defaults."));
             if (after["font"] != before["font"]) {
                 const auto fonts = runner("omarchy", {"font", "list"});
                 if (!fonts.ok || !QString::fromUtf8(fonts.output).split('\n').contains(after["font"].toString())) return fail(tr("Choose an installed font."));
@@ -577,6 +1205,16 @@ void DesktopSettings::previewApply() {
                 review.append(tr("%1: %2 → %3").arg(settingLabel(it.key()), display(before[it.key()]), display(it.value())));
             }
             if (after["filesShortcut"] != before["filesShortcut"]) review.append(tr("The Files shortcut replaces the current Super+Shift+F binding while enabled."));
+        }
+        if (desiredPres != basePres) {
+            error = DesktopPreservation::validatePolicy(desiredPres);
+            if (!error.isEmpty()) return fail(error);
+            const auto diskPres = DesktopPreservation::readPolicy(pPaths, error);
+            if (!error.isEmpty()) return fail(error);
+            if (diskPres != basePres) return fail(tr("Preservation rules changed on disk. Reload before applying."));
+            plan["beforePreservation"] = diskPres;
+            plan["afterPreservation"] = desiredPres;
+            review.append(DesktopPreservation::reviewDiff(diskPres, desiredPres));
         }
         const auto launchers = LauncherConfig::plan(userApps(paths), paths.appRoots, visibility, error);
         if (!error.isEmpty()) return fail(error);
@@ -603,14 +1241,19 @@ void DesktopSettings::apply() {
             const auto previous = readJson(paths.store + "/restore.json", error);
             if (!error.isEmpty() || previous["pending"].toBool() || previous["failed"].toBool()) return fail(tr("Restore the unfinished operation before applying more changes."));
         }
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
         const auto current = currentForPlan(paths, runner, plan, error);
-        const QJsonObject before{{"theme", plan["before"]}, {"settings", plan["beforeSettings"]}, {"lookHash", plan["lookHash"]}};
+        QJsonObject before{{"theme", plan["before"]}, {"settings", plan["beforeSettings"]}, {"lookHash", plan["lookHash"]}};
+        if (plan.contains("beforePreservation")) before["preservation"] = plan["beforePreservation"];
         if (!error.isEmpty() || !sameTouched(current, before, plan)) return fail(tr("Desktop settings changed after the preview. Review again."));
         const auto name = plan["after"].toString(); const auto user = paths.userThemes + "/" + name + "/colors.toml";
         const auto palette = readPalette(QFileInfo::exists(user) ? user : paths.stockThemes + "/" + name + "/colors.toml", error);
         if (!error.isEmpty() || digest(paletteToml(palette)) != plan["paletteHash"].toString()) return fail(tr("The saved theme changed. Load it again before applying."));
-        error = ensureApps(plan["afterSettings"].toObject(), plan["beforeSettings"].toObject());
-        if (!error.isEmpty()) return fail(error);
+        if (!plan["beforeSettings"].toObject().isEmpty()) {
+            const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+            error = ensureApps(pPaths, cat, runner, plan["afterSettings"].toObject(), plan["beforeSettings"].toObject());
+            if (!error.isEmpty()) return fail(error);
+        }
         if (!LauncherConfig::matches(userApps(paths), plan["launchers"].toArray(), false)) return fail(tr("Launcher entries changed after the preview."));
         plan["pending"] = true; plan["created"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
         if (!storeJson(paths.store + "/restore.json", plan, error)) return fail(error);
@@ -619,16 +1262,34 @@ void DesktopSettings::apply() {
         }
         if (error.isEmpty() && !plan["beforeSettings"].toObject().isEmpty()) error = applySettings(paths, runner, plan["beforeSettings"].toObject(), plan["afterSettings"].toObject());
         if (error.isEmpty()) LauncherConfig::apply(userApps(paths), plan["launchers"].toArray(), false, error);
+        if (error.isEmpty() && plan.contains("afterPreservation")) {
+            const auto afterPres = plan["afterPreservation"].toObject();
+            if (DesktopPreservation::writePolicy(pPaths, afterPres, error)) {
+                error = DesktopPreservation::syncTriggers(pPaths, runner, afterPres["enabled"].toBool());
+                if (error.isEmpty()) {
+                    QString sErr;
+                    auto state = DesktopPreservation::readState(pPaths, sErr);
+                    const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+                    DesktopPreservation::refreshOwnedPaths(pPaths, runner, afterPres, cat, state);
+                    state["lastCursor"] = DesktopPreservation::systemCursor(pPaths);
+                    DesktopPreservation::writeState(pPaths, state, sErr);
+                }
+            }
+        }
         QString snapshotError; const auto actual = currentForPlan(paths, runner, plan, snapshotError);
         QJsonObject wanted{{"theme", plan["after"]}, {"settings", plan["afterSettings"]}, {"lookHash", actual["lookHash"]}};
+        if (plan.contains("afterPreservation")) wanted["preservation"] = plan["afterPreservation"];
         if (error.isEmpty() && (!snapshotError.isEmpty() || !sameTouched(actual, wanted, plan))) error = tr("Some requested settings were not applied. A restore point is available.");
         plan["expected"] = actual; plan["pending"] = !snapshotError.isEmpty(); plan["failed"] = !error.isEmpty();
         QString saveError;
         if (!storeJson(paths.store + "/restore.json", plan, saveError)) return fail(saveError + " " + tr("A restore point is available."));
-        return error.isEmpty() ? QJsonObject{{"settings", actual["settings"]}} : fail(error + " " + tr("A restore point is available."));
+        QJsonObject reply{{"settings", actual["settings"]}};
+        if (actual.contains("preservation")) reply["preservation"] = actual["preservation"];
+        return error.isEmpty() ? reply : fail(error + " " + tr("A restore point is available."));
     }, [this](const auto &r) {
         if (!r.contains("error")) {
             if (!r["settings"].toObject().isEmpty()) m_baseline = m_settings = r["settings"].toObject();
+            if (r.contains("preservation")) m_basePreservation = m_preservation = r["preservation"].toObject();
             m_baseVisibility = m_visibility;
             m_message = tr("Desktop settings applied. The previous configuration can be restored.");
         }
@@ -659,6 +1320,10 @@ void DesktopSettings::previewRestore() {
                 const auto proposed = geometryConfig(QByteArray::fromBase64(backup["lookBefore"].toString().toLatin1()), after, geometryError);
                 if (!geometryError.isEmpty() || (current["lookHash"] != backup["lookHash"] && current["lookHash"].toString() != digest(proposed))) return fail(tr("The desktop changed outside Bowerbird. Restore was not applied."));
             }
+            if (backup.contains("beforePreservation")
+                && current["preservation"] != backup["beforePreservation"]
+                && current["preservation"] != backup["afterPreservation"])
+                return fail(tr("Interrupted operation has unexpected changes. The restore file is preserved for manual recovery."));
             expected = current;
         }
         for (const auto &entry : backup["launchers"].toArray())
@@ -684,6 +1349,13 @@ void DesktopSettings::restore() {
         plan["pending"] = true;
         if (!storeJson(paths.store + "/restore.json", plan, error)) return fail(error);
         if (!LauncherConfig::apply(userApps(paths), plan["launchers"].toArray(), true, error)) return fail(error);
+        if (plan.contains("beforePreservation")) {
+            const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+            const auto beforePres = plan["beforePreservation"].toObject();
+            if (!DesktopPreservation::writePolicy(pPaths, beforePres, error)) return fail(error);
+            error = DesktopPreservation::syncTriggers(pPaths, runner, beforePres["enabled"].toBool());
+            if (!error.isEmpty()) return fail(error);
+        }
         if (!plan["beforeSettings"].toObject().isEmpty()) {
             auto target = current["settings"].toObject();
             const auto before = plan["beforeSettings"].toObject(), after = plan["afterSettings"].toObject();
@@ -696,18 +1368,23 @@ void DesktopSettings::restore() {
             const auto r = runner("omarchy", {"theme", "set", plan["before"].toString()}); if (!r.ok) error = r.error;
         }
         QString verifyError; const auto actual = currentForPlan(paths, runner, plan, verifyError);
-        const QJsonObject desired{{"theme", plan["before"]}, {"settings", plan["beforeSettings"]}, {"lookHash", plan["lookHash"]}};
+        QJsonObject desired{{"theme", plan["before"]}, {"settings", plan["beforeSettings"]}, {"lookHash", plan["lookHash"]}};
+        if (plan.contains("beforePreservation")) desired["preservation"] = plan["beforePreservation"];
         if (error.isEmpty() && (!verifyError.isEmpty() || !sameTouched(actual, desired, plan))) error = tr("Restore could not verify all previous settings.");
         if (!error.isEmpty()) {
             plan["expected"] = actual; plan["failed"] = true; plan["pending"] = !verifyError.isEmpty(); QString saved;
             storeJson(paths.store + "/restore.json", plan, saved); return fail(error);
         }
         if (!QFile::remove(paths.store + "/restore.json")) return fail(tr("Restored, but could not remove the restore point."));
-        return QJsonObject{{"settings", actual["settings"]}};
+        QJsonObject reply{{"settings", actual["settings"]}};
+        if (actual.contains("preservation")) reply["preservation"] = actual["preservation"];
+        return reply;
     }, [this](const auto &r) {
         if (!r.contains("error")) {
             if (!r["settings"].toObject().isEmpty()) m_baseline = m_settings = r["settings"].toObject();
-            m_visibility = m_baseVisibility; refreshApps();
+            if (r.contains("preservation")) m_basePreservation = m_preservation = r["preservation"].toObject();
+            m_visibility = m_baseVisibility;
+            if (!m_baseVisibility.isEmpty() || !m_launchers.isEmpty()) refreshApps();
             m_message = tr("Previous desktop settings restored.");
         }
     });
@@ -716,28 +1393,48 @@ void DesktopSettings::restore() {
 void DesktopSettings::refreshApps() {
     if (busy()) return;
     const auto paths = m_paths;
-    work([paths] { return QJsonObject{{"apps", QJsonObject::fromVariantMap(appCatalog())}, {"launchers", LauncherConfig::list(userApps(paths), paths.appRoots)}}; },
-        [this](const auto &r) {
-            m_appChoices = r["apps"].toObject().toVariantMap();
-            for (const auto &role : roles()) {
-                const auto id = m_settings[role].toString(); auto choices = m_appChoices[role].toList(); bool found = false;
-                for (const auto &v : choices) if (v.toMap()["id"].toString() == id) found = true;
-                if (!found && !id.isEmpty()) choices.prepend(QVariantMap{{"id", id}, {"label", id}, {"installed", id == m_baseline[role].toString()}, {"package", ""}});
-                m_appChoices[role] = choices;
+    const auto runner = m_run;
+    work([paths, runner] {
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+        const auto rawLaunchers = LauncherConfig::list(userApps(paths), paths.appRoots);
+        return QJsonObject{
+            {"apps", QJsonObject::fromVariantMap(appCatalog(pPaths, cat, runner))},
+            {"launchers", enrichLaunchers(rawLaunchers, pPaths, cat, runner)}
+        };
+    }, [this](const auto &r) {
+        m_appChoices = r["apps"].toObject().toVariantMap();
+        for (const auto &role : roles()) {
+            const auto id = m_settings[role].toString(); auto choices = m_appChoices[role].toList(); bool found = false;
+            for (const auto &v : choices) if (v.toMap()["id"].toString() == id) found = true;
+            if (!found && !id.isEmpty()) {
+                choices.prepend(QVariantMap{
+                    {"id", id},
+                    {"label", id},
+                    {"installed", id == m_baseline[role].toString()},
+                    {"executable", ""},
+                    {"desktopEntry", !mimeFor(role).isEmpty() ? id : ""},
+                    {"package", ""},
+                    {"packageSource", "unmanaged"},
+                    {"repository", ""},
+                    {"protectablePackage", false}
+                });
             }
-            m_launchers = r["launchers"].toArray().toVariantList(); emit launchersChanged();
-            QJsonObject visibility;
-            for (const auto &item : r["launchers"].toArray()) { const auto o = item.toObject(); if (!o["protected"].toBool()) visibility[o["id"].toString()] = o["shown"]; }
-            const QJsonObject previousBase = m_baseVisibility;
-            const QJsonObject previousDraft = m_visibility;
-            m_baseVisibility = visibility;
-            m_visibility = visibility;
-            for (auto it = visibility.begin(); it != visibility.end(); ++it) {
-                const QString id = it.key();
-                if (previousBase.contains(id) && previousDraft.contains(id) && previousDraft.value(id) != previousBase.value(id))
-                    m_visibility[id] = previousDraft.value(id);
-            }
-        });
+            m_appChoices[role] = choices;
+        }
+        m_launchers = r["launchers"].toArray().toVariantList(); emit launchersChanged();
+        QJsonObject visibility;
+        for (const auto &item : r["launchers"].toArray()) { const auto o = item.toObject(); if (!o["protected"].toBool()) visibility[o["id"].toString()] = o["shown"]; }
+        const QJsonObject previousBase = m_baseVisibility;
+        const QJsonObject previousDraft = m_visibility;
+        m_baseVisibility = visibility;
+        m_visibility = visibility;
+        for (auto it = visibility.begin(); it != visibility.end(); ++it) {
+            const QString id = it.key();
+            if (previousBase.contains(id) && previousDraft.contains(id) && previousDraft.value(id) != previousBase.value(id))
+                m_visibility[id] = previousDraft.value(id);
+        }
+    });
 }
 void DesktopSettings::setLauncherVisible(const QString &id, bool shown) {
     if (busy() || !m_visibility.contains(id)) return;
@@ -768,8 +1465,13 @@ bool createJson(const QString &path, const QJsonObject &object, QString &error) 
 }
 QString DesktopSettings::validateProfile(const QJsonObject &p) {
     if (QJsonDocument(p).toJson().size() > 1024 * 1024) return tr("File is too large: %1.").arg(p["name"].toString());
-    if (p["schema"] != QJsonValue(1) || !slugValid(p["name"].toString()) || !slugValid(p["theme"].toString())) return tr("Unsupported profile format or name.");
-    const QStringList keys{"schema", "name", "theme", "palette", "settings", "visibility"};
+    const auto schemaVal = p["schema"];
+    const int schema = (schemaVal.isDouble() && !schemaVal.isBool()) ? schemaVal.toInt(-1) : -1;
+    if ((schema != 1 && schema != 2) || schemaVal.toDouble() != double(schema)
+        || !slugValid(p["name"].toString()) || !slugValid(p["theme"].toString()))
+        return tr("Unsupported profile format or name.");
+    QStringList keys{"schema", "name", "theme", "palette", "settings", "visibility"};
+    if (schema == 2) keys.append("preservation");
     for (const auto &key : p.keys()) if (!keys.contains(key)) return tr("Unknown profile field: %1.").arg(key);
     auto error = validatePalette(p["palette"].toObject()); if (!error.isEmpty()) return error;
     error = validateSettings(p["settings"].toObject()); if (!error.isEmpty()) return error;
@@ -779,6 +1481,11 @@ QString DesktopSettings::validateProfile(const QJsonObject &p) {
         if (!it.value().isBool() || !QRegularExpression("^[A-Za-z0-9_.-]{1,240}\\.desktop\\z").match(it.key()).hasMatch() ||
             QStringList{"westfarthing.desktop", "westfarthing-ost-in-edhil.desktop", "westfarthing-strata.desktop"}.contains(it.key()))
             return tr("Invalid or protected launcher: %1.").arg(it.key());
+    if (p.contains("preservation")) {
+        if (!p["preservation"].isObject()) return tr("Invalid profile preservation rules.");
+        error = DesktopPreservation::validatePolicy(p["preservation"].toObject());
+        if (!error.isEmpty()) return error;
+    }
     return {};
 }
 QJsonObject DesktopSettings::checkProfile(const QUrl &file) {
@@ -789,7 +1496,9 @@ QJsonObject DesktopSettings::checkProfile(const QUrl &file) {
 }
 void DesktopSettings::discardEdits() {
     if (busy()) return;
-    m_palette = m_savedPalette; m_settings = m_baseline; m_visibility = m_baseVisibility; clearReview(); emit changed();
+    m_palette = m_savedPalette; m_settings = m_baseline; m_visibility = m_baseVisibility;
+    m_preservation = m_basePreservation;
+    clearReview(); emit changed();
 }
 void DesktopSettings::refreshProfiles() {
     if (busy()) return;
@@ -803,7 +1512,16 @@ void DesktopSettings::refreshProfiles() {
 void DesktopSettings::saveProfile(const QString &name) {
     if (busy()) return;
     if (!settingsReady()) { reportError(tr("Read desktop settings before saving a configuration profile.")); return; }
-    const QJsonObject profile{{"schema", 1}, {"name", name}, {"theme", m_theme}, {"palette", m_palette}, {"settings", m_settings}, {"visibility", m_visibility}};
+    const bool hasPreservation = (m_preservation != DesktopPreservation::defaultPolicy());
+    QJsonObject profile{
+        {"schema", hasPreservation ? 2 : 1},
+        {"name", name},
+        {"theme", m_theme},
+        {"palette", m_palette},
+        {"settings", m_settings},
+        {"visibility", m_visibility}
+    };
+    if (hasPreservation) profile["preservation"] = m_preservation;
     const auto error = validateProfile(profile); if (!error.isEmpty()) { reportError(error); return; }
     const auto path = m_paths.store + "/profiles/" + name + ".json";
     work([path, profile] { QString error; if (!createJson(path, profile, error)) return fail(error); return QJsonObject(); },
@@ -828,9 +1546,15 @@ void DesktopSettings::loadProfile(const QString &name) {
             if (!writeAtomic(paths.userThemes + "/" + theme + "/colors.toml", paletteToml(profile["palette"].toObject()), error)) return fail(error);
             profile["theme"] = theme;
         }
+        const auto pPaths = DesktopPreservation::fromSettingsPaths(paths);
+        const auto cat = DesktopPreservation::queryCatalog(pPaths, runner);
+        QString presErr;
+        auto diskPres = DesktopPreservation::readPolicy(pPaths, presErr);
+        if (!presErr.isEmpty()) diskPres = DesktopPreservation::defaultPolicy();
         result["profile"] = profile; result["before"] = before;
-        result["launchers"] = LauncherConfig::list(userApps(paths), paths.appRoots);
-        result["apps"] = QJsonObject::fromVariantMap(appCatalog());
+        result["diskPreservation"] = diskPres;
+        result["launchers"] = enrichLaunchers(LauncherConfig::list(userApps(paths), paths.appRoots), pPaths, cat, runner);
+        result["apps"] = QJsonObject::fromVariantMap(appCatalog(pPaths, cat, runner));
         const auto fonts = runner("omarchy", {"font", "list"}); result["fonts"] = QString::fromUtf8(fonts.output);
         return result;
     }, [this](const auto &r) {
@@ -839,6 +1563,8 @@ void DesktopSettings::loadProfile(const QString &name) {
         m_palette = m_savedPalette = profile["palette"].toObject(); m_theme = profile["theme"].toString();
         if (!m_themes.contains(m_theme)) { m_themes.append(m_theme); m_themes.sort(); }
         m_baseline = r["before"].toObject(); m_settings = profile["settings"].toObject();
+        m_basePreservation = r["diskPreservation"].toObject();
+        m_preservation = profile.contains("preservation") ? profile["preservation"].toObject() : m_basePreservation;
         m_launchers = r["launchers"].toArray().toVariantList(); emit launchersChanged(); m_baseVisibility = {};
         for (const auto &v : r["launchers"].toArray()) { const auto o = v.toObject(); if (!o["protected"].toBool()) m_baseVisibility[o["id"].toString()] = o["shown"]; }
         m_visibility = m_baseVisibility;
