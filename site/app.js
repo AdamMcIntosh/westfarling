@@ -1,5 +1,5 @@
 (() => {
-const DOCS_BASE = "https://github.com/AdamMcIntosh/westfarthing/blob/dev/docs/";
+const DOCS_BASE = "https://github.com/AdamMcIntosh/westfarthing/blob/master/docs/";
 
 const INSTALL_TABS = [
   {
@@ -21,7 +21,7 @@ const INSTALL_TABS = [
     label: "Build from Source (~/.local)",
     code: "git clone https://github.com/AdamMcIntosh/westfarthing.git\ncd westfarthing\nbin/setup-dependencies\nbin/build && bin/test\ncmake --install build --prefix ~/.local",
     caption:
-      "Compiles the single C++17 / Qt 6 binary, runs the offscreen test suite, installs all launchers and icons into ~/.local, and configures Firefly and westfarthing.bar."
+      "Compiles the single C++17 / Qt 6 binary, runs the offscreen test suite, and installs launchers and icons into ~/.local (run ~/.local/share/westfarthing/setup-desktop afterward if you also want the opt-in Firefly dock drawer)."
   }
 ];
 
@@ -48,7 +48,7 @@ const SHOWCASE_SLIDES = [
     src: "assets/screenshots/desktop-settings.png",
     alt: "Bowerbird desktop settings editing the Tokyo Night palette with live preview",
     caption:
-      "Bowerbird edits Omarchy themes, Hyprland gaps/borders, bar placement, default apps, launcher visibility, and saved workstation profiles."
+      "Bowerbird edits Omarchy themes, Hyprland geometry, default apps, launcher visibility, and saved profiles—and preserves your pinned apps, defaults, and Super+Shift+F shortcut across Omarchy updates."
   },
   {
     id: "chameleon",
@@ -120,7 +120,7 @@ const TOOLS = [
     icon: "westfarthing-bowerbird.svg",
     flag: "westfarthing --settings",
     doc: "desktop-settings.md",
-    desc: "Configures Omarchy themes, HEX palettes, Hyprland geometry, default apps, launcher visibility, and named profiles with reviewed diffs."
+    desc: "Configures Omarchy themes, HEX palettes, Hyprland geometry, default apps, launcher visibility, and saved profiles—and preserves pinned packages, defaults, and shortcuts across Omarchy OS updates."
   },
   {
     animal: "Chameleon",

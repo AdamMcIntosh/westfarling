@@ -6,7 +6,7 @@
     <title>Westfarthing — 30 Native Desktop Utilities for Omarchy</title>
     <meta
       name="description"
-      content="A 30-tool C++17 and Qt Quick desktop utility suite for Omarchy on Hyprland/Wayland, with bespoke vector icons, Magpie command palette, and the zero-idle westfarthing.bar widget."
+      content="A 30-tool C++17 and Qt Quick desktop utility suite for Omarchy on Hyprland/Wayland, with post-update desktop choice preservation, bespoke vector icons, Magpie command palette, and the zero-idle westfarthing.bar widget."
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Westfarthing — 30 Native Desktop Utilities for Omarchy" />
@@ -68,7 +68,7 @@
           </h1>
 
           <p class="hero-lead">
-            Westfarthing brings thirty focused, keyboard-driven tools—color picking, OCR, batch rename and image resize, desktop &amp; theme studio, encrypted LAN input sharing, window layouts, and Owl keep-awake—into one cohesive C++ and Qt 6 binary built natively for Omarchy.
+            Westfarthing brings thirty focused, keyboard-driven tools—color picking, OCR, batch rename and image resize, desktop &amp; theme studio with post-update choice preservation, encrypted LAN input sharing, window layouts, and Owl keep-awake—into one cohesive C++ and Qt 6 binary built natively for Omarchy.
           </p>
 
           <div class="hero-actions">
@@ -148,10 +148,10 @@
             </article>
 
             <article class="pillar-card">
-              <span class="pillar-badge mono">REVIEWED DIFFS</span>
-              <h3>Preview first, recover always</h3>
+              <span class="pillar-badge mono">REVIEWED &amp; PRESERVED</span>
+              <h3>Preview first, preserve across updates</h3>
               <p>
-                Otter records an immutable inode rename journal, Pufferfish never overwrites source images, Bowerbird and Badger show explicit diffs with rollback backups, and Wren auto-reverts untested keyboard layouts.
+                Bowerbird preserves your explicitly pinned packages, default apps, and <code>Super + Shift + F</code> shortcut after Omarchy OS updates finish—while Otter, Pufferfish, Badger, and Wren guard every edit with reviewed diffs and rollback recovery.
               </p>
             </article>
 
@@ -221,11 +221,19 @@
             </article>
 
             <article class="integration-card">
-              <h3><code>westfarthing.firefly</code> Dock Drawer</h3>
+              <h3>Bowerbird Update Preservation</h3>
               <p>
-                Pins Firefly to the Omarchy dock once on first setup so you can summon the full unfiltered application grid in one click with zero lingering launch OSD.
+                Pin preferred repository packages, default-app roles (such as keeping Nautilus alongside Folio), and <code>Super + Shift + F</code> so Bowerbird reconciles drift automatically after Omarchy updates finish.
               </p>
-              <pre><code>omarchy dock pin westfarthing-ost-in-edhil</code></pre>
+              <pre><code>westfarthing settings-reconcile --dry-run</code></pre>
+            </article>
+
+            <article class="integration-card">
+              <h3>Opt-In <code>westfarthing.firefly</code> Drawer</h3>
+              <p>
+                Optional desktop setup enables the Firefly Quickshell service and pins its launcher drawer to the Omarchy dock while preserving any existing Firefly customization untouched.
+              </p>
+              <pre><code>~/.local/share/westfarthing/setup-desktop</code></pre>
             </article>
 
             <article class="integration-card">
@@ -255,7 +263,7 @@
           <a href="https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Release v1.0.0</a>
           <a href="https://plugins.omarchy.org/plugin.html?id=westfarthing.bar" target="_blank" rel="noreferrer">Plugin Marketplace</a>
           <a href="https://github.com/omacom/omarchy-pkgs/pull/4986" target="_blank" rel="noreferrer">omarchy-pkgs #4986</a>
-          <a href="https://github.com/AdamMcIntosh/westfarthing/tree/dev/docs" target="_blank" rel="noreferrer">Documentation</a>
+          <a href="https://github.com/AdamMcIntosh/westfarthing/tree/master/docs" target="_blank" rel="noreferrer">Documentation</a>
         </div>
       </div>
     </footer>
