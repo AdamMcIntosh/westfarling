@@ -53,7 +53,7 @@ var TOOLS = {
     { id: "registry-preview", animal: "Woodpecker", key: "tool.registry-preview", argv: ["westfarthing", "--registry"] }
   ],
   windows: [
-    { id: "app-launcher", animal: "Firefly", key: "tool.app-launcher", argv: ["omarchy-shell", "westfarthing.firefly", "open"] },
+    { id: "app-launcher", animal: "Firefly", key: "tool.app-launcher", argv: ["omarchy-shell", "omarchy.dock", "apps"] },
     { id: "workspace-profiles", animal: "Squirrel", key: "tool.workspace-profiles", argv: ["westfarthing", "--workspaces"] },
     { id: "window-layouts", animal: "Hermit Crab", key: "tool.window-layouts", argv: ["westfarthing", "--layouts"] },
     { id: "window-switcher", animal: "Swift", key: "tool.window-switcher", argv: ["westfarthing", "--switcher"] },

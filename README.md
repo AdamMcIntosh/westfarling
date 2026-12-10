@@ -2,12 +2,24 @@
 
 # Westfarthing
 
+**[Website & 30-Tool Explorer](https://adammcintosh.github.io/westfarthing/)** · **[Omarchy Plugin Marketplace](https://plugins.omarchy.org/plugin.html?id=westfarthing.bar)** · **[Release v1.0.0](https://github.com/AdamMcIntosh/westfarthing/releases/tag/v1.0.0)**
+
 A 30-tool desktop utility suite for Omarchy on Hyprland/Wayland, built in C++
 and Qt Quick. Tools open directly from the app launcher (each with its own
 bespoke vector icon), **Magpie** command palette, or the native Omarchy bar
 widget (`westfarthing.bar`), which also provides **Owl** keep-awake controls
 with zero idle overhead. No dashboard opens at startup. English, Danish, and
 Arabic (RTL) are included, with live Omarchy theme and language switching.
+
+## Screenshots
+
+| Native Omarchy Bar Widget (`westfarthing.bar`) | Bowerbird — Desktop Settings |
+| --- | --- |
+| ![Westfarthing bar widget](docs/bar-widget.png) | ![Bowerbird desktop settings](docs/desktop-settings.png) |
+| **Chameleon — Color Picker** | **Raccoon — Clipboard Tools** |
+| ![Chameleon color picker](docs/colors.png) | ![Raccoon clipboard tools](docs/clipboard.png) |
+| **Otter — Bulk Rename** | **Pufferfish — Image Resizer** |
+| ![Otter bulk rename](docs/rename.png) | ![Pufferfish image resizer](docs/resize.png) |
 
 ## Tools
 
@@ -30,7 +42,7 @@ Arabic (RTL) are included, with live Omarchy theme and language switching.
 | **Moth** | Schedules light/dark theme switches with a temporary pause | Omarchy + user systemd timer; [schedule guide](docs/theme-scheduler.md) |
 | **Badger** | Reviews and edits hosts mappings with authenticated saves, backups, and restore | Native; [hosts guide](docs/hosts-editor.md) |
 | **Gecko** | Launches apps or terminals with saved environment-variable profiles | Native; [profile guide](docs/environment-profiles.md) |
-| **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, and saved profiles | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |
+| **Bowerbird** | Desktop themes, settings, default apps, launcher visibility, saved profiles, and post-update desktop choice preservation | Omarchy + native editor; [settings guide](docs/desktop-settings.md) |
 | **Fox** | Suggests installed commands and packages for missing terminal commands | Optional Bash hook + pacman; [setup and usage](docs/command-helper.md) |
 | **Owl** | Keeps the desktop awake for 30 minutes, 1 hour, 2 hours, or indefinitely | Westfarthing idle inhibitor + `westfarthing.bar`; [keep-awake guide](docs/keep-awake.md) |
 | **Lynx** | Quick file previews, selection navigation, and Strata or Folio browsing | Sushi + Strata / Folio; [preview guide](docs/quick-preview.md) |
@@ -129,10 +141,12 @@ file-selection dialogs remain unchanged.
 
 ### Omarchy desktop integration
 
-A `~/.local` build installs the `westfarthing` executable under `~/.local/bin`,
-per-tool `.desktop` entries and bespoke `512×512` vector SVG icons under
-`~/.local/share`, and syncs two Omarchy Quickshell plugins under
-`~/.config/omarchy/plugins/`:
+A `~/.local` build installs the `westfarthing` executable under `~/.local/bin`
+and per-tool `.desktop` entries and bespoke `512×512` vector SVG icons under
+`~/.local/share` without altering `~/.config/omarchy/plugins/` or your dock.
+To opt in to installing the two Omarchy Quickshell plugins under
+`~/.config/omarchy/plugins/` (preserving any existing plugin files) and pinning
+Firefly once to the dock, run `~/.local/share/westfarthing/setup-desktop`:
 
 - **Native bar widget (`westfarthing.bar`)** — provides a live **Owl**
   keep-awake indicator and minute countdown, right-click quick toggle,

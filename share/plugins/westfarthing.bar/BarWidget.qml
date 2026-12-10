@@ -21,13 +21,16 @@ BarWidget {
   property int owlRemainingMinutes: 0
   property string owlError: ""
   property string selectedCategory: "clipboard"
+  property bool suiteInstalled: true
+  property bool suiteChecked: false
+  property string westfarthingBin: ""
 
   readonly property string owlGlyph: "\u{F03D2}"
   readonly property string searchGlyph: "\u{F0349}"
   readonly property string helperPath: Qt.resolvedUrl("inhibit.py").toString().replace(/^file:\/\//, "")
-  readonly property bool verticalBar: bar ? bar.vertical : false
+  readonly property string installerPath: Qt.resolvedUrl("install-suite.sh").toString().replace(/^file:\/\//, "")
   readonly property string barText: {
-    if (root.owlActive && !root.verticalBar && root.owlRemainingMinutes > 0)
+    if (root.owlActive && !root.vertical && root.owlRemainingMinutes > 0)
       return root.owlGlyph + " " + Commons.I18n.formatNumber(root.owlRemainingMinutes) + "m"
     return root.owlGlyph
   }
@@ -36,7 +39,7 @@ BarWidget {
       return strings.t("owl.starting")
     if (root.owlActive) {
       if (root.owlEndsAtMs > 0) {
-        var endStr = new Date(root.owlEndsAtMs).toLocaleTimeString(
+        const endStr = new Date(root.owlEndsAtMs).toLocaleTimeString(
           Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
         return strings.t("owl.activeUntil").arg(endStr)
       }
@@ -60,7 +63,7 @@ BarWidget {
     id: launchClearToken
   }
 
-  ShellIpc {
+  Commons.ShellIpc {
     target: "westfarthing.bar"
     function clearLaunch(): void {
       if (!root.bar || root.popupOpen) return
@@ -72,8 +75,23 @@ BarWidget {
     }
   }
 
+  onPopupOpenChanged: {
+    if (root.popupOpen && !suiteProbe.running)
+      suiteProbe.running = true
+  }
+
   function close() {
     root.popupOpen = false
+  }
+
+  function installSuite() {
+    root.close()
+    Util.execArgv([
+      "omarchy-launch-tui",
+      "--title=Westfarthing Setup",
+      "/bin/bash",
+      root.installerPath
+    ])
   }
 
   function startOwl(seconds) {
@@ -110,8 +128,15 @@ BarWidget {
 
   function launchTool(tool) {
     if (!tool || !Array.isArray(tool.argv) || tool.argv.length === 0) return
+    if (!root.suiteInstalled) {
+      root.installSuite()
+      return
+    }
+    var cmd = tool.argv.slice()
+    if (cmd[0] === "westfarthing" && root.westfarthingBin !== "")
+      cmd[0] = root.westfarthingBin
     root.close()
-    Util.execArgv(tool.argv)
+    Util.execArgv(cmd)
   }
 
   function handleHelperLine(line) {
@@ -136,7 +161,7 @@ BarWidget {
       root.owlRemainingMinutes = 0
       root.owlError = strings.t("owl.restarted")
     } else if (data.status === "error") {
-      var detail = BarModel.plain(data.message || "")
+      const detail = BarModel.plain(data.message || "")
       root.stoppingIntentionally = true
       root.owlRequested = false
       root.owlStarting = false
@@ -182,6 +207,30 @@ BarWidget {
       root.owlRemainingMinutes = 0
       if (!intentional && exitCode !== 0 && root.owlError === "")
         root.owlError = strings.t("owl.restarted")
+    }
+  }
+
+  // One-shot check run only when the popup opens; zero idle processes.
+  Process {
+    id: suiteProbe
+    command: [
+      "/usr/bin/python3",
+      "-c",
+      "import os, shutil; p = os.environ.get('PATH', '') + ':' + os.path.expanduser('~/.local/bin'); print(shutil.which('westfarthing', path=p) or 'MISSING')"
+    ]
+    running: false
+    stdout: SplitParser {
+      onRead: function(line) {
+        var found = String(line || "").trim()
+        if (found !== "" && found !== "MISSING") {
+          root.westfarthingBin = found
+          root.suiteInstalled = true
+        } else {
+          root.westfarthingBin = ""
+          root.suiteInstalled = false
+        }
+        root.suiteChecked = true
+      }
     }
   }
 
@@ -249,6 +298,7 @@ BarWidget {
 
         Button {
           id: paletteBtn
+          visible: root.suiteInstalled
           anchors.right: parent.right
           anchors.verticalCenter: parent.verticalCenter
           bordered: true
@@ -343,9 +393,57 @@ BarWidget {
         }
       }
 
+      // Guided one-click installer shown when westfarthing.bar was installed standalone
+      Rectangle {
+        visible: !root.suiteInstalled
+        width: parent.width
+        height: installCol.implicitHeight + Style.space(20)
+        radius: Style.cornerRadius
+        color: Util.alpha(Commons.Color.popups.text, 0.05)
+        border.width: 1
+        border.color: Util.alpha(Commons.Color.accent, 0.35)
+
+        Column {
+          id: installCol
+          x: Style.space(10)
+          y: Style.space(10)
+          width: parent.width - Style.space(20)
+          spacing: Style.space(8)
+
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: strings.t("suite.title")
+            color: Commons.Color.popups.text
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+            font.bold: true
+            wrapMode: Text.WordWrap
+          }
+
+          Text {
+            width: parent.width
+            textFormat: Text.PlainText
+            text: strings.t("suite.missing")
+            color: Util.alpha(Commons.Color.popups.text, 0.8)
+            font.family: Style.font.family
+            font.pixelSize: Style.font.caption || Math.max(11, Style.font.body - 2)
+            wrapMode: Text.WordWrap
+          }
+
+          Button {
+            bordered: true
+            selected: true
+            text: BarModel.plain(strings.t("suite.install"))
+            onClicked: root.installSuite()
+          }
+        }
+      }
+
       // 6-category 2x3 studio pill selector
       Grid {
         id: categoryGrid
+        visible: root.suiteInstalled
         width: parent.width
         columns: 3
         columnSpacing: Style.space(6)
@@ -369,6 +467,7 @@ BarWidget {
 
       // Active category tools list
       Column {
+        visible: root.suiteInstalled
         width: parent.width
         spacing: Style.space(2)
 

@@ -57,3 +57,22 @@ bash "$workspace/installed/setup-desktop"
 [[ $(wc -l < "$LOG") == 5 ]]
 bash "$workspace/installed/setup-desktop"
 [[ $(wc -l < "$LOG") == 5 ]]
+
+# Pre-existing Firefly files in another config home must be preserved untouched
+# and never overwritten or force-enabled.
+export XDG_CONFIG_HOME="$workspace/existing-config"
+mkdir -p "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly"
+printf 'custom-user-manifest' > "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json"
+printf 'custom-user-firefly' > "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/Firefly.qml"
+bash "$workspace/installed/setup-desktop"
+[[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json")" == "custom-user-manifest" ]]
+[[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/Firefly.qml")" == "custom-user-firefly" ]]
+[[ ! -e "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/.enabled-by-setup" ]]
+
+# Even a partially populated pre-existing Firefly directory must not have files added.
+export XDG_CONFIG_HOME="$workspace/partial-config"
+mkdir -p "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly"
+printf 'custom-only-manifest' > "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json"
+bash "$workspace/installed/setup-desktop"
+[[ "$(cat "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/manifest.json")" == "custom-only-manifest" ]]
+[[ ! -e "$XDG_CONFIG_HOME/omarchy/plugins/westfarthing.firefly/Firefly.qml" ]]

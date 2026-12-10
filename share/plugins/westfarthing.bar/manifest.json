@@ -3,8 +3,9 @@
   "id": "westfarthing.bar",
   "name": "Westfarthing",
   "version": "1.0.0",
-  "author": "Westfarthing",
-  "description": "Owl keep-awake timer and quick-launch popup for Westfarthing desktop tools",
+  "author": "Adam McIntosh",
+  "license": "MIT",
+  "description": "Owl keep-awake bar widget and quick-launcher for the 30-tool Westfarthing desktop suite. Right-click to toggle indefinite stay-awake, or open the popup for 30m, 1h, 2h, and ∞ timers via scoped D-Bus ScreenSaver inhibition (works standalone; zero idle timers or processes). Includes a one-click installer for the full 30-tool suite to launch 29 utilities across Clipboard, Files, Windows, Input, Displays, and System plus Magpie, with live themes, vertical bars, and EN/DA/AR RTL.",
   "kinds": [
     "bar-widget"
   ],

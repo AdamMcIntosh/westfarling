@@ -1,5 +1,7 @@
 # Bowerbird — Desktop Settings
 
+![Bowerbird theme and desktop preview](desktop-settings.png)
+
 Open **Bowerbird — Desktop Settings** from the app launcher, the Westfarthing
 tray, or `westfarthing --settings`. It configures the **whole Omarchy desktop**.
 The UI follows Omarchy's current theme; the palette preview is separate.
@@ -100,7 +102,57 @@ prevent other entries from appearing. Reopen the launcher after applying changes
 terminal flag. Arguments with spaces use double quotes. It creates a uniquely
 named user desktop entry and does not execute it. Shell pipelines, redirection,
 and variable expansion are not interpreted by the shortcut builder. Hide a custom
-entry through the same list. This page does not remove installed software.
+entry through the same list.
+
+For entries owned by a configured `pacman` repository package, **Keep installed**
+marks that package for post-update preservation (distinct from **Show**, which only
+controls `~/.local/share/applications` visibility). **Remove and stop protecting…**
+unpins the package and any matching default-app protection rule first, then opens
+`omarchy pkg drop` in a terminal so intentional removals are never reinstalled.
+
+## Preserving desktop choices across Omarchy updates
+
+Enable **Preserve my desktop choices across updates** on **Default apps** and pin
+individual default-application roles (**Keep across updates**), the `Super+Shift+F`
+folder shortcut (**Keep shortcut across updates**), or repository packages on
+**Applications** (**Keep installed**). Review and apply to activate the policy at
+`~/.local/share/westfarthing/bowerbird/preservation.json`.
+
+When enabled, Bowerbird installs managed triggers:
+
+- `~/.config/omarchy/hooks/post-update.d/westfarthing-preserve` and
+  `post-boot.d/westfarthing-preserve` (closing inherited lock file descriptors and
+  enqueueing deferred reconciliation without touching active update steps).
+- `~/.config/systemd/user/westfarthing-preserve.path` and
+  `westfarthing-preserve.service` (`inotify` watch on `/var/lib/pacman/local` and
+  `~/.local/state/omarchy/migrations` for updates run outside `omarchy update`).
+- An automatic cursor check whenever Bowerbird opens.
+
+Reconciliation waits until `omarchy-update.lock`, `/var/lib/pacman/db.lck`, and
+active `omarchy-update*` / `omarchy-migrate` / `pacman` processes have completely
+exited. It reconciles only explicitly pinned choices—leaving unpinned settings and
+replacement applications installed by Omarchy untouched:
+
+1. **User-space defaults and `Super+Shift+F`:** Restored automatically without a
+   password prompt once the target application binary and `.desktop` entry are
+   verified available.
+2. **Removed repository packages:** Verified against `pacman` sync metadata,
+   declared conflicts, and shared file ownership (such as
+   `/usr/share/dbus-1/services/org.freedesktop.FileManager1.service`) without ever
+   forcing `--overwrite` or `--nodeps`. Clean missing packages send a desktop
+   notification and surface a **Reinstall in terminal…** action; package conflicts
+   keep the working replacement default active and offer an explicit user-confirmed
+   terminal replacement or policy update in the **Update preservation report**.
+3. **Not a data backup:** Reinstalling a package restores the application binary,
+   not deleted user files or application profile data.
+
+Validate a preservation policy or run reconciliation from the CLI:
+
+```sh
+westfarthing settings-preserve-check --json -- /path/to/preservation.json
+westfarthing settings-reconcile --dry-run --json
+westfarthing settings-reconcile --install-missing
+```
 
 ## 3. Configuration profiles
 
@@ -111,6 +163,9 @@ Westfarthing store). They contain:
 - Theme name and a palette snapshot.
 - The supported desktop and default-application settings.
 - Launcher visibility by desktop-entry ID.
+- Optional update-preservation pins (`schema: 2`; `schema: 1` profiles remain
+  fully supported, and loading a `schema: 2` profile stages its protection pins
+  into the draft for review before applying).
 
 **Save profile…** saves the draft, including unapplied edits. Existing names are
 never overwritten. **Duplicate…** copies a saved profile under a new name.

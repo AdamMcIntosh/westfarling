@@ -1,5 +1,6 @@
 #!/bin/bash
-# Per-user integration; never run against root's desktop during packaging.
+# Opt-in per-user Omarchy desktop integration; never run against root's desktop
+# during packaging, and never overwrite existing Firefly or bar plugin files.
 set -euo pipefail
 (( EUID != 0 )) || exit 0
 command -v omarchy >/dev/null || exit 0
@@ -7,43 +8,39 @@ command -v omarchy >/dev/null || exit 0
 base_plugins_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/plugins"
 config_plugins_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins"
 
-# Keep the Firefly drawer service current on upgrades, even when unpinned.
+# Install the Firefly drawer service only when absent; any existing Firefly
+# directory, symlink, git checkout, or user file is preserved untouched.
 source_dir="$base_plugins_dir/westfarthing.firefly"
 if [[ -d "$source_dir" ]]; then
   plugin_dir="$config_plugins_dir/westfarthing.firefly"
-  mkdir -p "$plugin_dir"
-  changed=0
-  for file in manifest.json Firefly.qml; do
-    if ! cmp -s "$source_dir/$file" "$plugin_dir/$file"; then
-      changed=1
+  if [[ ! -e "$plugin_dir" && ! -L "$plugin_dir" ]]; then
+    mkdir -p "$plugin_dir"
+    for file in manifest.json Firefly.qml; do
       install -m644 "$source_dir/$file" "$plugin_dir/$file"
-    fi
-  done
-  if (( changed )) || [[ ! -e "$plugin_dir/.enabled-by-setup" ]]; then
+    done
     omarchy-shell shell rescanPlugins
     omarchy plugin enable westfarthing.firefly
     touch "$plugin_dir/.enabled-by-setup"
   fi
 fi
 
-# Install/update the native Westfarthing bar widget plugin without altering the
-# user's bar layout uninvited; users place it via `omarchy bar put westfarthing.bar`.
+# Install the native Westfarthing bar widget plugin only when absent (without
+# altering the user's bar layout); preserve any existing checkout or files.
 bar_source_dir="$base_plugins_dir/westfarthing.bar"
 if [[ -d "$bar_source_dir" ]]; then
   bar_plugin_dir="$config_plugins_dir/westfarthing.bar"
-  mkdir -p "$bar_plugin_dir/i18n"
-  bar_changed=0
-  for file in manifest.json BarModel.js BarWidget.qml i18n/en.json i18n/da.json i18n/ar.json; do
-    if [[ -f "$bar_source_dir/$file" ]] && ! cmp -s "$bar_source_dir/$file" "$bar_plugin_dir/$file"; then
-      bar_changed=1
-      install -m644 "$bar_source_dir/$file" "$bar_plugin_dir/$file"
-    fi
-  done
-  if [[ -f "$bar_source_dir/inhibit.py" ]] && { [[ ! -x "$bar_plugin_dir/inhibit.py" ]] || ! cmp -s "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"; }; then
-    bar_changed=1
-    install -m755 "$bar_source_dir/inhibit.py" "$bar_plugin_dir/inhibit.py"
-  fi
-  if (( bar_changed )); then
+  if [[ ! -e "$bar_plugin_dir" && ! -L "$bar_plugin_dir" ]]; then
+    mkdir -p "$bar_plugin_dir/i18n"
+    for file in manifest.json BarModel.js BarWidget.qml i18n/en.json i18n/da.json i18n/ar.json; do
+      if [[ -f "$bar_source_dir/$file" ]]; then
+        install -m644 "$bar_source_dir/$file" "$bar_plugin_dir/$file"
+      fi
+    done
+    for exe in inhibit.py install-suite.sh; do
+      if [[ -f "$bar_source_dir/$exe" ]]; then
+        install -m755 "$bar_source_dir/$exe" "$bar_plugin_dir/$exe"
+      fi
+    done
     omarchy-shell shell rescanPlugins
   fi
 fi

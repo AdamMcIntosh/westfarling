@@ -29,6 +29,7 @@
 #include <QFileInfo>
 #include <QJsonObject>
 #include "desktopsettings.h"
+#include "desktoppreservation.h"
 #include "environmentprofiles.h"
 #include "hostseditor.h"
 #include "themescheduler.h"
@@ -166,6 +167,83 @@ int main(int argc, char *argv[]) {
         QTextStream(stdout) << QJsonDocument(result).toJson();
         if (result.contains("error")) QTextStream(stderr) << result["error"].toString() << '\n';
         return result.contains("error") ? 1 : 0;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "settings-preserve-check") {
+        QCoreApplication app(argc, argv);
+        QCommandLineParser parser; parser.addHelpOption(); parser.addOption({"json", "Print JSON (the default)"});
+        parser.addPositionalArgument("command", "settings-preserve-check"); parser.addPositionalArgument("file", "Local Bowerbird preservation policy JSON"); parser.process(app);
+        if (parser.positionalArguments().size() != 2) { QTextStream(stderr) << "Usage: westfarthing settings-preserve-check [--json] -- preservation.json\n"; return 2; }
+        const auto filePath = QFileInfo(parser.positionalArguments()[1]).absoluteFilePath();
+        QString error;
+        if (QFileInfo(filePath).isSymLink()) error = "Refusing to read a symlinked preservation file.";
+        else {
+            QFile f(filePath);
+            if (!f.open(QIODevice::ReadOnly)) error = "Cannot read preservation policy file.";
+            else {
+                const auto bytes = f.read(262145);
+                QJsonParseError pe;
+                const auto doc = QJsonDocument::fromJson(bytes, &pe);
+                if (bytes.size() > 262144) error = "Preservation policy exceeds 256 KiB.";
+                else if (pe.error != QJsonParseError::NoError || !doc.isObject()) error = "Invalid JSON object.";
+                else error = DesktopPreservation::validatePolicy(doc.object());
+            }
+        }
+        QTextStream(stdout) << QJsonDocument(QJsonObject{{"valid", error.isEmpty()}, {"error", error}}).toJson();
+        if (!error.isEmpty()) QTextStream(stderr) << error << '\n';
+        return error.isEmpty() ? 0 : 1;
+    }
+    if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "settings-reconcile") {
+        QCoreApplication app(argc, argv);
+        Translator translator; app.installTranslator(&translator);
+        QCommandLineParser parser; parser.addHelpOption();
+        parser.addOptions({
+            {"json", "Print JSON (the default)"},
+            {"wait", "Wait until active Omarchy and pacman updates finish"},
+            {"dry-run", "Inspect drift without changing packages or desktop settings"},
+            {"force", "Reconcile even if package and migration cursors have not changed"},
+            {"notify", "Send a desktop notification when settings are restored or need attention"},
+            {"enqueue", "Record a pending post-update or post-boot reconciliation", "trigger"},
+            {"install-missing", "Interactively reinstall missing protected repository packages in this terminal"},
+            {"resolve-conflict", "Interactively replace a conflicting package (protected:conflicting) in this terminal", "pair"},
+            {"prompt-notification", "Show an interactive desktop notification for pending attention items"}
+        });
+        parser.addPositionalArgument("command", "settings-reconcile");
+        parser.process(app);
+        if (parser.positionalArguments().size() != 1) {
+            QTextStream(stderr) << "Usage: westfarthing settings-reconcile [--wait] [--dry-run] [--force] [--notify] [--install-missing]\n";
+            return 2;
+        }
+        const auto paths = DesktopPreservation::defaultPaths();
+        if (parser.isSet("enqueue")) {
+            QString error;
+            const bool ok = DesktopPreservation::enqueuePending(paths, parser.value("enqueue"), error);
+            QTextStream(stdout) << QJsonDocument(QJsonObject{{"ok", ok}, {"error", error}}).toJson();
+            if (!ok) QTextStream(stderr) << error << '\n';
+            return ok ? 0 : 1;
+        }
+        if (parser.isSet("install-missing"))
+            return DesktopPreservation::runInteractiveInstall(paths, DesktopSettings::run);
+        if (parser.isSet("resolve-conflict")) {
+            const auto parts = parser.value("resolve-conflict").split(':');
+            if (parts.size() != 2) { QTextStream(stderr) << "Expected protectedPkg:conflictingPkg\n"; return 2; }
+            return DesktopPreservation::runInteractiveConflictReplace(paths, DesktopSettings::run, parts[0], parts[1]);
+        }
+        if (parser.isSet("prompt-notification"))
+            return DesktopPreservation::runNotificationPrompt(paths, DesktopSettings::run);
+
+        DesktopPreservation::ReconcileOptions opts;
+        opts.wait = parser.isSet("wait");
+        opts.dryRun = parser.isSet("dry-run");
+        opts.force = parser.isSet("force");
+        opts.notify = parser.isSet("notify");
+        opts.trigger = opts.wait ? "hook" : "cli";
+        const auto result = DesktopPreservation::reconcile(paths, DesktopSettings::run, opts);
+        QTextStream(stdout) << QJsonDocument(result).toJson();
+        if (!result["ok"].toBool()) {
+            QTextStream(stderr) << result["error"].toString() << '\n';
+            return 1;
+        }
+        return 0;
     }
     if (argc > 1 && QString::fromLocal8Bit(argv[1]) == "command-not-found")
         return commandHelperMain(argc, argv);
@@ -442,16 +520,6 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("westfarthing");
     app.setApplicationVersion("1.0.0");
-
-    // Per-user setup also covers system packages. Never customize a desktop
-    // from tests/captures or an uninstalled build-tree binary.
-    if (qEnvironmentVariable("QT_QPA_PLATFORM") != "offscreen"
-        && !qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT")) {
-        const QString setup = QDir(QCoreApplication::applicationDirPath())
-            .absoluteFilePath("../share/westfarthing/setup-desktop");
-        if (QFileInfo(setup).isExecutable()) QProcess::startDetached(setup, {});
-    }
-
 
     // Matches the window to westfarthing.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers

@@ -86,6 +86,24 @@ ApplicationWindow {
         else
             desktopSettings.previewApply()
     }
+    function isRolePinned(role) {
+        const defs = (desktopSettings.preservation && desktopSettings.preservation.protectedDefaults) || {}
+        return defs[role] !== undefined
+    }
+    function isPkgPinned(pkgName) {
+        if (!pkgName || pkgName.length === 0)
+            return false
+        const p = desktopSettings.preservation || {}
+        const pkgs = p.protectedPackages || []
+        for (let i = 0; i < pkgs.length; i++)
+            if (pkgs[i].name === pkgName)
+                return true
+        const defs = p.protectedDefaults || {}
+        for (const k in defs)
+            if (defs[k].package && defs[k].package.source === "repo" && defs[k].package.name === pkgName)
+                return true
+        return false
+    }
 
     Connections { target: settingsImportPicker; function onSelected(urls) { if (urls.length > 0) desktopSettings.importProfile(urls[0]) } }
     Connections { target: settingsExportPicker; function onSelected(urls) { if (urls.length > 0) desktopSettings.exportProfile(win.exportName, urls[0]) } }
@@ -143,6 +161,72 @@ ApplicationWindow {
                     tooltipText: qsTr("Keyboard shortcuts")
                     shortcutHint: "F1"
                     onClicked: help.opened ? help.close() : help.open()
+                }
+            }
+
+            Rectangle {
+                objectName: "preservationAttentionBanner"
+                visible: desktopSettings.hasPreservationAttention
+                Layout.fillWidth: true
+                implicitHeight: bannerRow.implicitHeight + 16
+                color: Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, theme.light ? 0.12 : 0.18)
+
+                RowLayout {
+                    id: bannerRow
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 16
+                    anchors.topMargin: 8
+                    anchors.bottomMargin: 8
+                    spacing: 10
+
+                    WfIcon { name: "shield"; size: 16; color: theme.accent }
+
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        font.pixelSize: 12
+                        color: theme.foreground
+                        text: {
+                            const rep = desktopSettings.preservationReport || {}
+                            const att = rep.attention || []
+                            const res = rep.restored || []
+                            if (att.length > 0)
+                                return att[0].message || qsTr("Protected desktop choices need attention after an update.")
+                            if (res.length > 0)
+                                return qsTr("Bowerbird restored %1 protected desktop choice(s) after an update.").arg(res.length)
+                            return qsTr("An update preservation report is ready to review.")
+                        }
+                    }
+
+                    WfButton {
+                        objectName: "bannerReinstallButton"
+                        compact: true
+                        primary: true
+                        iconName: "terminal"
+                        visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.requiresInstall)
+                        enabled: !desktopSettings.busy
+                        text: qsTr("Reinstall in terminal…")
+                        onClicked: desktopSettings.reinstallMissingProtected()
+                    }
+
+                    WfButton {
+                        objectName: "openPreservationReport"
+                        compact: true
+                        text: qsTr("View report…")
+                        onClicked: reportDialog.open()
+                    }
+
+                    WfButton {
+                        objectName: "dismissPreservationBanner"
+                        compact: true
+                        subtle: true
+                        visible: !desktopSettings.preservationReport || !desktopSettings.preservationReport.attention || desktopSettings.preservationReport.attention.length === 0
+                        enabled: !desktopSettings.busy
+                        text: qsTr("Dismiss")
+                        onClicked: desktopSettings.dismissPreservationReport()
+                    }
                 }
             }
 
@@ -580,6 +664,67 @@ ApplicationWindow {
                                     }
                                 }
 
+                                WfCard {
+                                    objectName: "preservationMasterCard"
+                                    Layout.fillWidth: true
+                                    implicitHeight: presHeaderCol.implicitHeight + 20
+
+                                    ColumnLayout {
+                                        id: presHeaderCol
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        spacing: 4
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 8
+
+                                            CheckBox {
+                                                id: preserveMasterCheck
+                                                objectName: "preserveAcrossUpdatesCheck"
+                                                text: qsTr("Preserve my desktop choices across updates")
+                                                enabled: !desktopSettings.busy
+                                                onToggled: desktopSettings.setPreservationEnabled(checked)
+                                                Binding {
+                                                    target: preserveMasterCheck
+                                                    property: "checked"
+                                                    value: Boolean(desktopSettings.preservation && desktopSettings.preservation.enabled)
+                                                }
+                                            }
+
+                                            Item { Layout.fillWidth: true }
+
+                                            WfButton {
+                                                objectName: "viewPreservationReportButton"
+                                                compact: true
+                                                subtle: true
+                                                visible: desktopSettings.hasPreservationReport
+                                                text: qsTr("Update report…")
+                                                onClicked: reportDialog.open()
+                                            }
+
+                                            WfButton {
+                                                objectName: "checkPreservationNowButton"
+                                                iconName: "shield"
+                                                compact: true
+                                                text: qsTr("Check & restore now")
+                                                enabled: !desktopSettings.busy && Boolean(desktopSettings.preservation && desktopSettings.preservation.enabled)
+                                                onClicked: desktopSettings.checkPreservationNow()
+                                            }
+                                        }
+
+                                        Label {
+                                            text: qsTr("Restores selected repository packages, default apps, and the Super+Shift+F shortcut after Omarchy updates finish. Replacement apps stay installed. Reinstalling an app does not restore deleted application data.")
+                                            textFormat: Text.PlainText
+                                            font.pixelSize: 11
+                                            color: theme.foreground
+                                            opacity: 0.65
+                                            Layout.fillWidth: true
+                                            wrapMode: Text.Wrap
+                                        }
+                                    }
+                                }
+
                                 ScrollView {
                                     id: defaultsScroll
                                     Layout.fillWidth: true
@@ -605,11 +750,12 @@ ApplicationWindow {
                                             RowLayout {
                                                 id: appRow
                                                 required property var modelData
+                                                readonly property var selectedChoice: appChoice.currentIndex >= 0 ? appChoice.model[appChoice.currentIndex] : null
                                                 Layout.fillWidth: true
-                                                spacing: 12
+                                                spacing: 10
                                                 enabled: desktopSettings.settingsReady && !desktopSettings.busy
 
-                                                Label { text: appRow.modelData.label; textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground; Layout.preferredWidth: 170; wrapMode: Text.Wrap }
+                                                Label { text: appRow.modelData.label; textFormat: Text.PlainText; font.pixelSize: 13; color: theme.foreground; Layout.preferredWidth: 145; wrapMode: Text.Wrap }
 
                                                 WfComboBox {
                                                     id: appChoice
@@ -628,18 +774,41 @@ ApplicationWindow {
                                                 }
 
                                                 Label {
-                                                    text: appChoice.currentIndex >= 0 && appChoice.model[appChoice.currentIndex].installed ? qsTr("Installed") : qsTr("Not installed")
+                                                    text: {
+                                                        if (!appRow.selectedChoice)
+                                                            return qsTr("Not installed")
+                                                        const status = appRow.selectedChoice.installed ? qsTr("Installed") : qsTr("Not installed")
+                                                        const repo = appRow.selectedChoice.repository || ""
+                                                        const pkg = appRow.selectedChoice.package || ""
+                                                        if (pkg.length > 0)
+                                                            return status + " · " + (repo.length > 0 ? repo + "/" + pkg : pkg)
+                                                        return status
+                                                    }
                                                     textFormat: Text.PlainText
-                                                    font.pixelSize: 12
-                                                    color: appChoice.currentIndex >= 0 && appChoice.model[appChoice.currentIndex].installed ? theme.accent : theme.foreground
-                                                    opacity: 0.78
-                                                    Layout.preferredWidth: 110
+                                                    font.pixelSize: 11
+                                                    color: appRow.selectedChoice && appRow.selectedChoice.installed ? theme.accent : theme.foreground
+                                                    opacity: 0.8
+                                                    elide: Text.ElideRight
+                                                    Layout.preferredWidth: 155
+                                                }
+
+                                                CheckBox {
+                                                    id: rolePreserveCheck
+                                                    objectName: "preserveRole_" + appRow.modelData.key
+                                                    text: qsTr("Keep across updates")
+                                                    onToggled: desktopSettings.setRoleProtected(appRow.modelData.key, checked)
+                                                    Binding {
+                                                        target: rolePreserveCheck
+                                                        property: "checked"
+                                                        value: win.isRolePinned(appRow.modelData.key)
+                                                    }
                                                 }
 
                                                 WfButton {
                                                     compact: true
+                                                    visible: Boolean(appRow.selectedChoice && !appRow.selectedChoice.installed && appRow.selectedChoice.package && appRow.selectedChoice.package.length > 0)
                                                     text: qsTr("Install…")
-                                                    enabled: appChoice.currentIndex >= 0 && !appChoice.model[appChoice.currentIndex].installed && appChoice.model[appChoice.currentIndex].package.length > 0
+                                                    enabled: visible
                                                     onClicked: {
                                                         installDialog.role = appRow.modelData.key
                                                         installDialog.appId = appChoice.currentValue
@@ -650,16 +819,36 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        CheckBox {
-                                            id: filesShortcutCheck
-                                            text: qsTr("Use the folder explorer for Super+Shift+F")
-                                            enabled: desktopSettings.settingsReady && !desktopSettings.busy
-                                            onToggled: desktopSettings.setSetting("filesShortcut", checked)
-                                            Binding {
-                                                target: filesShortcutCheck
-                                                property: "checked"
-                                                value: desktopSettings.settings.filesShortcut || false
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 12
+
+                                            CheckBox {
+                                                id: filesShortcutCheck
+                                                text: qsTr("Use the folder explorer for Super+Shift+F")
+                                                enabled: desktopSettings.settingsReady && !desktopSettings.busy
+                                                onToggled: desktopSettings.setSetting("filesShortcut", checked)
+                                                Binding {
+                                                    target: filesShortcutCheck
+                                                    property: "checked"
+                                                    value: desktopSettings.settings.filesShortcut || false
+                                                }
                                             }
+
+                                            CheckBox {
+                                                id: preserveShortcutCheck
+                                                objectName: "preserveFilesShortcutCheck"
+                                                text: qsTr("Keep shortcut across updates")
+                                                enabled: desktopSettings.settingsReady && !desktopSettings.busy
+                                                onToggled: desktopSettings.setFilesShortcutProtected(checked)
+                                                Binding {
+                                                    target: preserveShortcutCheck
+                                                    property: "checked"
+                                                    value: Boolean(desktopSettings.preservation && desktopSettings.preservation.protectedSettings && desktopSettings.preservation.protectedSettings.filesShortcut)
+                                                }
+                                            }
+
+                                            Item { Layout.fillWidth: true }
                                         }
 
                                         Label {
@@ -717,27 +906,38 @@ ApplicationWindow {
                                     }
                                 }
 
+                                Label {
+                                    text: qsTr("Show only changes app-launcher visibility (~/.local/share/applications) and never installs or removes software. Keep installed protects repository packages across Omarchy updates.")
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 11
+                                    color: theme.foreground
+                                    opacity: 0.64
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                }
+
                                 ListView {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
                                     spacing: 5
                                     model: desktopSettings.launchers.filter(function(a) {
-                                        return (a.name + " " + a.id).toLowerCase().indexOf(appSearch.text.toLowerCase()) >= 0
+                                        return (a.name + " " + a.id + " " + (a.package || "")).toLowerCase().indexOf(appSearch.text.toLowerCase()) >= 0
                                     })
                                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
                                     delegate: WfCard {
                                         id: lCard
                                         required property var modelData
+                                        readonly property bool pkgProtected: win.isPkgPinned(lCard.modelData.package || "")
                                         width: ListView.view.width
-                                        height: 56
+                                        height: 58
 
                                         RowLayout {
                                             anchors.fill: parent
                                             anchors.leftMargin: 12
                                             anchors.rightMargin: 12
-                                            spacing: 12
+                                            spacing: 10
 
                                             ColumnLayout {
                                                 Layout.fillWidth: true
@@ -754,13 +954,58 @@ ApplicationWindow {
                                                 }
 
                                                 Label {
-                                                    text: lCard.modelData.id + (lCard.modelData.restricted ? qsTr(" — desktop-restricted") : "")
+                                                    text: {
+                                                        let line = lCard.modelData.id
+                                                        const pkg = lCard.modelData.package || ""
+                                                        const repo = lCard.modelData.repository || ""
+                                                        if (pkg.length > 0)
+                                                            line += " · " + (repo.length > 0 ? repo + "/" + pkg : pkg)
+                                                        if (lCard.modelData.restricted)
+                                                            line += qsTr(" — desktop-restricted")
+                                                        return line
+                                                    }
                                                     opacity: 0.6
                                                     Layout.fillWidth: true
                                                     elide: Text.ElideRight
                                                     textFormat: Text.PlainText
                                                     font.pixelSize: 11
                                                     color: theme.foreground
+                                                }
+                                            }
+
+                                            CheckBox {
+                                                id: keepPkgCheck
+                                                objectName: "keepPkg_" + (lCard.modelData.package || lCard.modelData.id)
+                                                visible: Boolean(lCard.modelData.protectablePackage)
+                                                enabled: !desktopSettings.busy && Boolean(lCard.modelData.protectablePackage)
+                                                text: qsTr("Keep installed")
+                                                onToggled: desktopSettings.setPackageProtected(
+                                                    lCard.modelData.package || "",
+                                                    lCard.modelData.id,
+                                                    lCard.modelData.name,
+                                                    lCard.modelData.executable || "",
+                                                    lCard.modelData.repository || "",
+                                                    checked)
+                                                Binding {
+                                                    target: keepPkgCheck
+                                                    property: "checked"
+                                                    value: lCard.pkgProtected
+                                                }
+                                            }
+
+                                            WfButton {
+                                                objectName: "removeStopProtecting_" + (lCard.modelData.package || lCard.modelData.id)
+                                                visible: Boolean(lCard.modelData.protectablePackage) && lCard.pkgProtected
+                                                enabled: !desktopSettings.busy
+                                                compact: true
+                                                danger: true
+                                                subtle: true
+                                                iconName: "trash"
+                                                text: qsTr("Remove and stop protecting…")
+                                                onClicked: {
+                                                    removeProtectedDialog.packageName = lCard.modelData.package || ""
+                                                    removeProtectedDialog.appLabel = lCard.modelData.name
+                                                    removeProtectedDialog.open()
                                                 }
                                             }
 
@@ -995,6 +1240,229 @@ ApplicationWindow {
             }
         }
         onAccepted: desktopSettings.addLauncher(launcherName.text, launcherProgram.text, launcherArgs.text, launcherTerminal.checked)
+    }
+
+    WfDialog {
+        id: removeProtectedDialog
+        objectName: "removeProtectedDialog"
+        property string packageName: ""
+        property string appLabel: ""
+        title: qsTr("Remove %1 and stop protecting?").arg(appLabel)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: Label {
+            text: qsTr("Bowerbird will stop protecting %1 (%2) across Omarchy updates and open a terminal to remove the package. If it was your active default, choose another default application afterward.").arg(removeProtectedDialog.appLabel, removeProtectedDialog.packageName)
+            textFormat: Text.PlainText
+            color: theme.foreground
+            wrapMode: Text.Wrap
+            LayoutMirroring.enabled: win.rightToLeft
+        }
+        onAccepted: desktopSettings.removeAndStopProtecting(packageName, "")
+    }
+
+    WfDialog {
+        id: reportDialog
+        objectName: "preservationReportDialog"
+        title: qsTr("Update preservation report")
+        width: Math.min(640, parent ? parent.width - 48 : 640)
+        standardButtons: Dialog.Close
+        contentItem: ColumnLayout {
+            spacing: 10
+            LayoutMirroring.enabled: win.rightToLeft
+            LayoutMirroring.childrenInherit: true
+
+            ScrollView {
+                id: reportScroll
+                Layout.fillWidth: true
+                implicitHeight: 340
+                contentWidth: availableWidth
+                clip: true
+
+                ColumnLayout {
+                    width: reportScroll.availableWidth
+                    spacing: 10
+
+                    Label {
+                        visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.timestamp)
+                        text: qsTr("Last checked: %1").arg((desktopSettings.preservationReport && desktopSettings.preservationReport.timestamp) || "")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 11
+                        color: theme.foreground
+                        opacity: 0.62
+                    }
+
+                    Label {
+                        visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.attention && desktopSettings.preservationReport.attention.length > 0)
+                        text: qsTr("Needs attention")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: theme.foreground
+                    }
+
+                    Repeater {
+                        model: (desktopSettings.preservationReport && desktopSettings.preservationReport.attention) || []
+
+                        WfCard {
+                            id: attCard
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: attCol.implicitHeight + 16
+
+                            ColumnLayout {
+                                id: attCol
+                                anchors.fill: parent
+                                anchors.margins: 8
+                                spacing: 6
+
+                                Label {
+                                    Layout.fillWidth: true
+                                    wrapMode: Text.Wrap
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: theme.foreground
+                                    text: attCard.modelData.message || ""
+                                }
+
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+
+                                    WfButton {
+                                        objectName: "replaceConflict_" + (attCard.modelData.target || "")
+                                        compact: true
+                                        primary: true
+                                        iconName: "terminal"
+                                        visible: Boolean(attCard.modelData.canReplaceInTerminal && attCard.modelData.conflictingPackage)
+                                        enabled: !desktopSettings.busy
+                                        text: qsTr("Replace %1 with %2 in terminal…").arg(attCard.modelData.conflictingPackage || "", attCard.modelData.target || "")
+                                        onClicked: desktopSettings.resolveProtectedConflict(attCard.modelData.target, attCard.modelData.conflictingPackage)
+                                    }
+
+                                    WfButton {
+                                        objectName: "acceptCurrent_" + (attCard.modelData.target || "")
+                                        compact: true
+                                        visible: attCard.modelData.code === "default-waiting-for-app" && Boolean(attCard.modelData.actual)
+                                        enabled: !desktopSettings.busy
+                                        text: qsTr("Keep %1 as default").arg(attCard.modelData.actual || "")
+                                        onClicked: desktopSettings.acceptCurrentDefaultForRole(attCard.modelData.target)
+                                    }
+
+                                    WfButton {
+                                        objectName: "stopProtecting_" + (attCard.modelData.target || "")
+                                        compact: true
+                                        danger: true
+                                        subtle: true
+                                        visible: attCard.modelData.code !== "default-waiting-for-app"
+                                            && attCard.modelData.code !== "shortcut-waiting-for-app"
+                                            && attCard.modelData.code !== "shortcut-blocked"
+                                            && attCard.modelData.code !== "query-failed"
+                                            && attCard.modelData.code !== "default-restore-failed"
+                                        enabled: !desktopSettings.busy
+                                        text: qsTr("Stop protecting %1").arg(attCard.modelData.target || "")
+                                        onClicked: desktopSettings.stopProtectingPackageNow(attCard.modelData.target)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Label {
+                        visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.restored && desktopSettings.preservationReport.restored.length > 0)
+                        text: qsTr("Restorations completed")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: theme.foreground
+                    }
+
+                    Repeater {
+                        model: (desktopSettings.preservationReport && desktopSettings.preservationReport.restored) || []
+
+                        Label {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            font.pixelSize: 12
+                            color: theme.accent
+                            text: "+ " + (modelData.detail || "")
+                        }
+                    }
+
+                    Label {
+                        visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.detected && desktopSettings.preservationReport.detected.length > 0)
+                        text: qsTr("Changes detected")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        color: theme.foreground
+                    }
+
+                    Repeater {
+                        model: (desktopSettings.preservationReport && desktopSettings.preservationReport.detected) || []
+
+                        Label {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                            font.pixelSize: 12
+                            color: theme.foreground
+                            opacity: 0.82
+                            text: "• " + (modelData.detail || "")
+                        }
+                    }
+
+                    Label {
+                        visible: !desktopSettings.preservationReport
+                            || (((desktopSettings.preservationReport.attention || []).length === 0)
+                                && ((desktopSettings.preservationReport.restored || []).length === 0)
+                                && ((desktopSettings.preservationReport.detected || []).length === 0))
+                        text: qsTr("No post-update deviations were detected.")
+                        textFormat: Text.PlainText
+                        font.pixelSize: 12
+                        color: theme.foreground
+                        opacity: 0.65
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                WfButton {
+                    objectName: "reportReinstallButton"
+                    compact: true
+                    primary: true
+                    iconName: "terminal"
+                    visible: Boolean(desktopSettings.preservationReport && desktopSettings.preservationReport.requiresInstall)
+                    enabled: !desktopSettings.busy
+                    text: qsTr("Reinstall missing packages in terminal…")
+                    onClicked: desktopSettings.reinstallMissingProtected()
+                }
+
+                WfButton {
+                    objectName: "reportRecheckButton"
+                    compact: true
+                    iconName: "refresh"
+                    enabled: !desktopSettings.busy
+                    text: qsTr("Check & restore now")
+                    onClicked: desktopSettings.checkPreservationNow()
+                }
+
+                Item { Layout.fillWidth: true }
+
+                WfButton {
+                    objectName: "acknowledgeReportButton"
+                    compact: true
+                    visible: Boolean(desktopSettings.preservationReport && !desktopSettings.preservationReport.acknowledged)
+                    enabled: !desktopSettings.busy
+                    text: qsTr("Mark reviewed")
+                    onClicked: desktopSettings.dismissPreservationReport()
+                }
+            }
+        }
     }
 
     WfDialog {

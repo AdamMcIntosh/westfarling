@@ -24,6 +24,10 @@ class DesktopSettings : public QObject {
     Q_PROPERTY(QVariantMap visibility READ visibility NOTIFY changed)
     Q_PROPERTY(bool settingsReady READ settingsReady NOTIFY changed)
     Q_PROPERTY(QStringList review READ review NOTIFY changed)
+    Q_PROPERTY(QVariantMap preservation READ preservation NOTIFY changed)
+    Q_PROPERTY(QVariantMap preservationReport READ preservationReport NOTIFY changed)
+    Q_PROPERTY(bool hasPreservationReport READ hasPreservationReport NOTIFY changed)
+    Q_PROPERTY(bool hasPreservationAttention READ hasPreservationAttention NOTIFY changed)
 public:
     struct Paths { QString stockThemes, userThemes, current, config, state, store, apps; QStringList appRoots; };
     struct Reply { bool ok = false; QByteArray output; QString error; };
@@ -52,6 +56,10 @@ public:
     bool dirty() const;
     bool canRestore() const;
     QStringList review() const { return m_review; }
+    QVariantMap preservation() const { return m_preservation.toVariantMap(); }
+    QVariantMap preservationReport() const { return m_preservationReport.toVariantMap(); }
+    bool hasPreservationReport() const;
+    bool hasPreservationAttention() const;
     Q_INVOKABLE void reload();
     Q_INVOKABLE void refreshProfiles();
     Q_INVOKABLE void saveProfile(const QString &name);
@@ -69,6 +77,21 @@ public:
     Q_INVOKABLE void addLauncher(const QString &name, const QString &program, const QString &arguments, bool terminal);
     Q_INVOKABLE void setSetting(const QString &key, const QVariant &value);
     Q_INVOKABLE void installApp(const QString &role, const QString &id);
+    Q_INVOKABLE void setPreservationEnabled(bool enabled);
+    Q_INVOKABLE bool isRoleProtected(const QString &role) const;
+    Q_INVOKABLE void setRoleProtected(const QString &role, bool enabled);
+    Q_INVOKABLE bool isFilesShortcutProtected() const;
+    Q_INVOKABLE void setFilesShortcutProtected(bool enabled);
+    Q_INVOKABLE bool isPackageProtected(const QString &packageName) const;
+    Q_INVOKABLE void setPackageProtected(const QString &packageName, const QString &desktopId, const QString &label,
+                                         const QString &executable, const QString &repository, bool enabled);
+    Q_INVOKABLE void removeAndStopProtecting(const QString &packageName, const QString &fallbackAppId = QString());
+    Q_INVOKABLE void stopProtectingPackageNow(const QString &packageName);
+    Q_INVOKABLE void acceptCurrentDefaultForRole(const QString &role);
+    Q_INVOKABLE void checkPreservationNow();
+    Q_INVOKABLE void reinstallMissingProtected();
+    Q_INVOKABLE void resolveProtectedConflict(const QString &protectedPackage, const QString &conflictingPackage);
+    Q_INVOKABLE void dismissPreservationReport();
     static QString validateSettings(const QJsonObject &settings);
     static QJsonObject readSettings(const Paths &paths, const Runner &runner, QString &error);
     static QByteArray geometryConfig(const QByteArray &original, const QJsonObject &settings, QString &error);
@@ -86,9 +109,12 @@ signals:
     void launchersChanged();
 private:
     void work(std::function<QJsonObject()> task, std::function<void(const QJsonObject &)> done);
+    bool launchTerminal(const QStringList &command);
+    void updateRoleProtectionTarget(const QString &role, const QString &appId);
     QString palettePath(const QString &slug) const;
     Paths m_paths;
     Runner m_run;
+    bool m_useDetachedTerminal = true;
     QThread *m_thread = nullptr;
     QString m_message, m_theme;
     QStringList m_themes, m_review;
@@ -97,4 +123,5 @@ private:
     QVariantMap m_appChoices;
     QVariantList m_launchers;
     QJsonObject m_visibility, m_baseVisibility;
+    QJsonObject m_preservation, m_basePreservation, m_preservationReport;
 };
